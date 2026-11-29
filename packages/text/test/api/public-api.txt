@@ -97,6 +97,11 @@ searchWords: build/search.d.ts#searchWords
 termVector: build/search.d.ts#termVector
 wordSearch: build/search.d.ts#wordSearch
 
+## ./english-search (build/english-search.d.ts): names
+
+ENGLISH_STOP_WORDS: build/english-search.d.ts#ENGLISH_STOP_WORDS
+sStem: build/english-search.d.ts#sStem
+
 ## ./bm25 (build/bm25.d.ts): names
 
 BM25_FORMAT: build/bm25.d.ts#BM25_FORMAT
@@ -156,6 +161,12 @@ export declare function bm25Index(corpus: readonly (readonly string[])[], option
 
 ### build/bm25.d.ts#bm25Rank
 export declare function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[];
+
+### build/english-search.d.ts#ENGLISH_STOP_WORDS
+export declare const ENGLISH_STOP_WORDS: ReadonlySet<string>;
+
+### build/english-search.d.ts#sStem
+export declare function sStem(word: string): string;
 
 ### build/english.d.ts#ListOptions
 export interface ListOptions {

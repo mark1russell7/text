@@ -121,6 +121,7 @@ searchKey("ﬁle"); // "file"
 The entry `@mark1russell7/text/search` also ranks the documents of a corpus for a query with TF-IDF and the cosine similarity. Each function is pure and has no I/O.
 
 - `searchWords(text, options)` gives the search keys of the words of a text (Unicode Standard Annex 29). The options remove stop words, refuse words and change words.
+- `ENGLISH_STOP_WORDS` is a stop list for a search of English questions. `sStem` cuts the plural ending of an English word with the S stemmer of Harman (1991). They are in the entry `./english-search`. Give them as `{ stop: ENGLISH_STOP_WORDS, stem: sStem }` for the text and for the query. Since 0.0.26.
 - `inverseDocumentFrequency(documents, form)` gives the IDF of each term. The form `plain` is ln(N / df), so a term in each document has the weight 0. The form `smooth` is ln((N + 1) / (df + 1)) + 1.
 - `termVector(words, idf)` gives the weights (1 + ln(tf)) × idf with a length of 1. `cosineSimilarity(a, b)` compares two vectors.
 - `rankDocuments(corpus, query, form)` gives the score of each document, best first. A tie keeps the order of the corpus.
