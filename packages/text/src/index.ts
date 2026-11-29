@@ -9,6 +9,6 @@
  * escape of a POSIX shell word.
  */
 export { countOf } from "./english.ts";
-export { ERROR_CHAIN_DEPTH, errorChain, errorMessage } from "./error.ts";
+export { errorMessage } from "./error.ts";
 export { escapeAttribute, escapeHtml, escapeMarkdown, escapeRegExp, escapeWorkflowData, escapeWorkflowProperty } from "./escape.ts";
 export { searchKey, wordSearch } from "./search.ts";

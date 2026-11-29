@@ -1,7 +1,8 @@
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
-import { ERROR_CHAIN_DEPTH, errorChain, errorMessage } from "./index.ts";
+import { ERROR_CHAIN_DEPTH, errorChain } from "./chain.ts";
+import { errorMessage } from "./index.ts";
 
 describe("errorMessage", () => {
   it("gives the message of an Error and of its subclasses", () => {

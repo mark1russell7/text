@@ -223,10 +223,10 @@ errorMessage(Object.create(null)); // "[object Object]"
 | A value that makes `String` throw | The tag of `Object.prototype.toString`, for example `[object Object]` |
 | A revoked `Proxy` | `[object]` |
 
-`errorChain(error)` gives the text of a thrown value and of each `cause` after it, for a log line. It does not throw. The function `fetch` of Node.js throws `fetch failed`, and only its `cause` tells the fault.
+The entry `./chain` has `errorChain(error)`. It gives the text of a thrown value and of each `cause` after it, for a log line. It does not throw. The function `fetch` of Node.js throws `fetch failed`, and only its `cause` tells the fault.
 
 ```ts
-import { errorChain } from "@mark1russell7/text";
+import { errorChain } from "@mark1russell7/text/chain";
 
 const cause = Object.assign(new Error("getaddrinfo ENOTFOUND files.example.test"), { code: "ENOTFOUND" });
 errorChain(new TypeError("fetch failed", { cause })); // "fetch failed: getaddrinfo ENOTFOUND files.example.test"
