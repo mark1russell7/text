@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/text",
-  "version": "0.0.22",
+  "version": "0.0.24",
   "description": "Plain text helpers: the escapes for HTML, attributes, patterns, Markdown and workflow commands, English word forms (countOf, listOf), a word search (wordSearch), the text of a thrown value (errorMessage), the orders of texts by code units and by code points (compareCodeUnits, compareCodePoints), the removal of secrets (redactSecrets) and the shapes of tokens and of secrets by their context (findSecretShapes, redactSecretShapes, findSecretShapesInValue, CONTEXT_SHAPES, isSecretName), and lengths in code units, code points and graphemes with truncation and padding (textLength, truncate, pad), the marked parts of a text (partsAt, partsOf), a scan of HTML for its text and its start tags (scanHtml) with the decode of its character references (decodeReferences) and its plain text (plainText), and a printer of lines and tables to streams that the caller gives (createPrinter).",
   "keywords": [
     "text",
@@ -51,6 +51,7 @@
     "./english": "./src/english.ts",
     "./passage": "./src/passage.ts",
     "./search": "./src/search.ts",
+    "./bm25": "./src/bm25.ts",
     "./shell": "./src/shell.ts",
     "./print": "./src/print.ts",
     "./package.json": "./package.json"
@@ -111,6 +112,10 @@
       "./search": {
         "types": "./build/search.d.ts",
         "default": "./build/search.js"
+      },
+      "./bm25": {
+        "types": "./build/bm25.d.ts",
+        "default": "./build/bm25.js"
       },
       "./shell": {
         "types": "./build/shell.d.ts",

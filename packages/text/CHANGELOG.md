@@ -1,6 +1,6 @@
 # Changelog of @mark1russell7/text
 
-## 0.0.22
+## 0.0.24
 
 PATCH: a new export before 1.0. The entry `./search` has `matchKey`. The root entry does not change, so it stays below its limit of 700 bytes.
 
@@ -9,6 +9,17 @@ PATCH: a new export before 1.0. The entry `./search` has `matchKey`. The root en
 - Two spellings of one name give one key: "ACME, Inc." and "acme inc" give "acme inc".
 - With the separator "", "Inc Ransom" and "IncRansom" give "incransom".
 - Two alerts sources had their own folds of names for their correlation keys. They import `matchKey` after this release.
+Runtime dependencies: no change against `0.0.23` (none).
+
+## 0.0.23
+
+PATCH: a new entry before 1.0. The new entry `@mark1russell7/text/bm25` has the ranked search Okapi BM25. The other entries do not change.
+
+- `bm25Index(corpus, { k1, b })` gives the index of a corpus as plain data: the lengths, the mean length and the postings of each term.
+- `bm25Rank(index, query)` gives the score of each document, best first. The weight of a term is the IDF of Lucene, so it is always more than 0.
+- A term two times in a query counts one time. A term with the name of a property of an object, for example `__proto__`, is a normal term.
+- The entry imports no other entry. Its limit is 700 bytes, predicted before its first measure.
+- The first user is the search of the cited units of a guidebook, for the answers of a local language model.
 
 Runtime dependencies: no change against `0.0.21` (none).
 
