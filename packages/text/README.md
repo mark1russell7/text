@@ -53,6 +53,25 @@ foldSpace("  two   words  "); // "two words"
 foldSpace("line one\nline two"); // "line one line two"
 ```
 
+## Lines of a stream of bytes
+
+`textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. Use it for a large file, for example a CSV file in an archive. The memory is the memory of the longest line, not of the whole text.
+
+- A line ends at `
+` or at `
+`, and the line has no line end.
+- The function removes a byte order mark at the start. A final line end gives no empty last line.
+- A line longer than `maxLineLength` (1,048,576 code units by default) stops the read with a `RangeError`.
+- With `fatal: true`, bytes that are not UTF-8 stop the read with a `TypeError`. Otherwise U+FFFD replaces them.
+
+The entry `@mark1russell7/text/lines` has `textLines`. The root entry does not have it, to keep its size.
+
+```ts
+import { textLines } from "@mark1russell7/text/lines";
+
+for await (const line of textLines(chunks)) console.log(line);
+```
+
 ## The output of a command-line tool
 
 `createPrinter({ out, err?, secrets? })` gives a printer of the output of a command-line tool, for a person. `out` and `err` are streams with `write(text)`, for example `process.stdout` and `process.stderr`. The default of `err` is `out`. The entry imports no `node:` module, so a test can give a buffer in place of a stream.
