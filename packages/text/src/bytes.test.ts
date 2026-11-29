@@ -34,6 +34,9 @@ import { describe, expect, it } from "vitest";
 // no other entry. Its limit is 150 bytes, predicted before its first measure. Version 0.0.26 adds the entry
 // `./english-search`, the English stop list and the S stemmer. It imports no other entry. Its limit is 450 bytes, predicted
 // before its first measure.
+// Version 0.0.28 first added `errorChain` to the root entry. The root entry had 964 bytes in CI, more than its 700 bytes.
+// So `errorChain` went to the entry `./chain`, and the root entry did not change. The entry `./chain` imports `errorMessage`.
+// Its limit is 650 bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2400 },
@@ -51,6 +54,7 @@ const ENTRIES = [
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
   { entry: "print", file: "./print.ts", limit: 3800 },
+  { entry: "chain", file: "./chain.ts", limit: 650 },
 ] as const;
 
 describe("the bytes of each entry", () => {

@@ -223,6 +223,19 @@ errorMessage(Object.create(null)); // "[object Object]"
 | A value that makes `String` throw | The tag of `Object.prototype.toString`, for example `[object Object]` |
 | A revoked `Proxy` | `[object]` |
 
+The entry `./chain` has `errorChain(error)`. It gives the text of a thrown value and of each `cause` after it, for a log line. It does not throw. The function `fetch` of Node.js throws `fetch failed`, and only its `cause` tells the fault.
+
+```ts
+import { errorChain } from "@mark1russell7/text/chain";
+
+const cause = Object.assign(new Error("getaddrinfo ENOTFOUND files.example.test"), { code: "ENOTFOUND" });
+errorChain(new TypeError("fetch failed", { cause })); // "fetch failed: getaddrinfo ENOTFOUND files.example.test"
+```
+
+- Each link gives its message, its text `code` when the message does not hold it, and at most 3 errors of an `AggregateError`.
+- A colon and a space join the links. A link with the same text as the link before it does not repeat.
+- The function reads at most `ERROR_CHAIN_DEPTH` (5) causes, and it stops at a cause that it read before.
+
 ## The removal of secrets
 
 `redactSecrets(text, secrets, options?)` puts a mark in place of each secret in a text. Use it on an error message or a log line before it goes out. The function is in the entry `@mark1russell7/text/redact`, so the root entry stays small.
