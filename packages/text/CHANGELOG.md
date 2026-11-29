@@ -1,5 +1,16 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.25
+
+PATCH: a new entry before 1.0. The new entry `@mark1russell7/text/space` has `foldSpace`. The other entries do not change.
+
+- `foldSpace(text)` changes each run of white space to one space, and removes the white space at the two ends. A tab, a line end and a no-break space are white space.
+- The function does not change the letters or their Unicode form. To compare texts, use `normalize` before it.
+- The entry imports no other entry. Its limit is 150 bytes, predicted before its first measure.
+- The repositories of the owner have approximately 50 copies of this fold. They import `foldSpace` after this release.
+
+Runtime dependencies: no change against `0.0.24` (none).
+
 ## 0.0.24
 
 PATCH: a new export before 1.0. The entry `./search` has `matchKey`. The root entry does not change, so it stays below its limit of 700 bytes.

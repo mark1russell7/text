@@ -110,6 +110,10 @@ bm25Rank: build/bm25.d.ts#bm25Rank
 
 escapeShell: build/shell.d.ts#escapeShell
 
+## ./space (build/space.d.ts): names
+
+foldSpace: build/space.d.ts#foldSpace
+
 ## ./print (build/print.d.ts): names
 
 ColumnAlign: build/print.d.ts#ColumnAlign
@@ -416,3 +420,6 @@ export declare function wordSearch(query: string): (text: string) => boolean;
 
 ### build/shell.d.ts#escapeShell
 export declare function escapeShell(text: string): string;
+
+### build/space.d.ts#foldSpace
+export declare function foldSpace(text: string): string;

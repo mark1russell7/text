@@ -40,6 +40,19 @@ escapeShell("my file's name"); // "'my file'\\''s name'"
 escapeShell("$HOME"); // "'$HOME'"
 ```
 
+## White space
+
+`foldSpace(text)` changes each run of white space to one space, and removes the white space at the two ends. Use it for a title, a tag, a key or a one-line preview. A tab, a line end and a no-break space are white space. A text of white space only becomes the empty text.
+
+The entry `@mark1russell7/text/space` has `foldSpace`. The root entry does not have it, to keep its size.
+
+```ts
+import { foldSpace } from "@mark1russell7/text/space";
+
+foldSpace("  two   words  "); // "two words"
+foldSpace("line one\nline two"); // "line one line two"
+```
+
 ## The output of a command-line tool
 
 `createPrinter({ out, err?, secrets? })` gives a printer of the output of a command-line tool, for a person. `out` and `err` are streams with `write(text)`, for example `process.stdout` and `process.stderr`. The default of `err` is `out`. The entry imports no `node:` module, so a test can give a buffer in place of a stream.
@@ -406,6 +419,7 @@ The tests also examine 18 copies of a cut with a mark, from a later list of the 
 - `escapeHtml` does not escape quotes. For an attribute value, use `escapeAttribute`.
 - `escapeRegExp` gives a pattern for use outside a character class. In a class, `-` also has a meaning.
 - `escapeMarkdown` does not change spaces. Four spaces at the start of a line make a code block.
+- `foldSpace` does not keep line ends. For a text of more lines, fold each line.
 - `escapeShell` gives one word for a POSIX shell, not for `cmd.exe` or PowerShell. It throws a `RangeError` for a text with NUL.
 - `wordSearch` keeps accents, so "cafe" does not find "café".
 - `countOf` knows no irregular plural. Give the plural noun for each noun that does not add "s".
