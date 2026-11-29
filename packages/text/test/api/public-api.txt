@@ -119,6 +119,12 @@ escapeShell: build/shell.d.ts#escapeShell
 
 foldSpace: build/space.d.ts#foldSpace
 
+## ./lines (build/lines.d.ts): names
+
+DEFAULT_MAX_LINE_LENGTH: build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
+LineOptions: build/lines.d.ts#LineOptions
+textLines: build/lines.d.ts#textLines
+
 ## ./print (build/print.d.ts): names
 
 ColumnAlign: build/print.d.ts#ColumnAlign
@@ -254,6 +260,18 @@ export declare function textLength(text: string, unit?: TextUnit): number;
 
 ### build/length.d.ts#truncate
 export declare function truncate(text: string, max: number, options?: TruncateOptions): string;
+
+### build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
+export declare const DEFAULT_MAX_LINE_LENGTH = 1048576;
+
+### build/lines.d.ts#LineOptions
+export interface LineOptions {
+  readonly maxLineLength?: number;
+  readonly fatal?: boolean;
+}
+
+### build/lines.d.ts#textLines
+export declare function textLines(chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>, options?: LineOptions): AsyncGenerator<string, void, undefined>;
 
 ### build/order.d.ts#compareCodePoints
 export declare function compareCodePoints(a: string, b: string): number;
