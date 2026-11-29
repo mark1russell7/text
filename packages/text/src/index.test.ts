@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as entry from "./index.ts";
 import * as english from "./english.ts";
+import * as englishSearch from "./english-search.ts";
 import * as html from "./html.ts";
 import * as length from "./length.ts";
 import * as order from "./order.ts";
@@ -43,6 +44,7 @@ describe("the entries", () => {
     expect(Object.keys(references).sort()).toEqual(["decodeReferences"]);
     expect(Object.keys(plain).sort()).toEqual(["plainText"]);
     expect(Object.keys(english).sort()).toEqual(["countOf", "listOf"]);
+    expect(Object.keys(englishSearch).sort()).toEqual(["ENGLISH_STOP_WORDS", "sStem"]);
     expect(Object.keys(shell).sort()).toEqual(["escapeShell"]);
     expect(Object.keys(print).sort()).toEqual(["createPrinter"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey"]);

@@ -51,6 +51,7 @@
     "./english": "./src/english.ts",
     "./passage": "./src/passage.ts",
     "./search": "./src/search.ts",
+    "./english-search": "./src/english-search.ts",
     "./bm25": "./src/bm25.ts",
     "./shell": "./src/shell.ts",
     "./space": "./src/space.ts",
@@ -113,6 +114,10 @@
       "./search": {
         "types": "./build/search.d.ts",
         "default": "./build/search.js"
+      },
+      "./english-search": {
+        "types": "./build/english-search.d.ts",
+        "default": "./build/english-search.js"
       },
       "./bm25": {
         "types": "./build/bm25.d.ts",
