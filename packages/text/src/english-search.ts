@@ -1,6 +1,6 @@
 /**
  * This module has the English rules of a search of questions: a stop list and the S stemmer of Harman (1991).
- * Give them as the options `stop` and `stem` of `searchWords` of the entry `./search`, for the text and for the query.
+ * They are the options `stop` and `stem` of `searchWords` of the entry `./search`. Use them for the text and for the query.
  * The module imports no other entry, so the other entries do not get its bytes. Each function has no I/O.
  */
 
