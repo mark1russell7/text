@@ -96,6 +96,15 @@ searchWords: build/search.d.ts#searchWords
 termVector: build/search.d.ts#termVector
 wordSearch: build/search.d.ts#wordSearch
 
+## ./bm25 (build/bm25.d.ts): names
+
+BM25_FORMAT: build/bm25.d.ts#BM25_FORMAT
+Bm25Index: build/bm25.d.ts#Bm25Index
+Bm25Options: build/bm25.d.ts#Bm25Options
+Bm25Score: build/bm25.d.ts#Bm25Score
+bm25Index: build/bm25.d.ts#bm25Index
+bm25Rank: build/bm25.d.ts#bm25Rank
+
 ## ./shell (build/shell.d.ts): names
 
 escapeShell: build/shell.d.ts#escapeShell
@@ -111,6 +120,37 @@ TextSink: build/print.d.ts#TextSink
 createPrinter: build/print.d.ts#createPrinter
 
 ## Declarations
+
+### build/bm25.d.ts#BM25_FORMAT
+export declare const BM25_FORMAT = "bm25/1";
+
+### build/bm25.d.ts#Bm25Index
+export interface Bm25Index {
+  readonly format: typeof BM25_FORMAT;
+  readonly k1: number;
+  readonly b: number;
+  readonly lengths: readonly number[];
+  readonly average: number;
+  readonly postings: Readonly<Record<string, readonly (readonly [document: number, count: number])[]>>;
+}
+
+### build/bm25.d.ts#Bm25Options
+export interface Bm25Options {
+  readonly k1?: number;
+  readonly b?: number;
+}
+
+### build/bm25.d.ts#Bm25Score
+export interface Bm25Score {
+  readonly index: number;
+  readonly score: number;
+}
+
+### build/bm25.d.ts#bm25Index
+export declare function bm25Index(corpus: readonly (readonly string[])[], options?: Bm25Options): Bm25Index;
+
+### build/bm25.d.ts#bm25Rank
+export declare function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[];
 
 ### build/english.d.ts#ListOptions
 export interface ListOptions {

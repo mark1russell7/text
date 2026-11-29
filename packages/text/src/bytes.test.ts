@@ -28,7 +28,9 @@ import { describe, expect, it } from "vitest";
 // bundles the shapes of `./redact`, the padding of `./length` and `errorMessage`. Its limit is 3800 bytes, predicted before
 // its first measure. Version 0.0.20 first added `plainText` to `./references`. The entry had 9456 bytes in CI, more than its
 // 9000 bytes, because it then bundled `scanHtml`. So `plainText` went to the entry `./plain-text`, and `./references` did not
-// change. The limit of `./plain-text` is 9600 bytes, predicted from that measure and before its first measure.
+// change. The limit of `./plain-text` is 9600 bytes, predicted from that measure and before its first measure. Version 0.0.23
+// adds the entry `./bm25`, the ranked search BM25 with its index as plain data. It imports no other entry. Its limit is 700
+// bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2400 },
@@ -40,6 +42,7 @@ const ENTRIES = [
   { entry: "plain-text", file: "./plain-text.ts", limit: 9600 },
   { entry: "english", file: "./english.ts", limit: 300 },
   { entry: "search", file: "./search.ts", limit: 900 },
+  { entry: "bm25", file: "./bm25.ts", limit: 700 },
   { entry: "passage", file: "./passage.ts", limit: 600 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "print", file: "./print.ts", limit: 3800 },
