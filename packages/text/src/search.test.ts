@@ -2,7 +2,7 @@ import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
 import { searchKey, wordSearch } from "./index.ts";
-import { cosineSimilarity, inverseDocumentFrequency, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
+import { cosineSimilarity, matchKey, inverseDocumentFrequency, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
 
 describe("searchKey", () => {
   it("folds the German sharp s, the capital sharp s and SS to ss", () => {
@@ -234,5 +234,38 @@ describe("rankerOf", () => {
     expect(rank(["graph"])).toEqual(before);
     expect(before.map((score) => score.index)).toEqual([0, 1]);
     expect(before[0]?.score).toBeGreaterThan(0);
+  });
+});
+
+describe("matchKey", () => {
+  it("gives one key for the spellings of one name", () => {
+    expect(matchKey("ACME, Inc.")).toBe("acme inc");
+    expect(matchKey("  acme   INC ")).toBe("acme inc");
+    expect(matchKey("Müller-Lüdenscheidt GmbH")).toBe("müller lüdenscheidt gmbh");
+    expect(matchKey("STRAẞE & Co")).toBe("strasse co");
+  });
+
+  it("joins the words with the separator", () => {
+    expect(matchKey("Inc Ransom", "")).toBe("incransom");
+    expect(matchKey("inc-ransom", "")).toBe(matchKey("IncRansom", ""));
+    expect(matchKey("a b c", "/")).toBe("a/b/c");
+  });
+
+  it("keeps the marks in a word and the letters of each script", () => {
+    expect(matchKey("İSTANBUL Ltd")).toBe("i̇stanbul ltd");
+    expect(matchKey("東京 電力")).toBe("東京 電力");
+    expect(matchKey("ΟΔΟΣ 1")).toBe("οδοσ 1");
+  });
+
+  it("gives an empty key for a name with no letters and no digits", () => {
+    expect(matchKey("")).toBe("");
+    expect(matchKey(" -- . ")).toBe("");
+  });
+
+  it("gives the same key for a key", () => {
+    for (const text of strings("text/match-key", 2000)) {
+      expect(matchKey(matchKey(text))).toBe(matchKey(text));
+      expect(matchKey(matchKey(text, ""), "")).toBe(matchKey(text, ""));
+    }
   });
 });

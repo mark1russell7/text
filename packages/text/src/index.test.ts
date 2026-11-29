@@ -46,6 +46,6 @@ describe("the entries", () => {
     expect(Object.keys(shell).sort()).toEqual(["escapeShell"]);
     expect(Object.keys(print).sort()).toEqual(["createPrinter"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey"]);
-    expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
+    expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
   });
 });

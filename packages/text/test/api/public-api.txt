@@ -89,6 +89,7 @@ IdfForm: build/search.d.ts#IdfForm
 WordOptions: build/search.d.ts#WordOptions
 cosineSimilarity: build/search.d.ts#cosineSimilarity
 inverseDocumentFrequency: build/search.d.ts#inverseDocumentFrequency
+matchKey: build/search.d.ts#matchKey
 rankDocuments: build/search.d.ts#rankDocuments
 rankerOf: build/search.d.ts#rankerOf
 searchKey: build/search.d.ts#searchKey
@@ -391,6 +392,9 @@ export declare function cosineSimilarity(a: ReadonlyMap<string, number>, b: Read
 
 ### build/search.d.ts#inverseDocumentFrequency
 export declare function inverseDocumentFrequency(documents: readonly (readonly string[])[], form?: IdfForm): Map<string, number>;
+
+### build/search.d.ts#matchKey
+export declare function matchKey(text: string, separator?: string): string;
 
 ### build/search.d.ts#rankDocuments
 export declare function rankDocuments(corpus: readonly (readonly string[])[], query: readonly string[], form?: IdfForm): DocumentScore[];
