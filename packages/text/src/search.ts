@@ -30,6 +30,32 @@ export function searchKey(text: string): string {
   return text.normalize("NFKC").toLowerCase().toUpperCase().toLowerCase().replace(FINAL_SIGMA, "σ").normalize("NFKC");
 }
 
+/** A run of characters that are not letters, marks or digits. */
+const NOT_A_WORD = /[^\p{L}\p{M}\p{N}]+/u;
+
+/**
+ * This function gives the match key of a name, for example the name of an organization. Two spellings of one name give
+ * one key. The function does these steps:
+ *
+ * 1. It makes the search key of the name with `searchKey`.
+ * 2. It splits the key at each run of characters that are not letters, marks or digits. Thus punctuation and white space
+ *    are not significant.
+ * 3. It joins the words with the separator. The default separator is one space.
+ *
+ * Thus "ACME, Inc." and "acme inc" give "acme inc". With the separator "", "Inc Ransom" and "IncRansom" give "incransom".
+ * A name with no letters and no digits gives "". The marks stay, so the dot of the Turkish "İ" does not split a word.
+ *
+ * @param text - The name.
+ * @param separator - The text between two words of the key.
+ * @returns The match key of the name.
+ */
+export function matchKey(text: string, separator = " "): string {
+  return searchKey(text)
+    .split(NOT_A_WORD)
+    .filter((word) => word !== "")
+    .join(separator);
+}
+
 /**
  * This function gives the test of a search. The function makes the key of the search with `searchKey`. Then it splits
  * the key into words at each run of white space, the class `\s` of a regular expression.
