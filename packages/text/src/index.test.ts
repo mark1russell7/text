@@ -24,7 +24,6 @@ describe("the entries", () => {
       "escapeRegExp",
       "escapeWorkflowData",
       "escapeWorkflowProperty",
-      "matchKey",
       "searchKey",
       "wordSearch",
     ]);

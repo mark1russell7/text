@@ -11,4 +11,4 @@
 export { countOf } from "./english.ts";
 export { errorMessage } from "./error.ts";
 export { escapeAttribute, escapeHtml, escapeMarkdown, escapeRegExp, escapeWorkflowData, escapeWorkflowProperty } from "./escape.ts";
-export { matchKey, searchKey, wordSearch } from "./search.ts";
+export { searchKey, wordSearch } from "./search.ts";

@@ -14,7 +14,6 @@ escapeMarkdown: build/index.d.ts#escapeMarkdown
 escapeRegExp: build/index.d.ts#escapeRegExp
 escapeWorkflowData: build/index.d.ts#escapeWorkflowData
 escapeWorkflowProperty: build/index.d.ts#escapeWorkflowProperty
-matchKey: build/search.d.ts#matchKey
 searchKey: build/search.d.ts#searchKey
 wordSearch: build/search.d.ts#wordSearch
 

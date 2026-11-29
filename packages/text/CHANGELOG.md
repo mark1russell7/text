@@ -2,7 +2,7 @@
 
 ## 0.0.22
 
-PATCH: a new export before 1.0. The root entry and the entry `./search` have `matchKey`.
+PATCH: a new export before 1.0. The entry `./search` has `matchKey`. The root entry does not change, so it stays below its limit of 700 bytes.
 
 - `matchKey(text, separator = " ")` gives the match key of a name: the search key, with the separator between its words.
 - A word is a run of letters, marks and digits. Thus punctuation and white space are not significant.

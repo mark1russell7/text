@@ -1,8 +1,8 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
-import { matchKey, searchKey, wordSearch } from "./index.ts";
-import { cosineSimilarity, inverseDocumentFrequency, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
+import { searchKey, wordSearch } from "./index.ts";
+import { cosineSimilarity, matchKey, inverseDocumentFrequency, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
 
 describe("searchKey", () => {
   it("folds the German sharp s, the capital sharp s and SS to ss", () => {
