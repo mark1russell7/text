@@ -6,7 +6,9 @@
 
 ## . (build/index.d.ts): names
 
+ERROR_CHAIN_DEPTH: build/index.d.ts#ERROR_CHAIN_DEPTH
 countOf: build/english.d.ts#countOf
+errorChain: build/index.d.ts#errorChain
 errorMessage: build/index.d.ts#errorMessage
 escapeAttribute: build/index.d.ts#escapeAttribute
 escapeHtml: build/index.d.ts#escapeHtml
@@ -209,6 +211,12 @@ export interface HtmlScanOptions {
 
 ### build/html.d.ts#scanHtml
 export declare function scanHtml(html: string, options?: HtmlScanOptions): HtmlScan;
+
+### build/index.d.ts#ERROR_CHAIN_DEPTH
+export declare const ERROR_CHAIN_DEPTH = 5;
+
+### build/index.d.ts#errorChain
+export declare function errorChain(error: unknown): string;
 
 ### build/index.d.ts#errorMessage
 export declare function errorMessage(error: unknown): string;

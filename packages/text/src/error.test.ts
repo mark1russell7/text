@@ -1,7 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
-import { errorMessage } from "./index.ts";
+import { ERROR_CHAIN_DEPTH, errorChain, errorMessage } from "./index.ts";
 
 describe("errorMessage", () => {
   it("gives the message of an Error and of its subclasses", () => {
@@ -79,5 +79,51 @@ describe("errorMessage", () => {
       expect(errorMessage(text)).toBe(text);
       expect(errorMessage(new Error(text))).toBe(text);
     }
+  });
+});
+
+describe("errorChain", () => {
+  it("gives the cause of a failed fetch after its message", () => {
+    const cause = Object.assign(new Error("getaddrinfo ENOTFOUND files.example.test"), { code: "ENOTFOUND" });
+    expect(errorChain(new TypeError("fetch failed", { cause }))).toBe("fetch failed: getaddrinfo ENOTFOUND files.example.test");
+    const tls = Object.assign(new Error("unable to verify the first certificate"), { code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE" });
+    expect(errorChain(new TypeError("fetch failed", { cause: tls }))).toBe("fetch failed: unable to verify the first certificate (UNABLE_TO_VERIFY_LEAF_SIGNATURE)");
+  });
+
+  it("gives the code and the errors of an AggregateError with no message", () => {
+    const errors = [new Error("connect ETIMEDOUT 192.0.2.1:443"), new Error("connect ENETUNREACH 2001:db8::1:443"), new Error("c"), new Error("d")];
+    const cause = Object.assign(new AggregateError(errors, ""), { code: "ETIMEDOUT" });
+    expect(errorChain(new TypeError("fetch failed", { cause }))).toBe("fetch failed: (ETIMEDOUT) [connect ETIMEDOUT 192.0.2.1:443, connect ENETUNREACH 2001:db8::1:443, c]");
+  });
+
+  it("gives the message alone for a value with no cause, and does not repeat a link", () => {
+    expect(errorChain(new Error("boom"))).toBe("boom");
+    expect(errorChain("timeout")).toBe("timeout");
+    expect(errorChain(null)).toBe("null");
+    expect(errorChain(undefined)).toBe("undefined");
+    expect(errorChain(new Error("same", { cause: new Error("same") }))).toBe("same");
+  });
+
+  it("stops at a cycle and after the depth limit", () => {
+    const a = new Error("a");
+    const b = new Error("b", { cause: a });
+    Object.assign(a, { cause: b });
+    expect(errorChain(a)).toBe("a: b");
+    let deep: Error = new Error("0");
+    for (let index = 1; index <= ERROR_CHAIN_DEPTH + 3; index += 1) deep = new Error(String(index), { cause: deep });
+    expect(errorChain(deep).split(": ")).toHaveLength(ERROR_CHAIN_DEPTH + 1);
+  });
+
+  it("does not throw for a cause getter that throws or for a revoked Proxy", () => {
+    const bad = new Error("outer");
+    Object.defineProperty(bad, "cause", {
+      get() {
+        throw new Error("no");
+      },
+    });
+    expect(errorChain(bad)).toBe("outer");
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    expect(errorChain(proxy)).toBe("[object]");
   });
 });
