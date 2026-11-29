@@ -120,6 +120,22 @@ const corpus = ["The release gate", "The topic graph of the site", "A graph page
 rankDocuments(corpus, searchWords("topic graph")); // [{ index: 1, … }, { index: 2, … }, { index: 0, score: 0 }]
 ```
 
+### A ranked search with BM25
+
+The entry `@mark1russell7/text/bm25` ranks the documents of a corpus for a query with Okapi BM25. Since 0.0.23.
+
+- `bm25Index(corpus, { k1, b })` makes the index. The index is plain data, so a JSON copy of it gives the same ranks.
+- `bm25Rank(index, query)` gives the score of each document, best first. A tie keeps the order of the corpus.
+- A document and a query are lists of words, for example from `searchWords` of the entry `./search`.
+
+```ts
+import { bm25Index, bm25Rank } from "@mark1russell7/text/bm25";
+import { searchWords } from "@mark1russell7/text/search";
+
+const index = bm25Index(["Boil the water.", "Store the water."].map((text) => searchWords(text)));
+bm25Rank(index, searchWords("boil water"))[0]?.index; // 0
+```
+
 ### A passage in a text
 
 The entry `@mark1russell7/text/passage` finds a passage in a text, for example a quote in the text of its source. Since 0.0.18.
