@@ -117,6 +117,7 @@ escapeShell: build/shell.d.ts#escapeShell
 
 ## ./space (build/space.d.ts): names
 
+FoldSpaceOptions: build/space.d.ts#FoldSpaceOptions
 foldSpace: build/space.d.ts#foldSpace
 
 ## ./lines (build/lines.d.ts): names
@@ -461,5 +462,10 @@ export declare function wordSearch(query: string): (text: string) => boolean;
 ### build/shell.d.ts#escapeShell
 export declare function escapeShell(text: string): string;
 
+### build/space.d.ts#FoldSpaceOptions
+export interface FoldSpaceOptions {
+  readonly controls?: boolean;
+}
+
 ### build/space.d.ts#foldSpace
-export declare function foldSpace(text: string): string;
+export declare function foldSpace(text: string, options?: FoldSpaceOptions): string;
