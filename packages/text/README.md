@@ -44,6 +44,8 @@ escapeShell("$HOME"); // "'$HOME'"
 
 `foldSpace(text)` changes each run of white space to one space, and removes the white space at the two ends. Use it for a title, a tag, a key or a one-line preview. A tab, a line end and a no-break space are white space. A text of white space only becomes the empty text.
 
+With `foldSpace(text, { controls: true })`, each control character is white space too: the C0 controls, DEL and the C1 controls. Use it for one line of a log or a notice that quotes a damaged file or a terminal. The result has no control character and no line end. To cut the line to a length, give the result to `truncate`.
+
 The entry `@mark1russell7/text/space` has `foldSpace`. The root entry does not have it, to keep its size.
 
 ```ts
