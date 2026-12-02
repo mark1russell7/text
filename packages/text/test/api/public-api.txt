@@ -111,6 +111,19 @@ Bm25Score: build/bm25.d.ts#Bm25Score
 bm25Index: build/bm25.d.ts#bm25Index
 bm25Rank: build/bm25.d.ts#bm25Rank
 
+## ./vector (build/vector.d.ts): names
+
+FuseOptions: build/vector.d.ts#FuseOptions
+RankScore: build/vector.d.ts#RankScore
+VECTOR_FORMAT: build/vector.d.ts#VECTOR_FORMAT
+VectorIndex: build/vector.d.ts#VectorIndex
+fuseRanks: build/vector.d.ts#fuseRanks
+unitVector: build/vector.d.ts#unitVector
+vectorIndex: build/vector.d.ts#vectorIndex
+vectorIndexBytes: build/vector.d.ts#vectorIndexBytes
+vectorIndexOf: build/vector.d.ts#vectorIndexOf
+vectorRank: build/vector.d.ts#vectorRank
+
 ## ./shell (build/shell.d.ts): names
 
 escapeShell: build/shell.d.ts#escapeShell
@@ -469,3 +482,46 @@ export interface FoldSpaceOptions {
 
 ### build/space.d.ts#foldSpace
 export declare function foldSpace(text: string, options?: FoldSpaceOptions): string;
+
+### build/vector.d.ts#FuseOptions
+export interface FuseOptions {
+  readonly k?: number;
+  readonly depth?: number;
+}
+
+### build/vector.d.ts#RankScore
+export interface RankScore {
+  readonly index: number;
+  readonly score: number;
+}
+
+### build/vector.d.ts#VECTOR_FORMAT
+export declare const VECTOR_FORMAT = "vectors/1";
+
+### build/vector.d.ts#VectorIndex
+export interface VectorIndex {
+  readonly format: typeof VECTOR_FORMAT;
+  readonly dims: number;
+  readonly scales: Float32Array;
+  readonly codes: Int8Array;
+}
+
+### build/vector.d.ts#fuseRanks
+export declare function fuseRanks(ranks: readonly (readonly {
+  readonly index: number;
+}[])[], options?: FuseOptions): RankScore[];
+
+### build/vector.d.ts#unitVector
+export declare function unitVector(vector: ArrayLike<number>): Float32Array;
+
+### build/vector.d.ts#vectorIndex
+export declare function vectorIndex(vectors: readonly ArrayLike<number>[]): VectorIndex;
+
+### build/vector.d.ts#vectorIndexBytes
+export declare function vectorIndexBytes(index: VectorIndex): Uint8Array;
+
+### build/vector.d.ts#vectorIndexOf
+export declare function vectorIndexOf(bytes: Uint8Array): VectorIndex;
+
+### build/vector.d.ts#vectorRank
+export declare function vectorRank(index: VectorIndex, query: ArrayLike<number>): RankScore[];

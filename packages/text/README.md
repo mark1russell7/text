@@ -171,6 +171,24 @@ const index = bm25Index(["Boil the water.", "Store the water."].map((text) => se
 bm25Rank(index, searchWords("boil water"))[0]?.index; // 0
 ```
 
+### A ranked search by meaning
+
+The entry `@mark1russell7/text/vector` ranks the documents of a corpus by the cosine of their embedding vectors. A model outside the package gives the vectors.
+
+- `vectorIndex(vectors)` makes the index. It keeps each unit vector as 8-bit codes with one scale. The cosine changes by approximately 0.01 or less.
+- `vectorRank(index, query)` gives the cosine of each document, best first. A tie keeps the order of the corpus.
+- `fuseRanks(ranks, { k, depth })` joins two or more ranks by reciprocal rank fusion, for example a BM25 rank and a vector rank.
+- `vectorIndexBytes(index)` and `vectorIndexOf(bytes)` write and read a binary form of the index, for a file of a build.
+
+```ts
+import { bm25Index, bm25Rank } from "@mark1russell7/text/bm25";
+import { fuseRanks, vectorIndex, vectorRank } from "@mark1russell7/text/vector";
+
+const meaning = vectorRank(vectorIndex([[1, 0.2], [0, 1]]), [1, 0]);
+const words = bm25Rank(bm25Index([["boil", "water"], ["store", "fuel"]]), ["boil"]);
+fuseRanks([words, meaning])[0]?.index; // 0
+```
+
 ### A passage in a text
 
 The entry `@mark1russell7/text/passage` finds a passage in a text, for example a quote in the text of its source. Since 0.0.18.

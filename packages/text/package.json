@@ -53,6 +53,7 @@
     "./search": "./src/search.ts",
     "./english-search": "./src/english-search.ts",
     "./bm25": "./src/bm25.ts",
+    "./vector": "./src/vector.ts",
     "./shell": "./src/shell.ts",
     "./space": "./src/space.ts",
     "./lines": "./src/lines.ts",
@@ -124,6 +125,10 @@
       "./bm25": {
         "types": "./build/bm25.d.ts",
         "default": "./build/bm25.js"
+      },
+      "./vector": {
+        "types": "./build/vector.d.ts",
+        "default": "./build/vector.js"
       },
       "./shell": {
         "types": "./build/shell.d.ts",
