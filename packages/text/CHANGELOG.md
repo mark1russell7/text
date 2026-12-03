@@ -1,5 +1,11 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.32
+
+### Patch Changes
+
+- cf73799: The entry `@mark1russell7/text/english` has `durationOf`. This function gives a duration in words, for example "3 min 12 s" or "2 h 5 min".
+
 ## 0.0.31
 
 ### Patch Changes
