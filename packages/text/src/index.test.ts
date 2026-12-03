@@ -44,7 +44,7 @@ describe("the entries", () => {
     expect(Object.keys(html).sort()).toEqual(["HTML_SKIP", "scanHtml"]);
     expect(Object.keys(references).sort()).toEqual(["decodeReferences"]);
     expect(Object.keys(plain).sort()).toEqual(["plainText"]);
-    expect(Object.keys(english).sort()).toEqual(["countOf", "listOf"]);
+    expect(Object.keys(english).sort()).toEqual(["agoOf", "countOf", "listOf"]);
     expect(Object.keys(englishSearch).sort()).toEqual(["ENGLISH_STOP_WORDS", "sStem"]);
     expect(Object.keys(shell).sort()).toEqual(["escapeShell"]);
     expect(Object.keys(print).sort()).toEqual(["createPrinter"]);
