@@ -1,6 +1,6 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { listOf } from "./english.ts";
+import { agoOf, listOf } from "./english.ts";
 import { countOf } from "./index.ts";
 
 describe("countOf", () => {
@@ -85,4 +85,44 @@ describe("listOf", () => {
       });
     }
   }
+});
+
+describe("agoOf", () => {
+  const now = Date.UTC(2026, 11, 3, 18, 0, 0);
+  const minutes = (count: number): number => now - count * 60_000;
+
+  it("gives each step of the age at its edges", () => {
+    expect(agoOf(now, now)).toBe("just now");
+    expect(agoOf(now - 59_999, now)).toBe("just now");
+    expect(agoOf(minutes(1), now)).toBe("1 min ago");
+    expect(agoOf(minutes(59), now)).toBe("59 min ago");
+    expect(agoOf(minutes(60), now)).toBe("1 h ago");
+    expect(agoOf(minutes(47 * 60 + 59), now)).toBe("47 h ago");
+    expect(agoOf(minutes(48 * 60), now)).toBe("2 days ago");
+    expect(agoOf(minutes(1000 * 24 * 60), now)).toBe("1,000 days ago");
+  });
+
+  it("gives just now for a time after now", () => {
+    expect(agoOf(now + 3_600_000, now)).toBe("just now");
+  });
+
+  it("gives an empty text for a time that is not a finite number", () => {
+    expect(agoOf(Number.NaN, now)).toBe("");
+    expect(agoOf(Date.parse("not a time"), now)).toBe("");
+    expect(agoOf(now, Number.POSITIVE_INFINITY)).toBe("");
+  });
+
+  it("never gives a smaller age for an older time", () => {
+    const rank = (words: string): number => {
+      if (words === "just now") return 0;
+      const [count = "0", unit = ""] = words.replace(/,/g, "").split(" ");
+      return Number(count) * ({ min: 1, h: 60, days: 1440 }[unit] ?? Number.NaN);
+    };
+    const r = random("agoOf order");
+    for (let index = 0; index < 500; index += 1) {
+      const a = r.int(0, 10_000_000_000);
+      const b = a + r.int(0, 10_000_000_000);
+      expect(rank(agoOf(now - b, now))).toBeGreaterThanOrEqual(rank(agoOf(now - a, now)));
+    }
+  });
 });

@@ -111,7 +111,7 @@ countOf(3, "match", "matches"); // "3 matches"
 
 `listOf(parts, options?)` joins the parts into an English list. A comma goes between the parts, and the conjunction goes before the last part. The option `conjunction` sets the word, and its default is "and". With the option `serialComma`, a comma also goes before the conjunction in a list of three parts or more.
 
-The entry `@mark1russell7/text/english` has `listOf` and `countOf`. The root entry has only `countOf`, to keep its size.
+The entry `@mark1russell7/text/english` has `listOf`, `countOf` and `agoOf`. The root entry has only `countOf`, to keep its size.
 
 ```ts
 import { listOf } from "@mark1russell7/text/english";
@@ -120,6 +120,18 @@ listOf([]); // ""
 listOf(["a", "b"]); // "a and b"
 listOf(["a", "b", "c"]); // "a, b and c"
 listOf(["a", "b", "c"], { conjunction: "or", serialComma: true }); // "a, b, or c"
+```
+
+`agoOf(then, now)` gives the age of a time in words. It counts whole minutes. Up to 47 hours, it gives hours, and after that it gives days. A time after `now` is "just now", and a time that is not a finite number gives an empty text.
+
+```ts
+import { agoOf } from "@mark1russell7/text/english";
+
+const now = Date.now();
+agoOf(now - 30_000, now); // "just now"
+agoOf(now - 5 * 60_000, now); // "5 min ago"
+agoOf(now - 3 * 3_600_000, now); // "3 h ago"
+agoOf(now - 50 * 3_600_000, now); // "2 days ago"
 ```
 
 ## A word search
