@@ -75,6 +75,7 @@ plainText: build/plain-text.d.ts#plainText
 ListOptions: build/english.d.ts#ListOptions
 agoOf: build/english.d.ts#agoOf
 countOf: build/english.d.ts#countOf
+durationOf: build/english.d.ts#durationOf
 listOf: build/english.d.ts#listOf
 
 ## ./passage (build/passage.d.ts): names
@@ -211,6 +212,9 @@ export declare function agoOf(then: number, now: number): string;
 
 ### build/english.d.ts#countOf
 export declare function countOf(count: number, noun: string, plural?: string): string;
+
+### build/english.d.ts#durationOf
+export declare function durationOf(ms: number): string;
 
 ### build/english.d.ts#listOf
 export declare function listOf(parts: readonly string[], options?: ListOptions): string;

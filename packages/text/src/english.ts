@@ -1,6 +1,6 @@
 /**
- * This module has the English word forms: a count with a noun, a list of parts and the age of a time. It is the entry
- * `@mark1russell7/text/english`. The root entry has only `countOf`.
+ * This module has the English word forms: a count with a noun, a list of parts, the age of a time and a duration. It is
+ * the entry `@mark1russell7/text/english`. The root entry has only `countOf`.
  */
 
 /**
@@ -65,4 +65,36 @@ export function agoOf(then: number, now: number): string {
   const hours = Math.floor(minutes / 60);
   if (hours <= MOST_HOURS) return `${hours.toLocaleString("en")} h ago`;
   return `${countOf(Math.floor(hours / 24), "day")} ago`;
+}
+
+/** The units of `durationOf`, the largest first, in seconds. */
+const DURATION_UNITS: readonly (readonly [seconds: number, unit: (count: number) => string])[] = [
+  [86_400, (count) => countOf(count, "day")],
+  [3_600, (count) => `${count.toLocaleString("en")} h`],
+  [60, (count) => `${count.toLocaleString("en")} min`],
+  [1, (count) => `${count.toLocaleString("en")} s`],
+];
+
+/**
+ * This function gives a duration in words, for example "45 s", "3 min 12 s", "2 h 5 min" or "3 days 4 h". It counts
+ * whole seconds. It gives the largest unit and the next unit, and it drops the next unit when its count is 0. A
+ * duration of up to 47 hours is a count of hours, as in `agoOf`, and a longer duration is a count of days. A duration
+ * of less than 1 second is "0 s", and a negative duration is "0 s" too. A duration that is not a finite number gives
+ * an empty text.
+ *
+ * @param ms - The duration, in milliseconds.
+ * @returns The duration in words.
+ */
+export function durationOf(ms: number): string {
+  if (!Number.isFinite(ms)) return "";
+  const seconds = Math.floor(Math.max(0, ms) / 1000);
+  const at = seconds >= (MOST_HOURS + 1) * 3_600 ? 0 : DURATION_UNITS.findIndex(([size]) => size < 86_400 && seconds >= size);
+  const unit = DURATION_UNITS[at];
+  if (unit === undefined) return "0 s";
+  const [size, words] = unit;
+  const head = words(Math.floor(seconds / size));
+  const next = DURATION_UNITS[at + 1];
+  if (next === undefined) return head;
+  const rest = Math.floor((seconds % size) / next[0]);
+  return rest === 0 ? head : `${head} ${next[1](rest)}`;
 }
