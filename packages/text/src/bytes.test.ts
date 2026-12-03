@@ -39,7 +39,9 @@ import { describe, expect, it } from "vitest";
 // Its limit is 650 bytes, predicted before its first measure.
 // Version 0.0.31 adds `agoOf` to the entry `./english`. This time the measure came before a prediction: the entry had
 // 377 bytes in CI, more than its 300 bytes. The words of an age are English word forms, so they stay in `./english`. Its
-// new limit is 400 bytes, the measure and a margin of 23 bytes.
+// new limit is 400 bytes, the measure and a margin of 23 bytes. Version 0.0.32 adds `durationOf` to `./english`. A first
+// version with a table of units had 560 bytes in CI. The second version has no table, with the prediction of 480 bytes
+// or fewer. The prediction failed: the entry had 490 bytes. So the limit is 515 bytes, the measure and a margin of 25 bytes.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2400 },
@@ -49,7 +51,7 @@ const ENTRIES = [
   { entry: "html", file: "./html.ts", limit: 1100 },
   { entry: "references", file: "./references.ts", limit: 9000 },
   { entry: "plain-text", file: "./plain-text.ts", limit: 9600 },
-  { entry: "english", file: "./english.ts", limit: 400 },
+  { entry: "english", file: "./english.ts", limit: 515 },
   { entry: "search", file: "./search.ts", limit: 900 },
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
   { entry: "bm25", file: "./bm25.ts", limit: 700 },

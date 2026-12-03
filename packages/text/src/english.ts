@@ -67,14 +67,6 @@ export function agoOf(then: number, now: number): string {
   return `${countOf(Math.floor(hours / 24), "day")} ago`;
 }
 
-/** The units of `durationOf`, the largest first, in seconds. */
-const DURATION_UNITS: readonly (readonly [seconds: number, unit: (count: number) => string])[] = [
-  [86_400, (count) => countOf(count, "day")],
-  [3_600, (count) => `${count.toLocaleString("en")} h`],
-  [60, (count) => `${count.toLocaleString("en")} min`],
-  [1, (count) => `${count.toLocaleString("en")} s`],
-];
-
 /**
  * This function gives a duration in words, for example "45 s", "3 min 12 s", "2 h 5 min" or "3 days 4 h". It counts
  * whole seconds. It gives the largest unit and the next unit, and it drops the next unit when its count is 0. A
@@ -88,13 +80,15 @@ const DURATION_UNITS: readonly (readonly [seconds: number, unit: (count: number)
 export function durationOf(ms: number): string {
   if (!Number.isFinite(ms)) return "";
   const seconds = Math.floor(Math.max(0, ms) / 1000);
-  const at = seconds >= (MOST_HOURS + 1) * 3_600 ? 0 : DURATION_UNITS.findIndex(([size]) => size < 86_400 && seconds >= size);
-  const unit = DURATION_UNITS[at];
-  if (unit === undefined) return "0 s";
-  const [size, words] = unit;
-  const head = words(Math.floor(seconds / size));
-  const next = DURATION_UNITS[at + 1];
-  if (next === undefined) return head;
-  const rest = Math.floor((seconds % size) / next[0]);
-  return rest === 0 ? head : `${head} ${next[1](rest)}`;
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const [head, rest, unit]: readonly [string, number, string] =
+    hours > MOST_HOURS
+      ? [countOf(Math.floor(hours / 24), "day"), hours % 24, "h"]
+      : hours > 0
+        ? [`${hours} h`, minutes % 60, "min"]
+        : minutes > 0
+          ? [`${minutes} min`, seconds % 60, "s"]
+          : [`${seconds} s`, 0, ""];
+  return rest === 0 ? head : `${head} ${rest} ${unit}`;
 }
