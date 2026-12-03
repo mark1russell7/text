@@ -1,5 +1,11 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.31
+
+### Patch Changes
+
+- 99c8c61: The entry `./english` has `agoOf`. It gives the age of a time in words: "just now", "5 min ago", "3 h ago" or "2 days ago".
+
 ## 0.0.30
 
 ### Patch Changes
