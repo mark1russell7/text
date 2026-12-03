@@ -1,5 +1,5 @@
 /**
- * This module has the English word forms: a count with a noun, and a list of parts. It is the entry
+ * This module has the English word forms: a count with a noun, a list of parts and the age of a time. It is the entry
  * `@mark1russell7/text/english`. The root entry has only `countOf`.
  */
 
@@ -38,4 +38,31 @@ export function listOf(parts: readonly string[], options: ListOptions = {}): str
   if (parts.length < 2) return parts[0] ?? "";
   const comma = serialComma && parts.length > 2 ? "," : "";
   return `${parts.slice(0, -1).join(", ")}${comma} ${conjunction} ${parts[parts.length - 1]}`;
+}
+
+/** The milliseconds of one minute. */
+const MINUTE_MS = 60_000;
+
+/** The most hours that `agoOf` gives. A longer age is a count of days. */
+const MOST_HOURS = 47;
+
+/**
+ * This function gives the age of a time in words, for example "just now", "5 min ago", "3 h ago" or "2 days ago". It
+ * counts whole minutes. An age of less than 1 minute is "just now", and an age of less than 1 hour is a count of
+ * minutes. An age of up to 47 hours is a count of hours, and a longer age is a count of days. A time after `now` is
+ * "just now", because a clock of a different computer can be early. A time that is not a finite number gives an empty
+ * text.
+ *
+ * @param then - The time, in milliseconds since 1970.
+ * @param now - The time of the reader, in milliseconds since 1970.
+ * @returns The age in words.
+ */
+export function agoOf(then: number, now: number): string {
+  if (!Number.isFinite(then) || !Number.isFinite(now)) return "";
+  const minutes = Math.floor(Math.max(0, now - then) / MINUTE_MS);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes.toLocaleString("en")} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours <= MOST_HOURS) return `${hours.toLocaleString("en")} h ago`;
+  return `${countOf(Math.floor(hours / 24), "day")} ago`;
 }
