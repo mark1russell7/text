@@ -111,7 +111,7 @@ countOf(3, "match", "matches"); // "3 matches"
 
 `listOf(parts, options?)` joins the parts into an English list. A comma goes between the parts, and the conjunction goes before the last part. The option `conjunction` sets the word, and its default is "and". With the option `serialComma`, a comma also goes before the conjunction in a list of three parts or more.
 
-The entry `@mark1russell7/text/english` has `listOf`, `countOf` and `agoOf`. The root entry has only `countOf`, to keep its size.
+The entry `@mark1russell7/text/english` has `listOf`, `countOf`, `agoOf` and `durationOf`. The root entry has only `countOf`, to keep its size.
 
 ```ts
 import { listOf } from "@mark1russell7/text/english";
@@ -132,6 +132,17 @@ agoOf(now - 30_000, now); // "just now"
 agoOf(now - 5 * 60_000, now); // "5 min ago"
 agoOf(now - 3 * 3_600_000, now); // "3 h ago"
 agoOf(now - 50 * 3_600_000, now); // "2 days ago"
+```
+
+`durationOf(ms)` gives a duration in words. It counts whole seconds. It gives the largest unit and the next unit, and it drops a next unit of 0. Up to 47 hours, it gives hours, as `agoOf` does. A negative duration is "0 s", and a duration that is not a finite number gives an empty text.
+
+```ts
+import { durationOf } from "@mark1russell7/text/english";
+
+durationOf(45_000); // "45 s"
+durationOf(192_000); // "3 min 12 s"
+durationOf(7_500_000); // "2 h 5 min"
+durationOf(50 * 3_600_000); // "2 days 2 h"
 ```
 
 ## A word search

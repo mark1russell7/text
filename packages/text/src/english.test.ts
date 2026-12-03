@@ -1,6 +1,6 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { agoOf, listOf } from "./english.ts";
+import { agoOf, durationOf, listOf } from "./english.ts";
 import { countOf } from "./index.ts";
 
 describe("countOf", () => {
@@ -123,6 +123,45 @@ describe("agoOf", () => {
       const a = r.int(0, 10_000_000_000);
       const b = a + r.int(0, 10_000_000_000);
       expect(rank(agoOf(now - b, now))).toBeGreaterThanOrEqual(rank(agoOf(now - a, now)));
+    }
+  });
+});
+
+describe("durationOf", () => {
+  const s = (count: number): number => count * 1000;
+
+  it("gives the largest unit and the next unit, and drops a next unit of 0", () => {
+    expect(durationOf(0)).toBe("0 s");
+    expect(durationOf(999)).toBe("0 s");
+    expect(durationOf(s(45))).toBe("45 s");
+    expect(durationOf(s(60))).toBe("1 min");
+    expect(durationOf(s(192))).toBe("3 min 12 s");
+    expect(durationOf(s(3_600))).toBe("1 h");
+    expect(durationOf(s(7_500))).toBe("2 h 5 min");
+    expect(durationOf(s(47 * 3_600 + 59 * 60 + 59))).toBe("47 h 59 min");
+    expect(durationOf(s(48 * 3_600))).toBe("2 days");
+    expect(durationOf(s(24 * 3_600 * 1_000 + 3 * 3_600))).toBe("1,000 days 3 h");
+  });
+
+  it("gives 0 s for a negative duration, and an empty text for a duration that is not a finite number", () => {
+    expect(durationOf(-5_000)).toBe("0 s");
+    expect(durationOf(Number.NaN)).toBe("");
+    expect(durationOf(Number.POSITIVE_INFINITY)).toBe("");
+  });
+
+  it("never gives a shorter duration in words for a longer duration", () => {
+    const seconds = { s: 1, min: 60, h: 3_600, day: 86_400, days: 86_400 } as Record<string, number>;
+    const rank = (words: string): number => {
+      const parts = words.replace(/,/g, "").split(" ");
+      let total = 0;
+      for (let index = 0; index + 1 < parts.length; index += 2) total += Number(parts[index]) * (seconds[parts[index + 1] ?? ""] ?? Number.NaN);
+      return total;
+    };
+    const r = random("durationOf order");
+    for (let index = 0; index < 500; index += 1) {
+      const a = r.int(0, 10_000_000_000);
+      const b = a + r.int(0, 10_000_000_000);
+      expect(rank(durationOf(b))).toBeGreaterThanOrEqual(rank(durationOf(a)));
     }
   });
 });
