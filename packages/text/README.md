@@ -55,6 +55,22 @@ foldSpace("  two   words  "); // "two words"
 foldSpace("line one\nline two"); // "line one line two"
 ```
 
+## Class names
+
+`classNames(...parts)` joins the class names of an element with one space, in their order. Use it for the `class` attribute of HTML or the `className` of React. A part that is `false`, `null`, `undefined` or the empty text gives no class. Thus a part can be a condition, for example `isOpen && "open"`.
+
+The function removes the HTML white space at the two ends of each part: space, tab, line feed, form feed and carriage return. A part of white space only gives no class. The function keeps the white space inside a part.
+
+The entry `@mark1russell7/text/class-names` has `classNames`. The root entry does not have it, to keep its size.
+
+```ts
+import { classNames } from "@mark1russell7/text/class-names";
+
+classNames("a", undefined, false, "", "b"); // "a b"
+classNames("menu", isOpen && "open"); // "menu open" when isOpen is true
+classNames(" card ", "\twide\n"); // "card wide"
+```
+
 ## Lines of a stream of bytes
 
 `textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. Use it for a large file, for example a CSV file in an archive. The memory is the memory of the longest line, not of the whole text.
@@ -496,6 +512,8 @@ The tests also examine 18 copies of a cut with a mark, from a later list of the 
 - `escapeRegExp` gives a pattern for use outside a character class. In a class, `-` also has a meaning.
 - `escapeMarkdown` does not change spaces. Four spaces at the start of a line make a code block.
 - `foldSpace` does not keep line ends. For a text of more lines, fold each line.
+- `classNames` does not remove a second copy of a class name. A second copy changes no style.
+- `classNames` does not remove a no-break space at the ends of a part. In HTML, a no-break space is a part of a class name.
 - `escapeShell` gives one word for a POSIX shell, not for `cmd.exe` or PowerShell. It throws a `RangeError` for a text with NUL.
 - `wordSearch` keeps accents, so "cafe" does not find "café".
 - `countOf` knows no irregular plural. Give the plural noun for each noun that does not add "s".

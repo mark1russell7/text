@@ -135,6 +135,10 @@ escapeShell: build/shell.d.ts#escapeShell
 FoldSpaceOptions: build/space.d.ts#FoldSpaceOptions
 foldSpace: build/space.d.ts#foldSpace
 
+## ./class-names (build/class-names.d.ts): names
+
+classNames: build/class-names.d.ts#classNames
+
 ## ./lines (build/lines.d.ts): names
 
 DEFAULT_MAX_LINE_LENGTH: build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
@@ -194,6 +198,9 @@ export declare const ERROR_CHAIN_DEPTH = 5;
 
 ### build/chain.d.ts#errorChain
 export declare function errorChain(error: unknown): string;
+
+### build/class-names.d.ts#classNames
+export declare function classNames(...parts: readonly (string | false | null | undefined)[]): string;
 
 ### build/english-search.d.ts#ENGLISH_STOP_WORDS
 export declare const ENGLISH_STOP_WORDS: ReadonlySet<string>;

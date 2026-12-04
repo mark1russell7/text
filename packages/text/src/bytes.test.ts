@@ -42,6 +42,8 @@ import { describe, expect, it } from "vitest";
 // new limit is 400 bytes, the measure and a margin of 23 bytes. Version 0.0.32 adds `durationOf` to `./english`. A first
 // version with a table of units had 560 bytes in CI. The second version has no table, with the prediction of 480 bytes
 // or fewer. The prediction failed: the entry had 490 bytes. So the limit is 515 bytes, the measure and a margin of 25 bytes.
+// Version 0.0.33 adds the entry `./class-names`, the join of class names. It imports no other entry. Its limit is 250
+// bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2400 },
@@ -58,6 +60,7 @@ const ENTRIES = [
   { entry: "passage", file: "./passage.ts", limit: 600 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
+  { entry: "class-names", file: "./class-names.ts", limit: 250 },
   { entry: "print", file: "./print.ts", limit: 3800 },
   { entry: "chain", file: "./chain.ts", limit: 650 },
 ] as const;

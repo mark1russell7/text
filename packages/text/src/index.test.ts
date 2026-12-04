@@ -9,6 +9,7 @@ import * as parts from "./parts.ts";
 import * as passage from "./passage.ts";
 import * as plain from "./plain-text.ts";
 import * as chain from "./chain.ts";
+import * as classNames from "./class-names.ts";
 import * as print from "./print.ts";
 import * as redact from "./redact.ts";
 import * as references from "./references.ts";
@@ -49,6 +50,7 @@ describe("the entries", () => {
     expect(Object.keys(shell).sort()).toEqual(["escapeShell"]);
     expect(Object.keys(print).sort()).toEqual(["createPrinter"]);
     expect(Object.keys(chain).sort()).toEqual(["ERROR_CHAIN_DEPTH", "errorChain"]);
+    expect(Object.keys(classNames)).toEqual(["classNames"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey"]);
     expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
   });
