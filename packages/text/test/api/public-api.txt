@@ -99,6 +99,13 @@ searchWords: build/search.d.ts#searchWords
 termVector: build/search.d.ts#termVector
 wordSearch: build/search.d.ts#wordSearch
 
+## ./typo (build/typo.d.ts): names
+
+TypoOptions: build/typo.d.ts#TypoOptions
+editDistance: build/typo.d.ts#editDistance
+typoEdits: build/typo.d.ts#typoEdits
+typoSearch: build/typo.d.ts#typoSearch
+
 ## ./english-search (build/english-search.d.ts): names
 
 ENGLISH_STOP_WORDS: build/english-search.d.ts#ENGLISH_STOP_WORDS
@@ -497,6 +504,21 @@ export interface FoldSpaceOptions {
 
 ### build/space.d.ts#foldSpace
 export declare function foldSpace(text: string, options?: FoldSpaceOptions): string;
+
+### build/typo.d.ts#TypoOptions
+export interface TypoOptions {
+  readonly one?: number;
+  readonly two?: number;
+}
+
+### build/typo.d.ts#editDistance
+export declare function editDistance(a: string, b: string, limit?: number): number;
+
+### build/typo.d.ts#typoEdits
+export declare function typoEdits(word: string, options?: TypoOptions): number;
+
+### build/typo.d.ts#typoSearch
+export declare function typoSearch(query: string, options?: TypoOptions): (text: string, words?: readonly string[]) => boolean;
 
 ### build/vector.d.ts#FuseOptions
 export interface FuseOptions {
