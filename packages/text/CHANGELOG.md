@@ -1,5 +1,11 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.35
+
+### Patch Changes
+
+- ef26866: The new entry `./links` has `textLinks`. It finds the web links of a plain text, each with its place in the text. The punctuation of a sentence after a link and a closing bracket with no opening bracket are not part of the link.
+
 ## 0.0.34
 
 ### Patch Changes
