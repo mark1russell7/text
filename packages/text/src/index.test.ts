@@ -15,6 +15,7 @@ import * as redact from "./redact.ts";
 import * as references from "./references.ts";
 import * as search from "./search.ts";
 import * as shell from "./shell.ts";
+import * as typo from "./typo.ts";
 
 describe("the entries", () => {
   it("export the names of the API report", () => {
@@ -53,5 +54,6 @@ describe("the entries", () => {
     expect(Object.keys(classNames)).toEqual(["classNames"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey"]);
     expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
+    expect(Object.keys(typo).sort()).toEqual(["editDistance", "typoEdits", "typoSearch"]);
   });
 });

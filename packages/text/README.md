@@ -210,6 +210,23 @@ const index = bm25Index(["Boil the water.", "Store the water."].map((text) => se
 bm25Rank(index, searchWords("boil water"))[0]?.index; // 0
 ```
 
+### A search that forgives a typo
+
+The entry `@mark1russell7/text/typo` has a word search that forgives a typo. Since 0.0.34.
+
+- `editDistance(a, b, limit)` gives the optimal string alignment distance. Its edits are insertions, removals, changes and swaps of two adjacent code points.
+- With `limit`, `editDistance` stops early and gives `limit + 1`.
+- `typoEdits(word, { one, two })` gives the edits of a word of a search: 0 below 4 code points, 1 from 4 and 2 from 8.
+- `typoSearch(query, options)` agrees as `wordSearch` does. Else a word of the search agrees with a word of the text within its edits.
+- A caller that tests one text many times can give the words of the text, from `searchWords`.
+
+```ts
+import { typoSearch } from "@mark1russell7/text/typo";
+
+typoSearch("sketchbok")("The Sketchbook page"); // true: one edit
+typoSearch("bke")("A bike ride"); // false: a word of 3 code points gets no edit
+```
+
 ### A ranked search by meaning
 
 The entry `@mark1russell7/text/vector` ranks the documents of a corpus by the cosine of their embedding vectors. A model outside the package gives the vectors.

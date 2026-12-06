@@ -44,6 +44,9 @@ import { describe, expect, it } from "vitest";
 // or fewer. The prediction failed: the entry had 490 bytes. So the limit is 515 bytes, the measure and a margin of 25 bytes.
 // Version 0.0.33 adds the entry `./class-names`, the join of class names. It imports no other entry. Its limit is 250
 // bytes, predicted before its first measure.
+// Version 0.0.34 first added the typo search to `./search`. The entry had 1435 bytes in CI, more than its 900 bytes.
+// So the typo search went to the entry `./typo`, and `./search` did not change. The entry `./typo` imports `searchKey`
+// and `searchWords`. Its limit is 1000 bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2400 },
@@ -55,6 +58,7 @@ const ENTRIES = [
   { entry: "plain-text", file: "./plain-text.ts", limit: 9600 },
   { entry: "english", file: "./english.ts", limit: 515 },
   { entry: "search", file: "./search.ts", limit: 900 },
+  { entry: "typo", file: "./typo.ts", limit: 1000 },
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
   { entry: "bm25", file: "./bm25.ts", limit: 700 },
   { entry: "passage", file: "./passage.ts", limit: 600 },
