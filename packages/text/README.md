@@ -71,6 +71,25 @@ classNames("menu", isOpen && "open"); // "menu open" when isOpen is true
 classNames(" card ", "\twide\n"); // "card wide"
 ```
 
+### The web links of a plain text
+
+The entry `@mark1russell7/text/links` has `textLinks`. Since 0.0.35.
+
+`textLinks(text)` finds each URL that starts with `http://` or `https://`, with its place in the text. A page that shows a message makes a link of each one, and the text between them stays text.
+
+- A link ends at white space, `<`, `>`, `"` or a backtick.
+- The punctuation of a sentence after a link is not part of it: `.`, `,`, `:`, `;`, `!`, `?`, `'`, `*`, `_` and `~`.
+- A closing bracket at the end is part of the link only when the link has its opening bracket.
+
+The rules are those of the extended autolinks of GitHub Flavored Markdown.
+
+```ts
+import { textLinks } from "@mark1russell7/text/links";
+
+textLinks("Open https://example.com/a, then (https://example.com/b).");
+// [{ url: "https://example.com/a", start: 5, end: 26 }, { url: "https://example.com/b", start: 34, end: 55 }]
+```
+
 ## Lines of a stream of bytes
 
 `textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. Use it for a large file, for example a CSV file in an archive. The memory is the memory of the longest line, not of the whole text.

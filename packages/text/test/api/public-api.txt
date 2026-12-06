@@ -146,6 +146,11 @@ foldSpace: build/space.d.ts#foldSpace
 
 classNames: build/class-names.d.ts#classNames
 
+## ./links (build/links.d.ts): names
+
+TextLink: build/links.d.ts#TextLink
+textLinks: build/links.d.ts#textLinks
+
 ## ./lines (build/lines.d.ts): names
 
 DEFAULT_MAX_LINE_LENGTH: build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
@@ -319,6 +324,16 @@ export interface LineOptions {
 
 ### build/lines.d.ts#textLines
 export declare function textLines(chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>, options?: LineOptions): AsyncGenerator<string, void, undefined>;
+
+### build/links.d.ts#TextLink
+export interface TextLink {
+  readonly url: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+### build/links.d.ts#textLinks
+export declare function textLinks(text: string): TextLink[];
 
 ### build/order.d.ts#compareCodePoints
 export declare function compareCodePoints(a: string, b: string): number;
