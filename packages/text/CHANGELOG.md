@@ -1,5 +1,11 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.34
+
+### Patch Changes
+
+- 08937e7: The new entry `./typo` has `editDistance`, `typoEdits` and `typoSearch`: a word search that forgives a typo of one or two edits.
+
 ## 0.0.33
 
 ### Patch Changes
