@@ -47,6 +47,8 @@ import { describe, expect, it } from "vitest";
 // Version 0.0.34 first added the typo search to `./search`. The entry had 1435 bytes in CI, more than its 900 bytes.
 // So the typo search went to the entry `./typo`, and `./search` did not change. The entry `./typo` imports `searchKey`
 // and `searchWords`. Its limit is 1000 bytes, predicted before its first measure.
+// Version 0.0.35 adds the entry `./links`, the web links of a plain text. It imports no other entry. Its limit is 400
+// bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2400 },
@@ -65,6 +67,7 @@ const ENTRIES = [
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
   { entry: "class-names", file: "./class-names.ts", limit: 250 },
+  { entry: "links", file: "./links.ts", limit: 400 },
   { entry: "print", file: "./print.ts", limit: 3800 },
   { entry: "chain", file: "./chain.ts", limit: 650 },
 ] as const;
