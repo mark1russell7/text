@@ -88,8 +88,10 @@ passageKey: build/passage.d.ts#passageKey
 
 DocumentScore: build/search.d.ts#DocumentScore
 IdfForm: build/search.d.ts#IdfForm
+TypoOptions: build/search.d.ts#TypoOptions
 WordOptions: build/search.d.ts#WordOptions
 cosineSimilarity: build/search.d.ts#cosineSimilarity
+editDistance: build/search.d.ts#editDistance
 inverseDocumentFrequency: build/search.d.ts#inverseDocumentFrequency
 matchKey: build/search.d.ts#matchKey
 rankDocuments: build/search.d.ts#rankDocuments
@@ -97,6 +99,8 @@ rankerOf: build/search.d.ts#rankerOf
 searchKey: build/search.d.ts#searchKey
 searchWords: build/search.d.ts#searchWords
 termVector: build/search.d.ts#termVector
+typoEdits: build/search.d.ts#typoEdits
+typoSearch: build/search.d.ts#typoSearch
 wordSearch: build/search.d.ts#wordSearch
 
 ## ./english-search (build/english-search.d.ts): names
@@ -453,6 +457,12 @@ export interface DocumentScore {
 ### build/search.d.ts#IdfForm
 export type IdfForm = "plain" | "smooth";
 
+### build/search.d.ts#TypoOptions
+export interface TypoOptions {
+  readonly one?: number;
+  readonly two?: number;
+}
+
 ### build/search.d.ts#WordOptions
 export interface WordOptions {
   readonly stop?: ReadonlySet<string>;
@@ -462,6 +472,9 @@ export interface WordOptions {
 
 ### build/search.d.ts#cosineSimilarity
 export declare function cosineSimilarity(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): number;
+
+### build/search.d.ts#editDistance
+export declare function editDistance(a: string, b: string, limit?: number): number;
 
 ### build/search.d.ts#inverseDocumentFrequency
 export declare function inverseDocumentFrequency(documents: readonly (readonly string[])[], form?: IdfForm): Map<string, number>;
@@ -483,6 +496,12 @@ export declare function searchWords(text: string, options?: WordOptions): string
 
 ### build/search.d.ts#termVector
 export declare function termVector(words: readonly string[], idf: ReadonlyMap<string, number>): Map<string, number>;
+
+### build/search.d.ts#typoEdits
+export declare function typoEdits(word: string, options?: TypoOptions): number;
+
+### build/search.d.ts#typoSearch
+export declare function typoSearch(query: string, options?: TypoOptions): (text: string, words?: readonly string[]) => boolean;
 
 ### build/search.d.ts#wordSearch
 export declare function wordSearch(query: string): (text: string) => boolean;
