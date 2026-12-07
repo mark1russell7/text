@@ -1,7 +1,8 @@
 /**
  * This module removes secrets from a text, for an error message or a log line. A secret goes into a text in more than
  * one form. The forms are the raw form, the forms of a URL and the form of an HTTP Basic credential. The module removes
- * each form. It also finds the shapes of the tokens of known services, for a token that you do not know.
+ * each form. It also finds the shapes of the tokens of known services, for a token that you do not know. It also
+ * removes the name of the user from each home folder of a text.
  */
 import { escapeRegExp } from "./escape.ts";
 
@@ -325,4 +326,135 @@ export function findSecretShapesInValue(value: unknown, shapes: readonly SecretS
     }
   }
   return matches;
+}
+
+/**
+ * The names in a home folder that name no person: the users of CI and of containers, and placeholders. The rule
+ * `no-local-paths` of `@mark1russell7/conventions` has the same list.
+ */
+export const ANONYMOUS_HOME_NAMES: readonly string[] = Object.freeze([
+  "runner",
+  "runneradmin",
+  "user",
+  "username",
+  "you",
+  "me",
+  "name",
+  "yourname",
+  "your-name",
+  "example",
+  "node",
+  "ubuntu",
+  "vscode",
+  "codespace",
+  "public",
+  "default",
+  "shared",
+  "all users",
+]);
+
+/** The options of `findHomeFolders`. */
+export interface HomeFolderOptions {
+  /** More names that name no person, after `ANONYMOUS_HOME_NAMES`. Case is not significant. */
+  readonly anonymous?: readonly string[];
+}
+
+/** The options of `redactHomeFolders`. */
+export interface RedactHomeOptions extends HomeFolderOptions {
+  /** The text in place of each name. The default is `<user>`. */
+  readonly mark?: string;
+}
+
+/** A home folder in a text: the span of the folder and the span of the name of its user. */
+export interface HomeFolderMatch {
+  /** The index of the first code unit of the folder, for example of the drive letter. */
+  readonly start: number;
+  /** The index of the first code unit of the name. */
+  readonly nameStart: number;
+  /** The index after the last code unit of the name. The folder also ends here. */
+  readonly end: number;
+  /** The name of the user. */
+  readonly name: string;
+}
+
+/**
+ * A Windows home folder: a drive letter, `Users` and the name. The case of the letters is not significant. A separator
+ * is `\`, `\\` or `/`. A name stops at a slash, a space, a quote or a character that a path does not have.
+ */
+const WINDOWS_HOME = /\b[A-Za-z]:(?:\\{1,2}|\/)[Uu][Ss][Ee][Rr][Ss](?:\\{1,2}|\/)(?<name>[^\\/\s"'`<>|:*?%$(){}[\],;]+)/dg;
+
+/** A macOS home folder (`/Users/` and the name) or a Linux home folder (`/home/` and the name), at one position. */
+const UNIX_HOME = /\/(?:Users|home)\/(?<name>[^\\/\s"'`<>|:*?%$(){}[\],;]+)/dy;
+
+/** A character before a macOS or Linux home folder that makes it a part of a different path, for example `~/home/x`. */
+const PATH_CHARACTER = /[\w.~-]/;
+
+/**
+ * This function finds the home folders of the users of a text: Windows `C:\Users\<name>`, macOS `/Users/<name>` and
+ * Linux `/home/<name>`. A Windows folder can have `\`, `\\` or `/` and a drive letter in either case. The function
+ * skips a name that names no person. The forms are the forms of the rule `no-local-paths` of `@mark1russell7/conventions`.
+ *
+ * Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a
+ * digit, `_`, `.`, `~` and `-`. A name that the function finds ends a path for this test. Thus in `/home/<a>/home/<b>`, the two names
+ * are matches, and a second redaction changes nothing.
+ *
+ * @param text - The text, for example a log line or a crawled document.
+ * @param options - More names that name no person.
+ * @returns Each home folder with a name of a person, in the order of the text.
+ */
+export function findHomeFolders(text: string, options: HomeFolderOptions = {}): HomeFolderMatch[] {
+  const anonymous = new Set([...ANONYMOUS_HOME_NAMES, ...(options.anonymous ?? [])].map((name) => name.toLowerCase()));
+  const candidates: HomeFolderMatch[] = [];
+  const add = (start: number, match: RegExpExecArray): void => {
+    const [nameStart, end] = match.indices?.groups?.["name"] ?? [0, 0];
+    candidates.push({ start, nameStart, end, name: match.groups?.["name"] ?? "" });
+  };
+  for (const match of text.matchAll(WINDOWS_HOME)) add(match.index, match);
+  for (let at = text.indexOf("/"); at !== -1; at = text.indexOf("/", at + 1)) {
+    UNIX_HOME.lastIndex = at;
+    const match = UNIX_HOME.exec(text);
+    if (match !== null) add(at, match);
+  }
+  candidates.sort((left, right) => left.start - right.start);
+  const found: HomeFolderMatch[] = [];
+  // The end of each name that the function found. The redaction puts a mark there, so the next folder starts a new path
+  const nameEnds = new Set<number>();
+  const nameStarts = new Set<number>();
+  for (const candidate of candidates) {
+    // A Windows folder `C:/Users/<name>` holds the macOS form `/Users/<name>` of the same name
+    if (nameStarts.has(candidate.nameStart)) continue;
+    const isUnix = text.charAt(candidate.start) === "/";
+    if (isUnix && candidate.start > 0 && !nameEnds.has(candidate.start) && PATH_CHARACTER.test(text.charAt(candidate.start - 1))) continue;
+    nameStarts.add(candidate.nameStart);
+    if (anonymous.has(candidate.name.toLowerCase())) continue;
+    nameEnds.add(candidate.end);
+    found.push(candidate);
+  }
+  return found;
+}
+
+/**
+ * This function puts a mark in place of the name in each home folder of a text. The folder and the rest of its path
+ * stay. Use it on a crawled document or a log line before a public file or a report holds it. `findHomeFolders`
+ * tells which folders the function changes.
+ *
+ * @example
+ * ```ts
+ * redactHomeFolders("PS /home/" + "alex" + "/src> make"); // "PS /home/<user>/src> make"
+ * redactHomeFolders("/home/runner/work"); // "/home/runner/work"
+ * ```
+ *
+ * @param text - The text, for example a crawled document.
+ * @param options - The mark in place of each name, and more names that name no person.
+ * @returns The text with the mark in place of each name. With the default mark, a second redaction changes nothing.
+ */
+export function redactHomeFolders(text: string, options: RedactHomeOptions = {}): string {
+  const mark = options.mark ?? "<user>";
+  let out = "";
+  let at = 0;
+  for (const match of findHomeFolders(text, options)) {
+    out += `${text.slice(at, match.nameStart)}${mark}`;
+    at = match.end;
+  }
+  return out + text.slice(at);
 }

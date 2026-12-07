@@ -19,7 +19,11 @@ wordSearch: build/search.d.ts#wordSearch
 
 ## ./redact (build/redact.d.ts): names
 
+ANONYMOUS_HOME_NAMES: build/redact.d.ts#ANONYMOUS_HOME_NAMES
 CONTEXT_SHAPES: build/redact.d.ts#CONTEXT_SHAPES
+HomeFolderMatch: build/redact.d.ts#HomeFolderMatch
+HomeFolderOptions: build/redact.d.ts#HomeFolderOptions
+RedactHomeOptions: build/redact.d.ts#RedactHomeOptions
 RedactOptions: build/redact.d.ts#RedactOptions
 RedactShapeOptions: build/redact.d.ts#RedactShapeOptions
 SECRET_SHAPES: build/redact.d.ts#SECRET_SHAPES
@@ -27,9 +31,11 @@ Secret: build/redact.d.ts#Secret
 SecretShape: build/redact.d.ts#SecretShape
 SecretShapeMatch: build/redact.d.ts#SecretShapeMatch
 ValueShapeMatch: build/redact.d.ts#ValueShapeMatch
+findHomeFolders: build/redact.d.ts#findHomeFolders
 findSecretShapes: build/redact.d.ts#findSecretShapes
 findSecretShapesInValue: build/redact.d.ts#findSecretShapesInValue
 isSecretName: build/redact.d.ts#isSecretName
+redactHomeFolders: build/redact.d.ts#redactHomeFolders
 redactSecretShapes: build/redact.d.ts#redactSecretShapes
 redactSecrets: build/redact.d.ts#redactSecrets
 
@@ -427,8 +433,29 @@ export interface TextSink {
 ### build/print.d.ts#createPrinter
 export declare function createPrinter(options: PrinterOptions): Printer;
 
+### build/redact.d.ts#ANONYMOUS_HOME_NAMES
+export declare const ANONYMOUS_HOME_NAMES: readonly string[];
+
 ### build/redact.d.ts#CONTEXT_SHAPES
 export declare const CONTEXT_SHAPES: readonly SecretShape[];
+
+### build/redact.d.ts#HomeFolderMatch
+export interface HomeFolderMatch {
+  readonly start: number;
+  readonly nameStart: number;
+  readonly end: number;
+  readonly name: string;
+}
+
+### build/redact.d.ts#HomeFolderOptions
+export interface HomeFolderOptions {
+  readonly anonymous?: readonly string[];
+}
+
+### build/redact.d.ts#RedactHomeOptions
+export interface RedactHomeOptions extends HomeFolderOptions {
+  readonly mark?: string;
+}
 
 ### build/redact.d.ts#RedactOptions
 export interface RedactOptions {
@@ -469,6 +496,9 @@ export interface ValueShapeMatch extends SecretShapeMatch {
   readonly inKey: boolean;
 }
 
+### build/redact.d.ts#findHomeFolders
+export declare function findHomeFolders(text: string, options?: HomeFolderOptions): HomeFolderMatch[];
+
 ### build/redact.d.ts#findSecretShapes
 export declare function findSecretShapes(text: string, shapes?: readonly SecretShape[]): SecretShapeMatch[];
 
@@ -477,6 +507,9 @@ export declare function findSecretShapesInValue(value: unknown, shapes?: readonl
 
 ### build/redact.d.ts#isSecretName
 export declare function isSecretName(name: string): boolean;
+
+### build/redact.d.ts#redactHomeFolders
+export declare function redactHomeFolders(text: string, options?: RedactHomeOptions): string;
 
 ### build/redact.d.ts#redactSecretShapes
 export declare function redactSecretShapes(text: string, options?: RedactShapeOptions): string;
