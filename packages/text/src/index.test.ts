@@ -33,11 +33,14 @@ describe("the entries", () => {
       "wordSearch",
     ]);
     expect(Object.keys(redact).sort()).toEqual([
+      "ANONYMOUS_HOME_NAMES",
       "CONTEXT_SHAPES",
       "SECRET_SHAPES",
+      "findHomeFolders",
       "findSecretShapes",
       "findSecretShapesInValue",
       "isSecretName",
+      "redactHomeFolders",
       "redactSecretShapes",
       "redactSecrets",
     ]);
