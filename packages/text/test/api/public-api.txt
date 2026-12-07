@@ -81,8 +81,11 @@ listOf: build/english.d.ts#listOf
 ## ./passage (build/passage.d.ts): names
 
 PassageSpan: build/passage.d.ts#PassageSpan
+SplitOptions: build/passage.d.ts#SplitOptions
+TextPassage: build/passage.d.ts#TextPassage
 findPassage: build/passage.d.ts#findPassage
 passageKey: build/passage.d.ts#passageKey
+splitPassages: build/passage.d.ts#splitPassages
 
 ## ./search (build/search.d.ts): names
 
@@ -359,11 +362,29 @@ export interface PassageSpan {
   readonly end: number;
 }
 
+### build/passage.d.ts#SplitOptions
+export interface SplitOptions {
+  readonly maxWords?: number;
+  readonly overlapWords?: number;
+}
+
+### build/passage.d.ts#TextPassage
+export interface TextPassage {
+  readonly index: number;
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+  readonly words: number;
+}
+
 ### build/passage.d.ts#findPassage
 export declare function findPassage(text: string, passage: string): PassageSpan | undefined;
 
 ### build/passage.d.ts#passageKey
 export declare function passageKey(text: string): string;
+
+### build/passage.d.ts#splitPassages
+export declare function splitPassages(text: string, options?: SplitOptions): TextPassage[];
 
 ### build/plain-text.d.ts#plainText
 export declare function plainText(html: string | undefined): string | undefined;
