@@ -1,6 +1,6 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { findPassage, passageKey } from "./passage.ts";
+import { findPassage, passageKey, splitPassages } from "./passage.ts";
 
 describe("passageKey", () => {
   it("folds the case, the quote marks, the dashes and the white space", () => {
@@ -67,6 +67,61 @@ describe("findPassage", () => {
       expect(span, JSON.stringify([text, passage])).toBeDefined();
       // The span holds the passage again, so the span is a real place of the key in the text.
       expect(passageKey(text.slice(span!.start, span!.end)).includes(passageKey(passage)), JSON.stringify([text, passage])).toBe(true);
+    }
+  });
+});
+
+describe("splitPassages", () => {
+  const words = (count: number, from = 1): string => Array.from({ length: count }, (_, i) => `w${String(from + i)}`).join(" ");
+
+  it("gives no passage for a text with no word", () => {
+    expect(splitPassages("")).toEqual([]);
+    expect(splitPassages(" \n\n\t ")).toEqual([]);
+  });
+
+  it("puts whole paragraphs together up to the limit, and keeps the span of the text", () => {
+    const text = "  Boil the water.\n\nLet it cool.\r\n \r\nDrink it.\n";
+    const passages = splitPassages(text, { maxWords: 6 });
+    expect(passages.map((p) => [p.text, p.words])).toEqual([
+      ["Boil the water.\n\nLet it cool.", 6],
+      ["Drink it.", 2],
+    ]);
+    for (const p of passages) expect(text.slice(p.start, p.end)).toBe(p.text);
+    expect(passages.map((p) => p.index)).toEqual([0, 1]);
+  });
+
+  it("keeps a paragraph with single line breaks as one paragraph", () => {
+    expect(splitPassages("one two\nthree four\nfive", { maxWords: 3 }).map((p) => p.text)).toEqual(["one two\nthree", "four\nfive"]);
+  });
+
+  it("cuts a long paragraph into windows with the overlap, and the last window ends at the last word", () => {
+    const passages = splitPassages(`${words(3)}\n\n${words(10, 4)}`, { maxWords: 4, overlapWords: 1 });
+    expect(passages.map((p) => p.text)).toEqual(["w1 w2 w3", "w4 w5 w6 w7", "w7 w8 w9 w10", "w10 w11 w12 w13"]);
+  });
+
+  it("refuses a limit or an overlap out of its range", () => {
+    expect(() => splitPassages("a", { maxWords: 0 })).toThrow(RangeError);
+    expect(() => splitPassages("a", { maxWords: 2.5 })).toThrow(RangeError);
+    expect(() => splitPassages("a", { maxWords: 3, overlapWords: 3 })).toThrow(RangeError);
+    expect(() => splitPassages("a", { overlapWords: -1 })).toThrow(RangeError);
+  });
+
+  it("covers each word one time with no overlap, and no passage has more than the limit, for random texts", () => {
+    const r = random("text/split-passages");
+    const gaps = ["\n\n", "\n", " ", " ", " ", "\r\n\r\n", " \t"];
+    for (let run = 0; run < 300; run++) {
+      const parts: string[] = [];
+      const count = r.int(0, 40);
+      for (let i = 0; i < count; i++) parts.push(r.pick(gaps), `x${String(i)}`);
+      const text = parts.join("");
+      const max = r.int(1, 8);
+      const passages = splitPassages(text, { maxWords: max });
+      const all = passages.flatMap((p) => p.text.split(/\s+/u));
+      expect(all, JSON.stringify([text, max])).toEqual(text.split(/\s+/u).filter((w) => w !== ""));
+      for (const p of passages) {
+        expect(p.words).toBeLessThanOrEqual(max);
+        expect(text.slice(p.start, p.end)).toBe(p.text);
+      }
     }
   });
 });

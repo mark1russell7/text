@@ -1,7 +1,7 @@
 /**
  * This module finds a passage in a text, for example a quote in the text of its source. The key of a text
  * (`passageKey`) makes the case, the quote marks, the dashes and the white space not significant. `findPassage` gives
- * the span of the passage in the text. Each function has no I/O.
+ * the span of the passage in the text. `splitPassages` divides a long text into passages of a limit of words. Each function has no I/O.
  */
 
 import { searchKey } from "./search.ts";
@@ -93,4 +93,91 @@ export function findPassage(text: string, passage: string): PassageSpan | undefi
   const at = parts.key.indexOf(needle);
   if (at < 0) return undefined;
   return { start: parts.starts[at] ?? 0, end: parts.ends[at + needle.length - 1] ?? 0 };
+}
+
+/** The options of `splitPassages`. */
+export interface SplitOptions {
+  /** The most words of one passage: a whole number of 1 or more. The default is 120. */
+  readonly maxWords?: number;
+  /** The words that a cut of a long paragraph repeats from the passage before it: a whole number from 0 to `maxWords` - 1. The default is 0. */
+  readonly overlapWords?: number;
+}
+
+/** One passage of a text: its position in the list, its span in the text, its text and its count of words. */
+export interface TextPassage {
+  readonly index: number;
+  /** The code unit of the start of the first word. */
+  readonly start: number;
+  /** The code unit after the end of the last word. */
+  readonly end: number;
+  /** The text from `start` to `end`, as it is in the text. */
+  readonly text: string;
+  readonly words: number;
+}
+
+/** A word of `splitPassages`: a run of characters that are not white space. */
+const WORD = /\S+/gu;
+/** A blank line: a line break, white space with no line break, and a second line break. It separates two paragraphs. */
+const BLANK_LINE = /\n[^\S\n]*\n/u;
+
+/** This function checks that a value is a whole number from `min` to `max`. */
+function checkWhole(name: string, value: number, min: number, max: number): void {
+  if (!(Number.isInteger(value) && value >= min && value <= max)) throw new RangeError(`splitPassages: ${name} is ${String(value)}. It must be a whole number from ${String(min)} to ${String(max)}.`);
+}
+
+/**
+ * This function divides a text into passages of at most `maxWords` words, for example the parts of a source for a search. It has no I/O.
+ *
+ * - A word is a run of characters that are not white space. A blank line separates two paragraphs.
+ * - The function puts whole paragraphs into one passage while the sum of their words is `maxWords` or less.
+ * - It cuts a paragraph of more than `maxWords` words into windows of `maxWords` words. Each window after the first repeats `overlapWords` words.
+ * - Each passage starts at a word and ends at a word. Its text is the span of the text, with the white space inside it.
+ * - A text with no word gives an empty list.
+ *
+ * @param text - The plain text.
+ * @param options - The most words of a passage, and the overlap of the windows of a long paragraph.
+ * @returns The passages, in the order of the text.
+ * @throws RangeError when `maxWords` or `overlapWords` is not a whole number in its range.
+ */
+export function splitPassages(text: string, options: SplitOptions = {}): TextPassage[] {
+  const maxWords = options.maxWords ?? 120;
+  const overlap = options.overlapWords ?? 0;
+  checkWhole("maxWords", maxWords, 1, Number.MAX_SAFE_INTEGER);
+  checkWhole("overlapWords", overlap, 0, maxWords - 1);
+  const paragraphs: { start: number; end: number }[][] = [];
+  let last = -1;
+  for (const match of text.matchAll(WORD)) {
+    const start = match.index;
+    const word = { start, end: start + match[0].length };
+    const current = paragraphs.at(-1);
+    if (current === undefined || BLANK_LINE.test(text.slice(last, start).replace(/\r/gu, ""))) paragraphs.push([word]);
+    else current.push(word);
+    last = word.end;
+  }
+  const out: TextPassage[] = [];
+  const emit = (words: readonly { start: number; end: number }[]): void => {
+    const first = words[0];
+    const end = words.at(-1);
+    if (first === undefined || end === undefined) return;
+    out.push({ index: out.length, start: first.start, end: end.end, text: text.slice(first.start, end.end), words: words.length });
+  };
+  let held: { start: number; end: number }[] = [];
+  for (const paragraph of paragraphs) {
+    if (paragraph.length > maxWords) {
+      emit(held);
+      held = [];
+      for (let from = 0; ; from += maxWords - overlap) {
+        const to = Math.min(from + maxWords, paragraph.length);
+        emit(paragraph.slice(from, to));
+        if (to === paragraph.length) break;
+      }
+    } else if (held.length + paragraph.length <= maxWords) {
+      held.push(...paragraph);
+    } else {
+      emit(held);
+      held = [...paragraph];
+    }
+  }
+  emit(held);
+  return out;
 }

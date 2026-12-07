@@ -281,6 +281,23 @@ const text = "Water boils at lower\ntemperatures as altitude increases.";
 findPassage(text, "water boils at lower temperatures"); // { start: 0, end: 33 }
 ```
 
+`splitPassages(text, { maxWords, overlapWords })` divides a long text into passages for a search. Since 0.0.36.
+
+- A word is a run of characters that are not white space. A blank line separates two paragraphs.
+- The function puts whole paragraphs into one passage up to `maxWords` words. The default is 120.
+- It cuts a longer paragraph into windows of `maxWords` words. Each window after the first repeats `overlapWords` words.
+- Each passage has its `index`, its span `start` and `end`, its `text` and its count of `words`.
+
+```ts
+import { splitPassages } from "@mark1russell7/text/passage";
+import { bm25Index, bm25Rank } from "@mark1russell7/text/bm25";
+import { searchWords } from "@mark1russell7/text/search";
+
+const passages = splitPassages(guide, { maxWords: 80 });
+const index = bm25Index(passages.map((p) => searchWords(p.text)));
+const best = passages[bm25Rank(index, searchWords("store water"))[0]?.index ?? 0];
+```
+
 ## The order of texts
 
 The entry `@mark1russell7/text/order` has two orders of texts. Each order is the same in each locale and in each copy of a program. The name of each function tells its unit.
