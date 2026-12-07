@@ -54,7 +54,7 @@ describe("the entries", () => {
     expect(Object.keys(chain).sort()).toEqual(["ERROR_CHAIN_DEPTH", "errorChain"]);
     expect(Object.keys(classNames)).toEqual(["classNames"]);
     expect(Object.keys(links)).toEqual(["textLinks"]);
-    expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey"]);
+    expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey", "splitPassages"]);
     expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
     expect(Object.keys(typo).sort()).toEqual(["editDistance", "typoEdits", "typoSearch"]);
   });

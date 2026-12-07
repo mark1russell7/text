@@ -49,6 +49,9 @@ import { describe, expect, it } from "vitest";
 // and `searchWords`. Its limit is 1000 bytes, predicted before its first measure.
 // Version 0.0.35 adds the entry `./links`, the web links of a plain text. It imports no other entry. Its limit is 400
 // bytes, predicted before its first measure.
+// Version 0.0.36 adds `splitPassages` to `./passage`. The entry had 1035 bytes in CI, more than its 600 bytes. The split
+// makes the passages that a passage search reads, and the map of homes names `./passage` for it. So it stays, and the
+// new limit is 1100 bytes, the measure and a margin of 65 bytes.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2400 },
@@ -63,7 +66,7 @@ const ENTRIES = [
   { entry: "typo", file: "./typo.ts", limit: 1000 },
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
   { entry: "bm25", file: "./bm25.ts", limit: 700 },
-  { entry: "passage", file: "./passage.ts", limit: 600 },
+  { entry: "passage", file: "./passage.ts", limit: 1100 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
   { entry: "class-names", file: "./class-names.ts", limit: 250 },
