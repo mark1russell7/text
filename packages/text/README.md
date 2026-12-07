@@ -429,6 +429,34 @@ isSecretName("client_secret"); // true
 isSecretName("PWD"); // false
 ```
 
+### Home folders
+
+A path in a log line or a crawled document can hold the home folder of a person. `redactHomeFolders(text, options?)` puts a mark in place of the name in each home folder. The folder and the rest of the path stay.
+
+| Form | Example | What agrees |
+| --- | --- | --- |
+| Windows | `C:\Users\<name>` | A drive letter in either case, `Users` in any case, and `\`, `\\` or `/` |
+| macOS | `/Users/<name>` | `/Users/` with a capital `U` |
+| Linux | `/home/<name>` | `/home/` |
+
+A name stops at a slash, a space, a quote or a character that a path does not have. Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a digit, `_`, `.`, `~` and `-`. Thus the function does not change `~/home/x`.
+
+`ANONYMOUS_HOME_NAMES` has the names that name no person, for example `runner`, `ubuntu` and `user`. The function keeps them, in each case.
+
+`RedactHomeOptions` has `mark` and `anonymous`. The default mark is `<user>`. `anonymous` adds names to the list. With the default mark, a second redaction changes nothing.
+
+`findHomeFolders(text, options?)` gives each folder that the redaction changes, with its span and the span of its name. The forms and the list are the forms and the list of the rule `no-local-paths` of `@mark1russell7/conventions`. The function does not decode a URL-encoded path.
+
+```ts
+import { findHomeFolders, redactHomeFolders } from "@mark1russell7/text/redact";
+
+const log = "PS " + "/home/" + "alex" + "/src> make";
+redactHomeFolders(log); // "PS /home/<user>/src> make"
+redactHomeFolders("/home/runner/work"); // "/home/runner/work"
+redactHomeFolders(log, { mark: "~" }); // "PS /home/~/src> make"
+findHomeFolders(log); // [{ start: 3, nameStart: 9, end: 13, name: "alex" }]
+```
+
 ## Lengths, truncation and padding
 
 The entry `@mark1russell7/text/length` has three functions. Each function counts in the unit that you give. The default unit is `code-unit`.
