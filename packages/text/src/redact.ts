@@ -220,9 +220,29 @@ export function isSecretName(name: string): boolean {
   return SECRET_NAME.test(name);
 }
 
-/** A copy of a pattern with the flags `d` and `g` and without the flag `y`, for `matchAll` with the spans of groups. */
-function globalCopy(pattern: RegExp): RegExp {
-  return new RegExp(pattern.source, `${pattern.flags.replace(/[dgy]/g, "")}dg`);
+/**
+ * The two copies of a pattern. Each copy has the flags of the pattern, without the flags `d`, `g` and `y`.
+ *
+ * - `probe` has no more flags. One `test` of it tells if the text has a match. It does not read or change `lastIndex`.
+ * - `all` also has the flags `d` and `g`, for `matchAll` with the spans of groups. `matchAll` uses a copy of it, so `all` does not change.
+ */
+interface PatternCopies {
+  readonly probe: RegExp;
+  readonly all: RegExp;
+}
+
+/** The copies of each pattern. A pattern gets its copies one time, so a scan makes no pattern. */
+const COPIES = new WeakMap<RegExp, PatternCopies>();
+
+/** This function gives the two copies of a pattern. It makes them at the first scan with the pattern. */
+function copiesOf(pattern: RegExp): PatternCopies {
+  let copies = COPIES.get(pattern);
+  if (copies === undefined) {
+    const flags = pattern.flags.replace(/[dgy]/g, "");
+    copies = { probe: new RegExp(pattern.source, flags), all: new RegExp(pattern.source, `${flags}dg`) };
+    COPIES.set(pattern, copies);
+  }
+  return copies;
 }
 
 /** The span of a match: the span of the group `secret` if the pattern has that group, or else the span of the match. */
@@ -243,7 +263,10 @@ function spanOf(match: RegExpExecArray): readonly [number, number] | undefined {
 export function findSecretShapes(text: string, shapes: readonly SecretShape[] = SECRET_SHAPES): SecretShapeMatch[] {
   const matches: SecretShapeMatch[] = [];
   for (const shape of shapes) {
-    for (const match of text.matchAll(globalCopy(shape.pattern))) {
+    const copies = copiesOf(shape.pattern);
+    // Most texts have no token. One test of the probe finds that, with no list of matches.
+    if (!copies.probe.test(text)) continue;
+    for (const match of text.matchAll(copies.all)) {
       const span = spanOf(match);
       if (span === undefined || span[0] === span[1]) continue;
       matches.push({ shape: shape.id, start: span[0], end: span[1] });

@@ -1,7 +1,8 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
-import { random } from "@mark1russell7/rigor-generators";
+import fc from "fast-check";
+import { random, seedOf } from "@mark1russell7/rigor-generators";
 import {
   CONTEXT_SHAPES,
   findSecretShapes,
@@ -168,6 +169,59 @@ describe("findSecretShapes", () => {
       { shape: "short", start: 7, end: 10 },
     ]);
     expect(pattern.lastIndex).toBe(0);
+  });
+
+  // A document check scans each string of each document that it writes. A scan that makes patterns makes that check slow.
+  it("makes no pattern in a second scan with the same shapes, and finds each token as before", () => {
+    const shapes: SecretShape[] = [...SECRET_SHAPES, { id: "caller", label: "caller", pattern: /q[0-9]+/giy }];
+    const texts = ["a text with no token", `GITHUB_TOKEN=${sample("github-classic")}`, "q12 and Q34"];
+    const first = texts.map((text) => findSecretShapes(text, shapes));
+    const Native = globalThis.RegExp;
+    let made = 0;
+    globalThis.RegExp = new Proxy(Native, {
+      construct(target, args: [string | RegExp, string?]) {
+        made += 1;
+        return new target(...args);
+      },
+    });
+    try {
+      expect(texts.map((text) => findSecretShapes(text, shapes))).toEqual(first);
+    } finally {
+      globalThis.RegExp = Native;
+    }
+    expect(made).toBe(0);
+    expect(first[1]?.map((match) => match.shape)).toEqual(["github-classic"]);
+    expect(first[2]).toEqual([
+      { shape: "caller", start: 0, end: 3 },
+      { shape: "caller", start: 8, end: 11 },
+    ]);
+  });
+
+  /** The scan before the probe: each shape makes a copy with the flags `d` and `g`, and `matchAll` finds each match. */
+  function scanOfEachMatch(text: string, shapes: readonly SecretShape[]): { shape: string; start: number; end: number }[] {
+    const out: { shape: string; start: number; end: number }[] = [];
+    for (const shape of shapes) {
+      for (const match of text.matchAll(new RegExp(shape.pattern.source, `${shape.pattern.flags.replace(/[dgy]/g, "")}dg`))) {
+        const span = match.indices?.groups?.["secret"] ?? [match.index, match.index + match[0].length];
+        if (span[0] !== span[1]) out.push({ shape: shape.id, start: span[0], end: span[1] });
+      }
+    }
+    return out.sort((left, right) => left.start - right.start || right.end - left.end);
+  }
+
+  it("gives the matches of the scan of each match, for seeded texts of noise, tokens and context words", () => {
+    const piece = fc.oneof(
+      fc.string({ maxLength: 12 }),
+      fc.constantFrom(...Object.values(SAMPLES), "Authorization: Basic ", "--password ", "https://u:", "@host", "token=", "\n", " "),
+    );
+    const text = fc.array(piece, { maxLength: 10 }).map((pieces) => pieces.join(""));
+    const shapes = [...SECRET_SHAPES, ...CONTEXT_SHAPES];
+    fc.assert(
+      fc.property(text, (input) => {
+        expect(findSecretShapes(input, shapes)).toEqual(scanOfEachMatch(input, shapes));
+      }),
+      { numRuns: 2000, seed: seedOf("text/secret-shapes/probe") },
+    );
   });
 });
 
