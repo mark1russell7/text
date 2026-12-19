@@ -129,6 +129,25 @@ Bm25Score: build/bm25.d.ts#Bm25Score
 bm25Index: build/bm25.d.ts#bm25Index
 bm25Rank: build/bm25.d.ts#bm25Rank
 
+## ./word-index (build/word-index.d.ts): names
+
+SNIPPET_LEAD: build/word-index.d.ts#SNIPPET_LEAD
+SNIPPET_MAX: build/word-index.d.ts#SNIPPET_MAX
+Snippet: build/word-index.d.ts#Snippet
+SnippetOptions: build/word-index.d.ts#SnippetOptions
+TextMark: build/word-index.d.ts#TextMark
+WeightedText: build/word-index.d.ts#WeightedText
+WordHit: build/word-index.d.ts#WordHit
+WordIndex: build/word-index.d.ts#WordIndex
+WordSearchOptions: build/word-index.d.ts#WordSearchOptions
+markRanges: build/word-index.d.ts#markRanges
+searchTerms: build/word-index.d.ts#searchTerms
+snippetOf: build/word-index.d.ts#snippetOf
+termsIn: build/word-index.d.ts#termsIn
+textWords: build/word-index.d.ts#textWords
+wordAgrees: build/word-index.d.ts#wordAgrees
+wordCounts: build/word-index.d.ts#wordCounts
+
 ## ./vector (build/vector.d.ts): names
 
 FuseOptions: build/vector.d.ts#FuseOptions
@@ -631,3 +650,81 @@ export declare function vectorIndexOf(bytes: Uint8Array): VectorIndex;
 
 ### build/vector.d.ts#vectorRank
 export declare function vectorRank(index: VectorIndex, query: ArrayLike<number>): RankScore[];
+
+### build/word-index.d.ts#SNIPPET_LEAD
+export declare const SNIPPET_LEAD = 50;
+
+### build/word-index.d.ts#SNIPPET_MAX
+export declare const SNIPPET_MAX = 180;
+
+### build/word-index.d.ts#Snippet
+export interface Snippet {
+  readonly text: string;
+  readonly marks: TextMark[];
+}
+
+### build/word-index.d.ts#SnippetOptions
+export interface SnippetOptions {
+  readonly max?: number;
+  readonly lead?: number;
+}
+
+### build/word-index.d.ts#TextMark
+export type TextMark = readonly [start: number, end: number];
+
+### build/word-index.d.ts#WeightedText
+export interface WeightedText {
+  readonly text: string;
+  readonly weight: number;
+}
+
+### build/word-index.d.ts#WordHit
+export interface WordHit {
+  readonly id: string;
+  readonly group: string;
+  readonly score: number;
+}
+
+### build/word-index.d.ts#WordIndex
+export declare class WordIndex {
+  get size(): number;
+  get words(): number;
+  has(id: string): boolean;
+  ids(): IterableIterator<string>;
+  set(id: string, group: string, counts: ReadonlyMap<string, number>): void;
+  delete(id: string): boolean;
+  search(terms: readonly string[], options?: WordSearchOptions): {
+    readonly hits: WordHit[];
+    readonly searched: number;
+  };
+}
+
+### build/word-index.d.ts#WordSearchOptions
+export interface WordSearchOptions {
+  readonly groups?: ((group: string) => boolean) | undefined;
+  readonly ids?: {
+    has(id: string): boolean;
+  } | undefined;
+  readonly near?: boolean | undefined;
+}
+
+### build/word-index.d.ts#markRanges
+export declare function markRanges(text: string, terms: readonly string[]): TextMark[];
+
+### build/word-index.d.ts#searchTerms
+export declare function searchTerms(query: string, max: number): string[];
+
+### build/word-index.d.ts#snippetOf
+export declare function snippetOf(field: string, terms: readonly string[], options?: SnippetOptions): Snippet;
+
+### build/word-index.d.ts#termsIn
+export declare function termsIn(text: string, terms: readonly string[]): number;
+
+### build/word-index.d.ts#textWords
+export declare function textWords(text: string): string[];
+
+### build/word-index.d.ts#wordAgrees
+export declare function wordAgrees(word: string, term: string): boolean;
+
+### build/word-index.d.ts#wordCounts
+export declare function wordCounts(texts: Iterable<WeightedText>): Map<string, number>;

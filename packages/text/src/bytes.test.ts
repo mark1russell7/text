@@ -55,6 +55,8 @@ import { describe, expect, it } from "vitest";
 // Version 0.0.37 adds `redactHomeFolders` and `findHomeFolders` to `./redact`. The entry had 2788 bytes in CI, more than
 // its 2400 bytes. The map of homes names `./redact` for the redaction of a text. So they stay, and the new limit is 2850
 // bytes, the measure and a margin of 62 bytes.
+// Version 0.0.39 adds the entry `./word-index`, a word index that changes one document at a time, with the marks and the
+// snippet of a hit. It imports `./bm25`, `./search` and `./typo`. Its limit is 3000 bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2850 },
@@ -69,6 +71,7 @@ const ENTRIES = [
   { entry: "typo", file: "./typo.ts", limit: 1000 },
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
   { entry: "bm25", file: "./bm25.ts", limit: 700 },
+  { entry: "word-index", file: "./word-index.ts", limit: 3000 },
   { entry: "passage", file: "./passage.ts", limit: 1100 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
