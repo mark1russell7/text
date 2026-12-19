@@ -229,6 +229,28 @@ const index = bm25Index(["Boil the water.", "Store the water."].map((text) => se
 bm25Rank(index, searchWords("boil water"))[0]?.index; // 0
 ```
 
+### A word index that changes one document at a time
+
+The entry `@mark1russell7/text/word-index` has a ranked search by words over many documents. Since 0.0.39.
+
+- `new WordIndex()` makes an empty index. `set(id, group, counts)` puts a document in place of the document with the same id, and `delete(id)` removes it.
+- `wordCounts(texts)` gives the count of each word of some texts. Each text has a weight, so a title can count more than a body.
+- `search(terms, { groups, ids, near })` gives each document that has each word of the search, the best BM25 score first.
+- A word of the search with two or more characters also agrees with each word that starts with it. With `near`, a word with a typo agrees too.
+- The counts for the rank come only from the documents that the search reads. Thus a hidden group does not change the rank.
+- `markRanges(text, terms)` gives the ranges of the agreeing words of a text. `snippetOf(field, terms, { max, lead })` cuts a field around its first mark.
+
+```ts
+import { searchTerms, snippetOf, wordCounts, WordIndex } from "@mark1russell7/text/word-index";
+
+const index = new WordIndex();
+index.set("a", "notes", wordCounts([{ text: "Deploy the relay", weight: 4 }, { text: "Steps of the deploy.", weight: 1 }]));
+index.set("b", "notes", wordCounts([{ text: "Store the water", weight: 4 }]));
+const terms = searchTerms("depl", 200);
+index.search(terms).hits[0]?.id; // "a"
+snippetOf("Steps of the deploy.", terms).marks; // [[13, 19]]
+```
+
 ### A search that forgives a typo
 
 The entry `@mark1russell7/text/typo` has a word search that forgives a typo. Since 0.0.34.
