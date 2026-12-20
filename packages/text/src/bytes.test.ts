@@ -57,9 +57,12 @@ import { describe, expect, it } from "vitest";
 // bytes, the measure and a margin of 62 bytes.
 // Version 0.0.39 adds the entry `./word-index`, a word index that changes one document at a time, with the marks and the
 // snippet of a hit. It imports `./bm25`, `./search` and `./typo`. Its limit is 3000 bytes, predicted before its first measure.
+// The field `anchors` of each shape of `./redact` (the fixed texts of a shape) gave the entry 2901 bytes in CI, more than
+// its 2850 bytes. A consumer filters a text by the anchors before the patterns run. So they stay, and the new limit is
+// 2960 bytes, the measure and a margin of 59 bytes.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
-  { entry: "redact", file: "./redact.ts", limit: 2850 },
+  { entry: "redact", file: "./redact.ts", limit: 2960 },
   { entry: "length", file: "./length.ts", limit: 850 },
   { entry: "parts", file: "./parts.ts", limit: 450 },
   { entry: "order", file: "./order.ts", limit: 400 },
