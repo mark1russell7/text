@@ -500,6 +500,7 @@ export interface SecretShape {
   readonly id: string;
   readonly label: string;
   readonly pattern: RegExp;
+  readonly anchors?: readonly string[];
 }
 
 ### build/redact.d.ts#SecretShapeMatch

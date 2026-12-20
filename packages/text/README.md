@@ -412,9 +412,11 @@ The function examines the text one time. At each position, it removes the longes
 | `bearer` | `Bearer` and a value of 20 or more characters, as in an `Authorization` header |
 | `private-key` | A `PRIVATE KEY` block, to its end line or to the end of the text |
 
-`SECRET_SHAPES` is the catalog. Each `SecretShape` has `id`, `label` and `pattern`. To find more shapes, give your own list. `redactSecretShapes(text, options?)` puts a mark in place of each match. Matches that overlap give one mark. `RedactShapeOptions` has `mark` and `shapes`.
+`SECRET_SHAPES` is the catalog. Each `SecretShape` has `id`, `label` and `pattern`, and it can have `anchors`. To find more shapes, give your own list. `redactSecretShapes(text, options?)` puts a mark in place of each match. Matches that overlap give one mark. `RedactShapeOptions` has `mark` and `shapes`.
 
 `findSecretShapesInValue(value, shapes?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text. An escape, for example `\n`, puts a letter directly before a token at the start of a line. Then the token is not a match.
+
+`anchors` are the fixed texts of a shape, for example `ghp_`, or `AKIA` and `ASIA`. Each match of the pattern holds one or more of them, so a text with none of them has no match. Use them in a filter, for example in a database query, before the patterns run. If the pattern has the flag `i`, as for `bearer`, compare with no case. Each shape of `SECRET_SHAPES` has anchors. The shapes of `CONTEXT_SHAPES` have none, so examine each text for them.
 
 ```ts
 import { findSecretShapes, redactSecretShapes } from "@mark1russell7/text/redact";

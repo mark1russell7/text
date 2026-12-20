@@ -225,6 +225,53 @@ describe("findSecretShapes", () => {
   });
 });
 
+/** This function tells if a text holds an anchor of a shape, with no case for a pattern with the flag `i`. */
+function holdsAnchor({ anchors = [], pattern }: SecretShape, text: string): boolean {
+  const fold = (part: string): string => (pattern.flags.includes("i") ? part.toLowerCase() : part);
+  return anchors.some((anchor) => fold(text).includes(fold(anchor)));
+}
+
+describe("the anchors of SECRET_SHAPES", () => {
+  it("gives each shape of the catalog its anchors, in a frozen list", () => {
+    expect(Object.fromEntries(SECRET_SHAPES.map((shape) => [shape.id, shape.anchors]))).toEqual({
+      "github-fine-grained": ["github_pat_"],
+      "github-classic": ["ghp_"],
+      "github-oauth": ["gho_"],
+      "github-app-user": ["ghu_"],
+      "github-app-installation": ["ghs_"],
+      "github-app-refresh": ["ghr_"],
+      npm: ["npm_"],
+      anthropic: ["sk-ant-"],
+      "aws-access-key": ["AKIA", "ASIA"],
+      slack: ["xox"],
+      bearer: ["Bearer"],
+      "private-key": ["PRIVATE KEY"],
+    });
+    for (const shape of SECRET_SHAPES) expect(Object.isFrozen(shape.anchors), shape.id).toBe(true);
+  });
+
+  it("has an anchor of its shape in each sample token", () => {
+    for (const shape of SECRET_SHAPES) expect(holdsAnchor(shape, sample(shape.id)), shape.id).toBe(true);
+  });
+
+  // A filter skips a text with no anchor, so a match with no anchor is a token that the filter loses. The texts come
+  // from the pattern of each shape. Thus a new alternative in a pattern needs its anchor.
+  it("has an anchor in each seeded text that a pattern matches", () => {
+    for (const shape of SECRET_SHAPES) {
+      // The generator does not take a look-behind or a look-ahead. These two look only at the text around a token.
+      const body = shape.pattern.source.replace("(?<![A-Za-z0-9])", "").replace("(?![A-Za-z0-9])", "");
+      const token = fc.stringMatching(new RegExp(`^(?:${body})$`));
+      fc.assert(
+        fc.property(shape.pattern.flags.includes("i") ? fc.mixedCase(token) : token, (text) => {
+          expect(findSecretShapes(text, [shape]), shape.id).not.toEqual([]);
+          expect(holdsAnchor(shape, text), `${shape.id}: ${text}`).toBe(true);
+        }),
+        { numRuns: 200, seed: seedOf(`text/secret-shapes/anchors/${shape.id}`) },
+      );
+    }
+  });
+});
+
 describe("redactSecretShapes", () => {
   it("puts one mark in place of matches that overlap", () => {
     expect(redactSecretShapes(`Authorization: Bearer ${sample("github-classic")}`)).toBe(`Authorization: ${MARK}`);

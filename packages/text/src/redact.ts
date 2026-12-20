@@ -104,6 +104,13 @@ export interface SecretShape {
    * name of a parameter before its value. If that group does not match, the match gives no span.
    */
   readonly pattern: RegExp;
+  /**
+   * The fixed texts of the shape, for example `ghp_`. Each text that the whole `pattern` matches holds one or more of
+   * them. Thus a text with none of them has no match, and a filter can skip it before the patterns run. If the pattern
+   * has the flag `i`, compare with no case. A shape with no anchors gives a filter nothing to use, so examine each
+   * text for it.
+   */
+  readonly anchors?: readonly string[];
 }
 
 /** A match of a shape in a text: the name of the shape and the span of the match. It does not hold the token. */
@@ -126,8 +133,8 @@ export interface RedactShapeOptions extends RedactOptions {
 const START = "(?<![A-Za-z0-9])";
 
 /** This function makes a frozen shape. The pattern is `START` and then `body`, with the flags of `body`. */
-function shapeOf(id: string, label: string, body: RegExp): SecretShape {
-  return Object.freeze({ id, label, pattern: new RegExp(`${START}${body.source}`, body.flags) });
+function shapeOf(id: string, label: string, anchors: readonly string[], body: RegExp): SecretShape {
+  return Object.freeze({ id, label, pattern: new RegExp(`${START}${body.source}`, body.flags), anchors: Object.freeze(anchors) });
 }
 
 /**
@@ -135,20 +142,21 @@ function shapeOf(id: string, label: string, body: RegExp): SecretShape {
  * alone in a sentence is not a match. A private key block goes to its end line, or to the end of the text.
  */
 export const SECRET_SHAPES: readonly SecretShape[] = Object.freeze([
-  shapeOf("github-fine-grained", "a fine-grained personal access token of GitHub", /github_pat_[A-Za-z0-9_]{82,}/),
-  shapeOf("github-classic", "a classic personal access token of GitHub", /ghp_[A-Za-z0-9]{36,}/),
-  shapeOf("github-oauth", "an OAuth access token of GitHub", /gho_[A-Za-z0-9]{36,}/),
-  shapeOf("github-app-user", "a user access token of a GitHub App", /ghu_[A-Za-z0-9]{36,}/),
-  shapeOf("github-app-installation", "an installation access token of a GitHub App", /ghs_[A-Za-z0-9]{36,}/),
-  shapeOf("github-app-refresh", "a refresh token of a GitHub App", /ghr_[A-Za-z0-9]{36,}/),
-  shapeOf("npm", "an access token of npm", /npm_[A-Za-z0-9]{36,}/),
-  shapeOf("anthropic", "an API key of Anthropic", /sk-ant-[A-Za-z0-9_-]{32,}/),
-  shapeOf("aws-access-key", "an access key ID of AWS", /(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])/),
-  shapeOf("slack", "a token of Slack", /xox[abposr]-[A-Za-z0-9-]{10,}/),
-  shapeOf("bearer", "the value of an HTTP Bearer credential", /Bearer[ \t]+[A-Za-z0-9_.~+/-]{20,}=*/i),
+  shapeOf("github-fine-grained", "a fine-grained personal access token of GitHub", ["github_pat_"], /github_pat_[A-Za-z0-9_]{82,}/),
+  shapeOf("github-classic", "a classic personal access token of GitHub", ["ghp_"], /ghp_[A-Za-z0-9]{36,}/),
+  shapeOf("github-oauth", "an OAuth access token of GitHub", ["gho_"], /gho_[A-Za-z0-9]{36,}/),
+  shapeOf("github-app-user", "a user access token of a GitHub App", ["ghu_"], /ghu_[A-Za-z0-9]{36,}/),
+  shapeOf("github-app-installation", "an installation access token of a GitHub App", ["ghs_"], /ghs_[A-Za-z0-9]{36,}/),
+  shapeOf("github-app-refresh", "a refresh token of a GitHub App", ["ghr_"], /ghr_[A-Za-z0-9]{36,}/),
+  shapeOf("npm", "an access token of npm", ["npm_"], /npm_[A-Za-z0-9]{36,}/),
+  shapeOf("anthropic", "an API key of Anthropic", ["sk-ant-"], /sk-ant-[A-Za-z0-9_-]{32,}/),
+  shapeOf("aws-access-key", "an access key ID of AWS", ["AKIA", "ASIA"], /(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])/),
+  shapeOf("slack", "a token of Slack", ["xox"], /xox[abposr]-[A-Za-z0-9-]{10,}/),
+  shapeOf("bearer", "the value of an HTTP Bearer credential", ["Bearer"], /Bearer[ \t]+[A-Za-z0-9_.~+/-]{20,}=*/i),
   shapeOf(
     "private-key",
     "a private key block",
+    ["PRIVATE KEY"],
     /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/,
   ),
 ]);
