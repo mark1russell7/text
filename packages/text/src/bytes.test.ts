@@ -60,9 +60,12 @@ import { describe, expect, it } from "vitest";
 // The field `anchors` of each shape of `./redact` (the fixed texts of a shape) gave the entry 2901 bytes in CI, more than
 // its 2850 bytes. A consumer filters a text by the anchors before the patterns run. So they stay, and the new limit is
 // 2960 bytes, the measure and a margin of 59 bytes.
+// `REFUSE_SHAPES` of `./redact` (the shapes of a check that refuses a text with a secret) gave the entry 3108 bytes in a
+// local measure, more than its 2960 bytes. The map of homes names `./redact` for these shapes. So they stay, and the new
+// limit is 3170 bytes, the measure and a margin of 62 bytes.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
-  { entry: "redact", file: "./redact.ts", limit: 2960 },
+  { entry: "redact", file: "./redact.ts", limit: 3170 },
   { entry: "length", file: "./length.ts", limit: 850 },
   { entry: "parts", file: "./parts.ts", limit: 450 },
   { entry: "order", file: "./order.ts", limit: 400 },

@@ -23,6 +23,7 @@ ANONYMOUS_HOME_NAMES: build/redact.d.ts#ANONYMOUS_HOME_NAMES
 CONTEXT_SHAPES: build/redact.d.ts#CONTEXT_SHAPES
 HomeFolderMatch: build/redact.d.ts#HomeFolderMatch
 HomeFolderOptions: build/redact.d.ts#HomeFolderOptions
+REFUSE_SHAPES: build/redact.d.ts#REFUSE_SHAPES
 RedactHomeOptions: build/redact.d.ts#RedactHomeOptions
 RedactOptions: build/redact.d.ts#RedactOptions
 RedactShapeOptions: build/redact.d.ts#RedactShapeOptions
@@ -470,6 +471,9 @@ export interface HomeFolderMatch {
 export interface HomeFolderOptions {
   readonly anonymous?: readonly string[];
 }
+
+### build/redact.d.ts#REFUSE_SHAPES
+export declare const REFUSE_SHAPES: readonly SecretShape[];
 
 ### build/redact.d.ts#RedactHomeOptions
 export interface RedactHomeOptions extends HomeFolderOptions {
