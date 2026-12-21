@@ -90,6 +90,30 @@ textLinks("Open https://example.com/a, then (https://example.com/b).");
 // [{ url: "https://example.com/a", start: 5, end: 26 }, { url: "https://example.com/b", start: 34, end: 55 }]
 ```
 
+### The variables of a template
+
+The entry `@mark1russell7/text/template` has `fillTemplate` and `templateVariables`. Since 0.0.41.
+
+`fillTemplate(template, values)` fills each variable of a template in one pass. A variable is `${name}` or `${name:format}`. A name starts with a letter or `_`, and then has letters, digits, `_`, `.` and `-`. The format is the text after the first `:`.
+
+- The values are a record of texts or a function. The function gets the name, the format, the text and the place of each variable.
+- With a record, the format `raw` gives the value as it is, and `percentencode` gives it with `encodeURIComponent`.
+- A variable with no value, an unknown name or an unknown format stays as it is. Thus a mistake shows in the result.
+- The function does not fill a value again. A value that contains `${name}` stays as it is.
+
+`templateVariables(template)` gives each variable of a template with its place. Use it to examine the names of a template before the fill.
+
+```ts
+import { fillTemplate, templateVariables } from "@mark1russell7/text/template";
+
+fillTemplate("/search?q=${q:percentencode}&tab=${tab}", { q: "a b", tab: "logs" }); // "/search?q=a%20b&tab=logs"
+fillTemplate("${a} ${b}", { a: "1" }); // "1 ${b}"
+fillTemplate("from ${start:date}", ({ name, format }) =>
+  name === "start" && format === "date" ? new Date(0).toISOString() : undefined,
+); // "from 1970-01-01T00:00:00.000Z"
+templateVariables("${a} ${b:raw}").map((v) => v.name); // ["a", "b"]
+```
+
 ## Lines of a stream of bytes
 
 `textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. Use it for a large file, for example a CSV file in an archive. The memory is the memory of the longest line, not of the whole text.
@@ -619,6 +643,8 @@ The tests also examine 18 copies of a cut with a mark, from a later list of the 
 - `foldSpace` does not keep line ends. For a text of more lines, fold each line.
 - `classNames` does not remove a second copy of a class name. A second copy changes no style.
 - `classNames` does not remove a no-break space at the ends of a part. In HTML, a no-break space is a part of a class name.
+- `fillTemplate` has no escape for a literal `${`. The texts `${1}` and `${}` are not variables, so they stay.
+- `fillTemplate` with a record knows only the formats `raw` and `percentencode`. For other formats, give a function.
 - `escapeShell` gives one word for a POSIX shell, not for `cmd.exe` or PowerShell. It throws a `RangeError` for a text with NUL.
 - `wordSearch` keeps accents, so "cafe" does not find "café".
 - `countOf` knows no irregular plural. Give the plural noun for each noun that does not add "s".

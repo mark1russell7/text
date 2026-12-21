@@ -5,6 +5,7 @@ import * as englishSearch from "./english-search.ts";
 import * as html from "./html.ts";
 import * as length from "./length.ts";
 import * as links from "./links.ts";
+import * as template from "./template.ts";
 import * as order from "./order.ts";
 import * as parts from "./parts.ts";
 import * as passage from "./passage.ts";
@@ -57,6 +58,7 @@ describe("the entries", () => {
     expect(Object.keys(chain).sort()).toEqual(["ERROR_CHAIN_DEPTH", "errorChain"]);
     expect(Object.keys(classNames)).toEqual(["classNames"]);
     expect(Object.keys(links)).toEqual(["textLinks"]);
+    expect(Object.keys(template).sort()).toEqual(["fillTemplate", "templateVariables"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey", "splitPassages"]);
     expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
     expect(Object.keys(typo).sort()).toEqual(["editDistance", "typoEdits", "typoSearch"]);

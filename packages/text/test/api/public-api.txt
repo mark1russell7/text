@@ -179,6 +179,13 @@ classNames: build/class-names.d.ts#classNames
 TextLink: build/links.d.ts#TextLink
 textLinks: build/links.d.ts#textLinks
 
+## ./template (build/template.d.ts): names
+
+TemplateValues: build/template.d.ts#TemplateValues
+TemplateVariable: build/template.d.ts#TemplateVariable
+fillTemplate: build/template.d.ts#fillTemplate
+templateVariables: build/template.d.ts#templateVariables
+
 ## ./lines (build/lines.d.ts): names
 
 DEFAULT_MAX_LINE_LENGTH: build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
@@ -593,6 +600,24 @@ export interface FoldSpaceOptions {
 
 ### build/space.d.ts#foldSpace
 export declare function foldSpace(text: string, options?: FoldSpaceOptions): string;
+
+### build/template.d.ts#TemplateValues
+export type TemplateValues = Readonly<Record<string, string>> | ((variable: TemplateVariable) => string | undefined);
+
+### build/template.d.ts#TemplateVariable
+export interface TemplateVariable {
+  readonly name: string;
+  readonly format: string | undefined;
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+### build/template.d.ts#fillTemplate
+export declare function fillTemplate(template: string, values: TemplateValues): string;
+
+### build/template.d.ts#templateVariables
+export declare function templateVariables(template: string): TemplateVariable[];
 
 ### build/typo.d.ts#TypoOptions
 export interface TypoOptions {
