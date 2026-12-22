@@ -190,6 +190,7 @@ decodeBase64: build/base64.d.ts#decodeBase64
 decodeBase64Url: build/base64.d.ts#decodeBase64Url
 encodeBase64: build/base64.d.ts#encodeBase64
 encodeBase64Url: build/base64.d.ts#encodeBase64Url
+
 ## ./template (build/template.d.ts): names
 
 TemplateValues: build/template.d.ts#TemplateValues
