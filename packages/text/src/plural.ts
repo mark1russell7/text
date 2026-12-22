@@ -27,6 +27,13 @@ function pluralWord(word: string): string {
   return /(?:[sxz]|[cs]h)$/.test(word) ? `${word}es` : `${word}s`;
 }
 
+/** This function gives the letters A to Z at the end of a text. It reads from the end, so its time is linear for each input. */
+function lastWord(noun: string): string {
+  let start = noun.length;
+  while (start > 0 && /[A-Za-z]/.test(noun.charAt(start - 1))) start -= 1;
+  return noun.slice(start);
+}
+
 /**
  * This function gives the plural form of an English noun, for example `matches` for `match`, `queries` for `query` and
  * `people` for `person`. Give the result to `countOf` as the plural noun. In a noun of two words or more, only the last
@@ -42,7 +49,7 @@ function pluralWord(word: string): string {
  */
 export function pluralOf(noun: string): string {
   if (noun === "") return "";
-  const word = /[A-Za-z]+$/.exec(noun)?.[0] ?? "";
+  const word = lastWord(noun);
   if (/[A-Z]$/.test(word)) return noun + (/[SXZ]$/.test(word) ? "es" : "s");
   const small = word.toLowerCase();
   const plural = pluralWord(small);

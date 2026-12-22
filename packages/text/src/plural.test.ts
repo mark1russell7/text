@@ -56,6 +56,11 @@ describe("pluralOf", () => {
     }
   });
 
+  it("reads a long run of letters before a number in linear time", () => {
+    const noun = `${"A".repeat(300_000)}1`;
+    expect(pluralOf(noun)).toBe(`${noun}s`);
+  });
+
   it("gives the plural noun of countOf", () => {
     const counts = [[3, "match"], [1, "entry"], [2, "person"]] as const;
     expect(listOf(counts.map(([count, noun]) => countOf(count, noun, pluralOf(noun))))).toBe("3 matches, 1 entry and 2 people");
