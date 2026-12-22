@@ -1,5 +1,11 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.42
+
+### Patch Changes
+
+- 3e48d65: The new entry `./base64` is a strict codec of base64 and base64url: `encodeBase64`, `decodeBase64`, `base64Size`, `encodeBase64Url` and `decodeBase64Url`. A decoder gives `undefined` for a text that is not the canonical text of its bytes.
+
 ## 0.0.41
 
 ### Patch Changes
