@@ -1,5 +1,12 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.41
+
+### Patch Changes
+
+- 753d8b0: The new entry `./case` has `caseWords`, the words of a name, and `camelCase`, `pascalCase`, `kebabCase`, `snakeCase`, `titleCase` and `sentenceCase`. `upperFirst` and `lowerFirst` change only the first letter of a text. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- 753d8b0: The new entry `./plural` has `pluralOf`, the plural form of an English noun, for example `matches`, `queries`, `people` and `URLs`. Give its result to `countOf` as the plural noun. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.0.40
 
 ### Patch Changes
