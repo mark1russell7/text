@@ -179,6 +179,14 @@ classNames: build/class-names.d.ts#classNames
 TextLink: build/links.d.ts#TextLink
 textLinks: build/links.d.ts#textLinks
 
+## ./base64 (build/base64.d.ts): names
+
+base64Size: build/base64.d.ts#base64Size
+decodeBase64: build/base64.d.ts#decodeBase64
+decodeBase64Url: build/base64.d.ts#decodeBase64Url
+encodeBase64: build/base64.d.ts#encodeBase64
+encodeBase64Url: build/base64.d.ts#encodeBase64Url
+
 ## ./lines (build/lines.d.ts): names
 
 DEFAULT_MAX_LINE_LENGTH: build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
@@ -201,6 +209,21 @@ TextSink: build/print.d.ts#TextSink
 createPrinter: build/print.d.ts#createPrinter
 
 ## Declarations
+
+### build/base64.d.ts#base64Size
+export declare function base64Size(text: string): number;
+
+### build/base64.d.ts#decodeBase64
+export declare function decodeBase64(text: string): Uint8Array<ArrayBuffer> | undefined;
+
+### build/base64.d.ts#decodeBase64Url
+export declare function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> | undefined;
+
+### build/base64.d.ts#encodeBase64
+export declare function encodeBase64(bytes: Uint8Array): string;
+
+### build/base64.d.ts#encodeBase64Url
+export declare function encodeBase64Url(bytes: Uint8Array): string;
 
 ### build/bm25.d.ts#BM25_FORMAT
 export declare const BM25_FORMAT = "bm25/1";
