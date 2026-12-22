@@ -204,6 +204,22 @@ TableOptions: build/print.d.ts#TableOptions
 TextSink: build/print.d.ts#TextSink
 createPrinter: build/print.d.ts#createPrinter
 
+## ./case (build/case.d.ts): names
+
+camelCase: build/case.d.ts#camelCase
+caseWords: build/case.d.ts#caseWords
+kebabCase: build/case.d.ts#kebabCase
+lowerFirst: build/case.d.ts#lowerFirst
+pascalCase: build/case.d.ts#pascalCase
+sentenceCase: build/case.d.ts#sentenceCase
+snakeCase: build/case.d.ts#snakeCase
+titleCase: build/case.d.ts#titleCase
+upperFirst: build/case.d.ts#upperFirst
+
+## ./plural (build/plural.d.ts): names
+
+pluralOf: build/plural.d.ts#pluralOf
+
 ## Declarations
 
 ### build/bm25.d.ts#BM25_FORMAT
@@ -236,6 +252,33 @@ export declare function bm25Index(corpus: readonly (readonly string[])[], option
 
 ### build/bm25.d.ts#bm25Rank
 export declare function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[];
+
+### build/case.d.ts#camelCase
+export declare function camelCase(name: string): string;
+
+### build/case.d.ts#caseWords
+export declare function caseWords(name: string): string[];
+
+### build/case.d.ts#kebabCase
+export declare function kebabCase(name: string): string;
+
+### build/case.d.ts#lowerFirst
+export declare function lowerFirst(text: string): string;
+
+### build/case.d.ts#pascalCase
+export declare function pascalCase(name: string): string;
+
+### build/case.d.ts#sentenceCase
+export declare function sentenceCase(name: string): string;
+
+### build/case.d.ts#snakeCase
+export declare function snakeCase(name: string): string;
+
+### build/case.d.ts#titleCase
+export declare function titleCase(name: string): string;
+
+### build/case.d.ts#upperFirst
+export declare function upperFirst(text: string): string;
 
 ### build/chain.d.ts#ERROR_CHAIN_DEPTH
 export declare const ERROR_CHAIN_DEPTH = 5;
@@ -420,6 +463,9 @@ export declare function splitPassages(text: string, options?: SplitOptions): Tex
 
 ### build/plain-text.d.ts#plainText
 export declare function plainText(html: string | undefined): string | undefined;
+
+### build/plural.d.ts#pluralOf
+export declare function pluralOf(noun: string): string;
 
 ### build/print.d.ts#ColumnAlign
 export type ColumnAlign = "start" | "end";

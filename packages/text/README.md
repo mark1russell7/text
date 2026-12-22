@@ -1,6 +1,6 @@
 # @mark1russell7/text
 
-Plain text helpers in nine groups: the escapes of a text for five targets, the English word forms and a word search. The next three groups are the order of texts, the text of a thrown value and the removal of secrets. The last three are lengths with cuts and padding, marked parts and a scan of HTML.
+Plain text helpers in ten groups: the escapes of a text for five targets, the English word forms and a word search. The next three groups are the order of texts, the text of a thrown value and the removal of secrets. The last four are lengths with cuts and padding, marked parts, a scan of HTML and the case of a name.
 
 ```sh
 pnpm add @mark1russell7/text
@@ -110,6 +110,36 @@ textLinks("Open https://example.com/a, then (https://example.com/b).");
 // [{ url: "https://example.com/a", start: 5, end: 26 }, { url: "https://example.com/b", start: 34, end: 55 }]
 ```
 
+## The case of a name
+
+The entry `@mark1russell7/text/case` changes the case of a name, for example the name of a field, a file or a flag. The root entry does not have these functions, to keep its size.
+
+| Function | `HTMLParser_v2` | `release-notes` |
+| --- | --- | --- |
+| `camelCase` | `htmlParserV2` | `releaseNotes` |
+| `pascalCase` | `HtmlParserV2` | `ReleaseNotes` |
+| `kebabCase` | `html-parser-v2` | `release-notes` |
+| `snakeCase` | `html_parser_v2` | `release_notes` |
+| `titleCase` | `HTML Parser V2` | `Release Notes` |
+| `sentenceCase` | `HTML parser v2` | `Release notes` |
+
+`caseWords(name)` gives the words that each of these functions uses. A word is a run of letters, marks and digits, and each other character is a separator. A new word also starts at two places:
+
+- At a capital letter after a small letter or a digit: `fooBar` gives `foo` and `Bar`.
+- At the last capital letter of a run, before a small letter: `HTMLParser` gives `HTML` and `Parser`.
+
+`upperFirst(text)` gives a text with a capital first letter, for the start of a sentence. `lowerFirst(text)` gives a text with a small first letter. It does not change a text that starts with two capital letters, for example `HTML text`. The two functions keep the rest of the text.
+
+```ts
+import { camelCase, caseWords, kebabCase, sentenceCase, upperFirst } from "@mark1russell7/text/case";
+
+caseWords("userID_of"); // ["user", "ID", "of"]
+camelCase("max-body-bytes"); // "maxBodyBytes"
+kebabCase("maxBodyBytes"); // "max-body-bytes"
+sentenceCase("getting-started"); // "Getting started"
+upperFirst("the walls overlap."); // "The walls overlap."
+```
+
 ## Lines of a stream of bytes
 
 `textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. Use it for a large file, for example a CSV file in an archive. The memory is the memory of the longest line, not of the whole text.
@@ -175,6 +205,21 @@ listOf([]); // ""
 listOf(["a", "b"]); // "a and b"
 listOf(["a", "b", "c"]); // "a, b and c"
 listOf(["a", "b", "c"], { conjunction: "or", serialComma: true }); // "a, b, or c"
+```
+
+`pluralOf(noun)` gives the plural form of a noun, for the third argument of `countOf`. The rule of the ending gives the form of most nouns, and a short list gives the common irregular nouns. Only the last word of the noun changes. The case of the letters stays, and an acronym gets a small "s".
+
+The entry `@mark1russell7/text/plural` has `pluralOf`. The other entries do not have it, to keep their size.
+
+```ts
+import { countOf } from "@mark1russell7/text";
+import { pluralOf } from "@mark1russell7/text/plural";
+
+pluralOf("match"); // "matches"
+pluralOf("data entry"); // "data entries"
+pluralOf("Person"); // "People"
+pluralOf("URL"); // "URLs"
+countOf(3, "query", pluralOf("query")); // "3 queries"
 ```
 
 `agoOf(then, now)` gives the age of a time in words. It counts whole minutes. Up to 47 hours, it gives hours, and after that it gives days. A time after `now` is "just now", and a time that is not a finite number gives an empty text.
@@ -631,6 +676,10 @@ The tests run 58 copies of these functions from other repositories of the owner.
 
 The tests also examine 18 copies of a cut with a mark, from a later list of the atlas. The file `test/cut-copies.json` has each copy and the call of `truncate` that replaces it. The file `test/cut-differences.ts` has each difference, with its reason. Most copies cut at a code unit, so they can break a surrogate pair or a grapheme. The atlas has no copy of a padding function. The repositories call `padStart` and `padEnd` directly.
 
+A search over the public repositories gave 20 copies of a change of case. The file `test/case-copies.json` has each copy, with the function of the entry `./case` that replaces it. The file `test/case-differences.ts` has each difference, with its reason. Most copies change the first letter only, and they do not read a letter above U+FFFF.
+
+The same search gave 20 copies of a count with a noun and 6 copies of a list with "and". The file `test/word-copies.json` has each copy, and `test/word-differences.ts` has each difference, with its reason. Most copies of a count give no digit groups. Five copies of a list give the output of `listOf` for each list.
+
 ## Limits
 
 - `escapeHtml` does not escape quotes. For an attribute value, use `escapeAttribute`.
@@ -639,9 +688,14 @@ The tests also examine 18 copies of a cut with a mark, from a later list of the 
 - `foldSpace` does not keep line ends. For a text of more lines, fold each line.
 - `classNames` does not remove a second copy of a class name. A second copy changes no style.
 - `classNames` does not remove a no-break space at the ends of a part. In HTML, a no-break space is a part of a class name.
+- The functions of the entry `./case` are for a name, not for a sentence. They remove the punctuation, so `don't` gives the words `don` and `t`.
+- `titleCase` gives a capital letter to each word, also to "of" and "the".
+- `camelCase` and `pascalCase` do not keep an acronym: `userID` gives `userId`.
 - `escapeShell` gives one word for a POSIX shell, not for `cmd.exe` or PowerShell. It throws a `RangeError` for a text with NUL.
 - `wordSearch` keeps accents, so "cafe" does not find "café".
-- `countOf` knows no irregular plural. Give the plural noun for each noun that does not add "s".
+- `countOf` knows no irregular plural. For each noun that does not add "s", give the plural noun, for example from `pluralOf`.
+- `pluralOf` knows only the irregular nouns of its list. It does not find that a noun is plural already: `sites` gives `siteses`.
+- `pluralOf` uses the most common form of software texts: `index` gives `indexes`, not `indices`.
 - `createPrinter` does not color the output and does not wrap a long line.
 - `listOf` does not change the parts. A part with a comma makes a list that a reader cannot split again.
 - `errorMessage` gives only the message. It does not add the name of the error, its `cause` or its stack.

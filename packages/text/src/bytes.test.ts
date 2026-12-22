@@ -60,6 +60,10 @@ import { describe, expect, it } from "vitest";
 // The field `anchors` of each shape of `./redact` (the fixed texts of a shape) gave the entry 2901 bytes in CI, more than
 // its 2850 bytes. A consumer filters a text by the anchors before the patterns run. So they stay, and the new limit is
 // 2960 bytes, the measure and a margin of 59 bytes.
+// The entry `./case` has the words of a name and its cases. It imports no other entry. Its limit is 450 bytes, predicted
+// before its first measure. The entry `./plural` has the plural form of a noun with its list of irregular nouns. The entry
+// `./english` has 490 of its 515 bytes, so `pluralOf` is not in it. The limit of `./plural` is 750 bytes, predicted before
+// its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2960 },
@@ -82,6 +86,8 @@ const ENTRIES = [
   { entry: "links", file: "./links.ts", limit: 400 },
   { entry: "print", file: "./print.ts", limit: 3800 },
   { entry: "chain", file: "./chain.ts", limit: 650 },
+  { entry: "case", file: "./case.ts", limit: 450 },
+  { entry: "plural", file: "./plural.ts", limit: 750 },
 ] as const;
 
 describe("the bytes of each entry", () => {
