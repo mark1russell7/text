@@ -187,6 +187,21 @@ listOf(["a", "b", "c"]); // "a, b and c"
 listOf(["a", "b", "c"], { conjunction: "or", serialComma: true }); // "a, b, or c"
 ```
 
+`pluralOf(noun)` gives the plural form of a noun, for the third argument of `countOf`. The rule of the ending gives the form of most nouns, and a short list gives the common irregular nouns. Only the last word of the noun changes. The case of the letters stays, and an acronym gets a small "s".
+
+The entry `@mark1russell7/text/plural` has `pluralOf`. The other entries do not have it, to keep their size.
+
+```ts
+import { countOf } from "@mark1russell7/text";
+import { pluralOf } from "@mark1russell7/text/plural";
+
+pluralOf("match"); // "matches"
+pluralOf("data entry"); // "data entries"
+pluralOf("Person"); // "People"
+pluralOf("URL"); // "URLs"
+countOf(3, "query", pluralOf("query")); // "3 queries"
+```
+
 `agoOf(then, now)` gives the age of a time in words. It counts whole minutes. Up to 47 hours, it gives hours, and after that it gives days. A time after `now` is "just now", and a time that is not a finite number gives an empty text.
 
 ```ts
@@ -643,6 +658,8 @@ The tests also examine 18 copies of a cut with a mark, from a later list of the 
 
 A search over the public repositories gave 20 copies of a change of case. The file `test/case-copies.json` has each copy, with the function of the entry `./case` that replaces it. The file `test/case-differences.ts` has each difference, with its reason. Most copies change the first letter only, and they do not read a letter above U+FFFF.
 
+The same search gave 20 copies of a count with a noun and 6 copies of a list with "and". The file `test/word-copies.json` has each copy, and `test/word-differences.ts` has each difference, with its reason. Most copies of a count give no digit groups. Five copies of a list give the output of `listOf` for each list.
+
 ## Limits
 
 - `escapeHtml` does not escape quotes. For an attribute value, use `escapeAttribute`.
@@ -656,7 +673,9 @@ A search over the public repositories gave 20 copies of a change of case. The fi
 - `camelCase` and `pascalCase` do not keep an acronym: `userID` gives `userId`.
 - `escapeShell` gives one word for a POSIX shell, not for `cmd.exe` or PowerShell. It throws a `RangeError` for a text with NUL.
 - `wordSearch` keeps accents, so "cafe" does not find "café".
-- `countOf` knows no irregular plural. Give the plural noun for each noun that does not add "s".
+- `countOf` knows no irregular plural. For each noun that does not add "s", give the plural noun, for example from `pluralOf`.
+- `pluralOf` knows only the irregular nouns of its list. It does not find that a noun is plural already: `sites` gives `siteses`.
+- `pluralOf` uses the most common form of software texts: `index` gives `indexes`, not `indices`.
 - `createPrinter` does not color the output and does not wrap a long line.
 - `listOf` does not change the parts. A part with a comma makes a list that a reader cannot split again.
 - `errorMessage` gives only the message. It does not add the name of the error, its `cause` or its stack.

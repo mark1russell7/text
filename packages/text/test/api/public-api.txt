@@ -212,6 +212,10 @@ snakeCase: build/case.d.ts#snakeCase
 titleCase: build/case.d.ts#titleCase
 upperFirst: build/case.d.ts#upperFirst
 
+## ./plural (build/plural.d.ts): names
+
+pluralOf: build/plural.d.ts#pluralOf
+
 ## Declarations
 
 ### build/bm25.d.ts#BM25_FORMAT
@@ -452,6 +456,9 @@ export declare function splitPassages(text: string, options?: SplitOptions): Tex
 
 ### build/plain-text.d.ts#plainText
 export declare function plainText(html: string | undefined): string | undefined;
+
+### build/plural.d.ts#pluralOf
+export declare function pluralOf(noun: string): string;
 
 ### build/print.d.ts#ColumnAlign
 export type ColumnAlign = "start" | "end";

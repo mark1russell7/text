@@ -12,6 +12,7 @@ import * as passage from "./passage.ts";
 import * as plain from "./plain-text.ts";
 import * as chain from "./chain.ts";
 import * as classNames from "./class-names.ts";
+import * as plural from "./plural.ts";
 import * as print from "./print.ts";
 import * as redact from "./redact.ts";
 import * as references from "./references.ts";
@@ -57,6 +58,7 @@ describe("the entries", () => {
     expect(Object.keys(print).sort()).toEqual(["createPrinter"]);
     expect(Object.keys(chain).sort()).toEqual(["ERROR_CHAIN_DEPTH", "errorChain"]);
     expect(Object.keys(nameCase).sort()).toEqual(["camelCase", "caseWords", "kebabCase", "lowerFirst", "pascalCase", "sentenceCase", "snakeCase", "titleCase", "upperFirst"]);
+    expect(Object.keys(plural)).toEqual(["pluralOf"]);
     expect(Object.keys(classNames)).toEqual(["classNames"]);
     expect(Object.keys(links)).toEqual(["textLinks"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey", "splitPassages"]);
