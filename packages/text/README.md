@@ -40,6 +40,26 @@ escapeShell("my file's name"); // "'my file'\\''s name'"
 escapeShell("$HOME"); // "'$HOME'"
 ```
 
+### A color in a rule of CSS
+
+`cssColor(value)` gives a color back with no change when it is safe in a rule of CSS. Use it for a color from outside in the style element of HTML or SVG. It throws a `RangeError` for each other text.
+
+- A safe text does not end the rule or the style element.
+- It opens no string and no comment, and each round bracket has its pair. Thus the next rule stays.
+- It does not load an address: `url()` is refused.
+
+The function does not check that the text is a color. A browser ignores a declaration with a wrong color.
+
+The entry `@mark1russell7/text/css` has `cssColor`. The root entry does not have it, to keep its size.
+
+```ts
+import { cssColor } from "@mark1russell7/text/css";
+
+cssColor("oklch(0.7 0.1 200)"); // "oklch(0.7 0.1 200)"
+cssColor("red;} .b { fill: blue"); // throws a RangeError
+cssColor("red/*"); // throws a RangeError
+```
+
 ## White space
 
 `foldSpace(text)` changes each run of white space to one space, and removes the white space at the two ends. Use it for a title, a tag, a key or a one-line preview. A tab, a line end and a no-break space are white space. A text of white space only becomes the empty text.

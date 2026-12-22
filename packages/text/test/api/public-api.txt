@@ -174,6 +174,10 @@ foldSpace: build/space.d.ts#foldSpace
 
 classNames: build/class-names.d.ts#classNames
 
+## ./css (build/css.d.ts): names
+
+cssColor: build/css.d.ts#cssColor
+
 ## ./links (build/links.d.ts): names
 
 TextLink: build/links.d.ts#TextLink
@@ -307,6 +311,9 @@ export declare function errorChain(error: unknown): string;
 
 ### build/class-names.d.ts#classNames
 export declare function classNames(...parts: readonly (string | false | null | undefined)[]): string;
+
+### build/css.d.ts#cssColor
+export declare function cssColor(value: string): string;
 
 ### build/english-search.d.ts#ENGLISH_STOP_WORDS
 export declare const ENGLISH_STOP_WORDS: ReadonlySet<string>;
