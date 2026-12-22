@@ -66,6 +66,9 @@ import { describe, expect, it } from "vitest";
 // before its first measure. The entry `./plural` has the plural form of a noun with its list of irregular nouns. The entry
 // `./english` has 490 of its 515 bytes, so `pluralOf` is not in it. The limit of `./plural` is 750 bytes, predicted before
 // its first measure.
+// `bm25RankTerms` in `./bm25` ranks terms with synonyms and starts of words. The entry had 910 bytes, more than its 700
+// bytes. It uses the same formula as `bm25Rank`, and the map of homes names `./bm25` for the search. So it stays, and the
+// new limit is 950 bytes, the measure and a margin of 40 bytes. `./word-index` does not use it, and its limit did not change.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2960 },
@@ -79,7 +82,7 @@ const ENTRIES = [
   { entry: "search", file: "./search.ts", limit: 900 },
   { entry: "typo", file: "./typo.ts", limit: 1000 },
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
-  { entry: "bm25", file: "./bm25.ts", limit: 700 },
+  { entry: "bm25", file: "./bm25.ts", limit: 950 },
   { entry: "word-index", file: "./word-index.ts", limit: 3000 },
   { entry: "passage", file: "./passage.ts", limit: 1100 },
   { entry: "shell", file: "./shell.ts", limit: 250 },

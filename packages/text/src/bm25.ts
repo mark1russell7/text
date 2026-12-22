@@ -1,6 +1,7 @@
 /**
  * This module has the ranked search Okapi BM25. The index is plain data: a JSON copy of it gives the same ranks.
- * A document and a query are lists of words, for example from `searchWords` of the entry `./search`. Each function has no I/O.
+ * A document and a query are lists of words, for example from `searchWords` of the entry `./search`. `bm25RankTerms` also takes
+ * the synonyms of a word with their weights, and the words that start with it. Each function has no I/O.
  */
 
 /** The format of a BM25 index. A change of the shape of the index changes the format. */
@@ -63,6 +64,22 @@ export function bm25Index(corpus: readonly (readonly string[])[], options: Bm25O
   return { format: BM25_FORMAT, k1, b, lengths, average: lengths.length === 0 ? 0 : total / lengths.length, postings: Object.fromEntries(postings) };
 }
 
+/** The documents that have a term, each with the count of the term. */
+type Postings = readonly (readonly [document: number, count: number])[];
+
+const postingsOf = (index: Bm25Index, word: string): Postings => (Object.hasOwn(index.postings, word) ? (index.postings[word] ?? []) : []);
+
+/** This function gives the BM25 score of a term to `add`, for each document of its postings. */
+function eachScore(index: Bm25Index, list: Postings, add: (document: number, score: number) => void): void {
+  const weight = Math.log(1 + (index.lengths.length - list.length + 0.5) / (list.length + 0.5));
+  for (const [document, count] of list) {
+    const norm = 1 - index.b + (index.b * (index.lengths[document] ?? 0)) / index.average;
+    add(document, (weight * count * (index.k1 + 1)) / (count + index.k1 * norm));
+  }
+}
+
+const bestFirst = (scores: readonly number[]): Bm25Score[] => scores.map((score, index) => ({ index, score })).sort((a, b) => b.score - a.score);
+
 /**
  * This function ranks the documents of a BM25 index for a query.
  *
@@ -77,15 +94,84 @@ export function bm25Index(corpus: readonly (readonly string[])[], options: Bm25O
  */
 export function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[] {
   const scores = index.lengths.map(() => 0);
-  const n = index.lengths.length;
   for (const term of new Set(query)) {
-    const list = Object.hasOwn(index.postings, term) ? index.postings[term] : undefined;
-    if (list === undefined) continue;
-    const weight = Math.log(1 + (n - list.length + 0.5) / (list.length + 0.5));
-    for (const [document, count] of list) {
-      const norm = 1 - index.b + (index.b * (index.lengths[document] ?? 0)) / index.average;
-      scores[document] = (scores[document] ?? 0) + (weight * count * (index.k1 + 1)) / (count + index.k1 * norm);
-    }
+    eachScore(index, postingsOf(index, term), (document, score) => {
+      scores[document] = (scores[document] ?? 0) + score;
+    });
   }
-  return scores.map((score, index) => ({ index, score })).sort((a, b) => b.score - a.score);
+  return bestFirst(scores);
+}
+
+/** One word that agrees with a term of a query, with the weight of its score. */
+export interface Bm25Form {
+  readonly word: string;
+  /** The factor of the score of the word: a finite number of 0 or more. The default is 1. A synonym usually has less. */
+  readonly weight?: number | undefined;
+}
+
+/** A term of a query: the words that agree with it, for example a word and its synonyms. */
+export type Bm25Term = readonly Bm25Form[];
+
+/** The options for the longer words of a document that start with a word of the query. */
+export interface Bm25Prefix {
+  /** The part of its count that a longer word adds: a finite number of 0 or more. The default is 0.5. */
+  readonly weight?: number | undefined;
+  /** The least length of a word of the query that agrees with longer words, in code units: an integer of 1 or more. The default is 3. */
+  readonly min?: number | undefined;
+}
+
+/** The options of `bm25RankTerms`. */
+export interface Bm25TermOptions {
+  /** With this option, a word of the query also agrees with each longer word that starts with it. Thus "boot" finds "bootstrap". */
+  readonly prefix?: Bm25Prefix | undefined;
+}
+
+/**
+ * This function ranks the documents of a BM25 index for a query of terms with synonyms and starts of words.
+ *
+ * - The score of a word is the score of `bm25Rank` for that word. Each word has its own df, so a common synonym does not lower the
+ *   weight of a rare word.
+ * - A term adds the best score of its words, each multiplied by its weight. Thus two synonyms in one document do not count two times.
+ * - With `prefix`, the tf of a word is its count and `prefix.weight` × the count of each longer word that starts with it. The df is the
+ *   count of the documents with one or more of these words.
+ * - The score of a document is the sum over the terms. A term two times in the query counts two times.
+ *
+ * @example
+ * ```ts
+ * const index = bm25Index([["delete", "file"], ["bootstrap", "median"]]);
+ * bm25RankTerms(index, [[{ word: "remove" }, { word: "delete", weight: 0.5 }]])[0]?.index; // 0
+ * bm25RankTerms(index, [[{ word: "boot" }]], { prefix: {} })[0]?.index; // 1
+ * ```
+ *
+ * @param index - The index, from `bm25Index` or from a JSON copy of it.
+ * @param terms - The terms of the query.
+ * @param options - The option `prefix`. Without it, only the same word agrees.
+ * @returns The score of each document, best first. A tie keeps the order of the corpus.
+ * @throws RangeError when a weight is not a finite number of 0 or more, or `prefix.min` is not an integer of 1 or more.
+ */
+export function bm25RankTerms(index: Bm25Index, terms: readonly Bm25Term[], options: Bm25TermOptions = {}): Bm25Score[] {
+  const checked = (weight: number): number => {
+    if (weight >= 0 && weight < Infinity) return weight;
+    throw new RangeError(`bm25RankTerms: a weight is ${weight}. It must be a finite number of 0 or more.`);
+  };
+  const { weight: share = 0.5, min = 3 } = options.prefix ?? { weight: 0 };
+  if (!(Number.isInteger(min) && min >= 1)) throw new RangeError(`bm25RankTerms: prefix.min is ${min}. It must be an integer of 1 or more.`);
+  const words = checked(share) > 0 ? Object.keys(index.postings) : [];
+  const scores = index.lengths.map(() => 0);
+  for (const term of terms) {
+    const best = new Map<number, number>();
+    for (const { word, weight = 1 } of term) {
+      const factor = checked(weight);
+      const counts = new Map(postingsOf(index, word));
+      for (const longer of word.length < min ? [] : words) {
+        if (longer === word || !longer.startsWith(word)) continue;
+        for (const [document, count] of postingsOf(index, longer)) counts.set(document, (counts.get(document) ?? 0) + count * share);
+      }
+      eachScore(index, [...counts], (document, score) => {
+        best.set(document, Math.max(best.get(document) ?? 0, factor * score));
+      });
+    }
+    for (const [document, score] of best) scores[document] = (scores[document] ?? 0) + score;
+  }
+  return bestFirst(scores);
 }
