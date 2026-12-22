@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as entry from "./index.ts";
+import * as base64 from "./base64.ts";
 import * as nameCase from "./case.ts";
 import * as english from "./english.ts";
 import * as englishSearch from "./english-search.ts";
@@ -61,6 +62,7 @@ describe("the entries", () => {
     expect(Object.keys(plural)).toEqual(["pluralOf"]);
     expect(Object.keys(classNames)).toEqual(["classNames"]);
     expect(Object.keys(links)).toEqual(["textLinks"]);
+    expect(Object.keys(base64).sort()).toEqual(["base64Size", "decodeBase64", "decodeBase64Url", "encodeBase64", "encodeBase64Url"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey", "splitPassages"]);
     expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
     expect(Object.keys(typo).sort()).toEqual(["editDistance", "typoEdits", "typoSearch"]);

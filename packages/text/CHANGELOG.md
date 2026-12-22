@@ -1,5 +1,18 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.42
+
+### Patch Changes
+
+- 3e48d65: The new entry `./base64` is a strict codec of base64 and base64url: `encodeBase64`, `decodeBase64`, `base64Size`, `encodeBase64Url` and `decodeBase64Url`. A decoder gives `undefined` for a text that is not the canonical text of its bytes.
+
+## 0.0.41
+
+### Patch Changes
+
+- 753d8b0: The new entry `./case` has `caseWords`, the words of a name, and `camelCase`, `pascalCase`, `kebabCase`, `snakeCase`, `titleCase` and `sentenceCase`. `upperFirst` and `lowerFirst` change only the first letter of a text. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- 753d8b0: The new entry `./plural` has `pluralOf`, the plural form of an English noun, for example `matches`, `queries`, `people` and `URLs`. Give its result to `countOf` as the plural noun. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.0.40
 
 ### Patch Changes
