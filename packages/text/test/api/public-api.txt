@@ -228,6 +228,12 @@ upperFirst: build/case.d.ts#upperFirst
 
 pluralOf: build/plural.d.ts#pluralOf
 
+## ./unicode (build/unicode.d.ts): names
+
+CLOUDEVENTS_STRING_PATTERN: build/unicode.d.ts#CLOUDEVENTS_STRING_PATTERN
+EXACT_TEXT_PATTERN: build/unicode.d.ts#EXACT_TEXT_PATTERN
+utf8Size: build/unicode.d.ts#utf8Size
+
 ## Declarations
 
 ### build/base64.d.ts#base64Size
@@ -684,6 +690,15 @@ export declare function typoEdits(word: string, options?: TypoOptions): number;
 
 ### build/typo.d.ts#typoSearch
 export declare function typoSearch(query: string, options?: TypoOptions): (text: string, words?: readonly string[]) => boolean;
+
+### build/unicode.d.ts#CLOUDEVENTS_STRING_PATTERN
+export declare const CLOUDEVENTS_STRING_PATTERN: string;
+
+### build/unicode.d.ts#EXACT_TEXT_PATTERN
+export declare const EXACT_TEXT_PATTERN: string;
+
+### build/unicode.d.ts#utf8Size
+export declare function utf8Size(text: string): number;
 
 ### build/vector.d.ts#FuseOptions
 export interface FuseOptions {
