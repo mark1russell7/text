@@ -133,6 +133,30 @@ decodeBase64("QQ=="); // the byte 65
 decodeBase64("QR=="); // undefined: `atob` reads it as the byte 65
 ```
 
+### The variables of a template
+
+The entry `@mark1russell7/text/template` has `fillTemplate` and `templateVariables`. Since 0.0.44.
+
+`fillTemplate(template, values)` fills each variable of a template in one pass. A variable is `${name}` or `${name:format}`. A name starts with a letter or `_`, and then has letters, digits, `_`, `.` and `-`. The format is the text after the first `:`.
+
+- The values are a record of texts or a function. The function gets the name, the format, the text and the place of each variable.
+- With a record, the format `raw` gives the value as it is, and `percentencode` gives it with `encodeURIComponent`.
+- A variable with no value, an unknown name or an unknown format stays as it is. Thus a mistake shows in the result.
+- The function does not fill a value again. A value that contains `${name}` stays as it is.
+
+`templateVariables(template)` gives each variable of a template with its place. Use it to examine the names of a template before the fill.
+
+```ts
+import { fillTemplate, templateVariables } from "@mark1russell7/text/template";
+
+fillTemplate("/search?q=${q:percentencode}&tab=${tab}", { q: "a b", tab: "logs" }); // "/search?q=a%20b&tab=logs"
+fillTemplate("${a} ${b}", { a: "1" }); // "1 ${b}"
+fillTemplate("from ${start:date}", ({ name, format }) =>
+  name === "start" && format === "date" ? new Date(0).toISOString() : undefined,
+); // "from 1970-01-01T00:00:00.000Z"
+templateVariables("${a} ${b:raw}").map((v) => v.name); // ["a", "b"]
+```
+
 ## The case of a name
 
 The entry `@mark1russell7/text/case` changes the case of a name, for example the name of a field, a file or a flag. The root entry does not have these functions, to keep its size.
@@ -714,6 +738,8 @@ The same search gave 20 copies of a count with a noun and 6 copies of a list wit
 - The functions of the entry `./case` are for a name, not for a sentence. They remove the punctuation, so `don't` gives the words `don` and `t`.
 - `titleCase` gives a capital letter to each word, also to "of" and "the".
 - `camelCase` and `pascalCase` do not keep an acronym: `userID` gives `userId`.
+- `fillTemplate` has no escape for a literal `${`. The texts `${1}` and `${}` are not variables, so they stay.
+- `fillTemplate` with a record knows only the formats `raw` and `percentencode`. For other formats, give a function.
 - `escapeShell` gives one word for a POSIX shell, not for `cmd.exe` or PowerShell. It throws a `RangeError` for a text with NUL.
 - `wordSearch` keeps accents, so "cafe" does not find "café".
 - `countOf` knows no irregular plural. For each noun that does not add "s", give the plural noun, for example from `pluralOf`.
