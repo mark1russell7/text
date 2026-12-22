@@ -90,6 +90,29 @@ textLinks("Open https://example.com/a, then (https://example.com/b).");
 // [{ url: "https://example.com/a", start: 5, end: 26 }, { url: "https://example.com/b", start: 34, end: 55 }]
 ```
 
+### Bytes as base64
+
+The entry `@mark1russell7/text/base64` is a strict codec of base64 and base64url (RFC 4648).
+
+| Function | Result |
+| --- | --- |
+| `encodeBase64(bytes)` | The base64 text, with padding |
+| `decodeBase64(text)` | The bytes, or `undefined` |
+| `base64Size(text)` | The number of bytes of a canonical base64 text, with no decode |
+| `encodeBase64Url(bytes)` | The base64url text, with no padding |
+| `decodeBase64Url(text)` | The bytes, or `undefined` |
+
+A decoder accepts only the canonical text of its bytes. White space, wrong padding, the other alphabet and last bits that are not zero give `undefined`. Thus no two texts give the same bytes, and a text can be a key or part of a signed document.
+
+```ts
+import { decodeBase64, encodeBase64, encodeBase64Url } from "@mark1russell7/text/base64";
+
+encodeBase64(new Uint8Array([251, 255])); // "+/8="
+encodeBase64Url(new Uint8Array([251, 255])); // "-_8"
+decodeBase64("QQ=="); // the byte 65
+decodeBase64("QR=="); // undefined: `atob` reads it as the byte 65
+```
+
 ## The case of a name
 
 The entry `@mark1russell7/text/case` changes the case of a name, for example the name of a field, a file or a flag. The root entry does not have these functions, to keep its size.
