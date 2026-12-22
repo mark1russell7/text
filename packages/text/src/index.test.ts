@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as entry from "./index.ts";
+import * as nameCase from "./case.ts";
 import * as english from "./english.ts";
 import * as englishSearch from "./english-search.ts";
 import * as html from "./html.ts";
@@ -55,6 +56,7 @@ describe("the entries", () => {
     expect(Object.keys(shell).sort()).toEqual(["escapeShell"]);
     expect(Object.keys(print).sort()).toEqual(["createPrinter"]);
     expect(Object.keys(chain).sort()).toEqual(["ERROR_CHAIN_DEPTH", "errorChain"]);
+    expect(Object.keys(nameCase).sort()).toEqual(["camelCase", "caseWords", "kebabCase", "lowerFirst", "pascalCase", "sentenceCase", "snakeCase", "titleCase", "upperFirst"]);
     expect(Object.keys(classNames)).toEqual(["classNames"]);
     expect(Object.keys(links)).toEqual(["textLinks"]);
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey", "splitPassages"]);
