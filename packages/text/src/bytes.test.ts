@@ -52,6 +52,8 @@ import { describe, expect, it } from "vitest";
 // Version 0.0.36 adds `splitPassages` to `./passage`. The entry had 1035 bytes in CI, more than its 600 bytes. The split
 // makes the passages that a passage search reads, and the map of homes names `./passage` for it. So it stays, and the
 // new limit is 1100 bytes, the measure and a margin of 65 bytes.
+// Version 0.0.47 adds the entry `./template`, the fill of the variables of a template. It imports no other entry. Its
+// limit is 400 bytes, predicted before its first measure. Its first measure is 390 bytes.
 // Version 0.0.37 adds `redactHomeFolders` and `findHomeFolders` to `./redact`. The entry had 2788 bytes in CI, more than
 // its 2400 bytes. The map of homes names `./redact` for the redaction of a text. So they stay, and the new limit is 2850
 // bytes, the measure and a margin of 62 bytes.
@@ -92,6 +94,7 @@ const ENTRIES = [
   { entry: "class-names", file: "./class-names.ts", limit: 250 },
   { entry: "links", file: "./links.ts", limit: 400 },
   { entry: "base64", file: "./base64.ts", limit: 400 },
+  { entry: "template", file: "./template.ts", limit: 400 },
   { entry: "print", file: "./print.ts", limit: 3800 },
   { entry: "chain", file: "./chain.ts", limit: 650 },
   { entry: "case", file: "./case.ts", limit: 450 },
