@@ -52,6 +52,8 @@ import { describe, expect, it } from "vitest";
 // Version 0.0.36 adds `splitPassages` to `./passage`. The entry had 1035 bytes in CI, more than its 600 bytes. The split
 // makes the passages that a passage search reads, and the map of homes names `./passage` for it. So it stays, and the
 // new limit is 1100 bytes, the measure and a margin of 65 bytes.
+// Version 0.0.47 adds the entry `./template`, the fill of the variables of a template. It imports no other entry. Its
+// limit is 400 bytes, predicted before its first measure. Its first measure is 390 bytes.
 // Version 0.0.37 adds `redactHomeFolders` and `findHomeFolders` to `./redact`. The entry had 2788 bytes in CI, more than
 // its 2400 bytes. The map of homes names `./redact` for the redaction of a text. So they stay, and the new limit is 2850
 // bytes, the measure and a margin of 62 bytes.
@@ -60,12 +62,22 @@ import { describe, expect, it } from "vitest";
 // The field `anchors` of each shape of `./redact` (the fixed texts of a shape) gave the entry 2901 bytes in CI, more than
 // its 2850 bytes. A consumer filters a text by the anchors before the patterns run. So they stay, and the new limit is
 // 2960 bytes, the measure and a margin of 59 bytes.
-// `REFUSE_SHAPES` of `./redact` (the shapes of a check that refuses a text with a secret) gave the entry 3108 bytes in a
-// local measure, more than its 2960 bytes. The map of homes names `./redact` for these shapes. So they stay, and the new
-// limit is 3170 bytes, the measure and a margin of 62 bytes.
+// The entry `./base64` is the strict codec of base64 and base64url. It imports no other entry. Its limit is 400 bytes,
+// predicted before its first measure.
+// The entry `./case` has the words of a name and its cases. It imports no other entry. Its limit is 450 bytes, predicted
+// before its first measure. The entry `./plural` has the plural form of a noun with its list of irregular nouns. The entry
+// `./english` has 490 of its 515 bytes, so `pluralOf` is not in it. The limit of `./plural` is 750 bytes, predicted before
+// its first measure.
+// The entry `./unicode` has the UTF-8 size of a text and two patterns. It imports no other entry. Its limit is 450 bytes,
+// predicted before its first measure.
+// `bm25RankTerms` in `./bm25` ranks terms with synonyms and starts of words. The entry had 910 bytes, more than its 700
+// bytes. It uses the same formula as `bm25Rank`, and the map of homes names `./bm25` for the search. So it stays, and the
+// new limit is 950 bytes, the measure and a margin of 40 bytes. `./word-index` does not use it, and its limit did not change.
+// `REFUSE_SHAPES` of `./redact` shares the patterns of `CONTEXT_SHAPES`, and the entry uses the codec of `./base64` and
+// not a second copy of it. Thus the entry has 2937 bytes in a local measure, and its limit of 2960 bytes did not change.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
-  { entry: "redact", file: "./redact.ts", limit: 3170 },
+  { entry: "redact", file: "./redact.ts", limit: 2960 },
   { entry: "length", file: "./length.ts", limit: 850 },
   { entry: "parts", file: "./parts.ts", limit: 450 },
   { entry: "order", file: "./order.ts", limit: 400 },
@@ -76,15 +88,20 @@ const ENTRIES = [
   { entry: "search", file: "./search.ts", limit: 900 },
   { entry: "typo", file: "./typo.ts", limit: 1000 },
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
-  { entry: "bm25", file: "./bm25.ts", limit: 700 },
+  { entry: "bm25", file: "./bm25.ts", limit: 950 },
   { entry: "word-index", file: "./word-index.ts", limit: 3000 },
   { entry: "passage", file: "./passage.ts", limit: 1100 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
   { entry: "class-names", file: "./class-names.ts", limit: 250 },
   { entry: "links", file: "./links.ts", limit: 400 },
+  { entry: "base64", file: "./base64.ts", limit: 400 },
+  { entry: "template", file: "./template.ts", limit: 400 },
   { entry: "print", file: "./print.ts", limit: 3800 },
   { entry: "chain", file: "./chain.ts", limit: 650 },
+  { entry: "case", file: "./case.ts", limit: 450 },
+  { entry: "plural", file: "./plural.ts", limit: 750 },
+  { entry: "unicode", file: "./unicode.ts", limit: 450 },
 ] as const;
 
 describe("the bytes of each entry", () => {

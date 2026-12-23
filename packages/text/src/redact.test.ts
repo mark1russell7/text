@@ -471,6 +471,7 @@ describe("REFUSE_SHAPES", () => {
     const cases: readonly [string, string, string][] = [
       ["mysql --password=hunter2 -u root", "secret-parameter", "hunter2"],
       ["node cli.js --token abc123 --verbose", "secret-flag", "abc123"],
+      ['node cli.js --token "abc 123" --verbose', "secret-flag", "abc 123"],
       ["PGPASSWORD=hunter2 psql -h db", "secret-parameter", "hunter2"],
       ["git clone https://user:hunter2@github.com/o/r.git", "url-password", "hunter2"],
       ['curl -H "Authorization: Basic dXNlcjpwYXNz" x', "authorization", "dXNlcjpwYXNz"],
@@ -488,6 +489,8 @@ describe("REFUSE_SHAPES", () => {
   it("passes a value that names the place of a secret: a variable, a placeholder, a file or a path", () => {
     const passes = [
       'mysql --password="$DB_PASSWORD" -u root',
+      'mysql --password="$DB_PASSWORD and more" -u root',
+      "node cli.js --token '<a token of the site>'",
       "node cli.js --token ${TOKEN} --verbose",
       "node cli.js --token <token> --verbose",
       "set PASSWORD=%PASSWORD%",

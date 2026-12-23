@@ -1,5 +1,42 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.46
+
+### Patch Changes
+
+- d81f2ae: The fields of `Bm25Index` have a text each. A tool that is made from the types of the package shows these texts to its user. The behaviour does not change.
+
+## 0.0.45
+
+### Patch Changes
+
+- 05541f6: The new entry `@mark1russell7/text/unicode` has `utf8Size`, the count of the bytes of a text in UTF-8. It also has two patterns in the form of JSON Schema: `CLOUDEVENTS_STRING_PATTERN` for a String of CloudEvents 1.0, and `EXACT_TEXT_PATTERN` for such a text that is not empty and has no white space at its ends.
+
+## 0.0.44
+
+### Patch Changes
+
+- 0ac1552: The entry `./bm25` has the new function `bm25RankTerms`. A term of the query can have synonyms with weights, and a document gets the score of its best word. With the option `prefix`, a word also agrees with each longer word that starts with it. `bm25Rank` does not change.
+
+## 0.0.43
+
+### Patch Changes
+
+- ab15a43: The new entry `./css` has `cssColor`, the check of a color for a rule of CSS. It refuses a text that ends the rule, opens a string or a comment, has a bracket with no pair, or loads an address. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
+## 0.0.42
+
+### Patch Changes
+
+- 3e48d65: The new entry `./base64` is a strict codec of base64 and base64url: `encodeBase64`, `decodeBase64`, `base64Size`, `encodeBase64Url` and `decodeBase64Url`. A decoder gives `undefined` for a text that is not the canonical text of its bytes.
+
+## 0.0.41
+
+### Patch Changes
+
+- 753d8b0: The new entry `./case` has `caseWords`, the words of a name, and `camelCase`, `pascalCase`, `kebabCase`, `snakeCase`, `titleCase` and `sentenceCase`. `upperFirst` and `lowerFirst` change only the first letter of a text. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- 753d8b0: The new entry `./plural` has `pluralOf`, the plural form of an English noun, for example `matches`, `queries`, `people` and `URLs`. Give its result to `countOf` as the plural noun. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.0.40
 
 ### Patch Changes
