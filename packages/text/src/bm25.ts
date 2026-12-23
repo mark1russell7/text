@@ -25,8 +25,11 @@ export interface Bm25Score {
 
 /** A BM25 index of a corpus, as plain data. */
 export interface Bm25Index {
+  /** The format of the index: `BM25_FORMAT`. */
   readonly format: typeof BM25_FORMAT;
+  /** The saturation of the count of a term that the index uses. */
   readonly k1: number;
+  /** The effect of the length of a document that the index uses, from 0 to 1. */
   readonly b: number;
   /** The count of the words of each document, in the order of the corpus. */
   readonly lengths: readonly number[];
