@@ -440,6 +440,24 @@ compareCodeUnits("😀", "～"); // -1: the high surrogate U+D83D is below U+FF5
 compareCodePoints("😀", "～"); // 1: U+1F600 is above U+FF5E
 ```
 
+## The bytes and the characters of a text
+
+The entry `@mark1russell7/text/unicode` has the size of a text in UTF-8 and two patterns of a text.
+
+- `utf8Size(text)` gives the count of the bytes in UTF-8, with no encode. A lone surrogate counts as 3 bytes, as `TextEncoder` does.
+- `CLOUDEVENTS_STRING_PATTERN` is the pattern of a String of CloudEvents 1.0. It refuses a control character, a noncharacter and a lone surrogate.
+- `EXACT_TEXT_PATTERN` adds two rules to it. The text is not empty, and it has no white space at its ends.
+
+The two patterns have the form of the keyword `pattern` of JSON Schema. In code, make the regular expression with the flag `u`.
+
+```ts
+import { EXACT_TEXT_PATTERN, utf8Size } from "@mark1russell7/text/unicode";
+
+utf8Size("a€😀"); // 8: 1, 3 and 4 bytes
+new RegExp(EXACT_TEXT_PATTERN, "u").test("order 7"); // true
+new RegExp(EXACT_TEXT_PATTERN, "u").test("order 7\n"); // false
+```
+
 ## The text of a thrown value
 
 `errorMessage(error)` gives the text of a thrown value, for a log line or a message on a screen. It does not throw.
