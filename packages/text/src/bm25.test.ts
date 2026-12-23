@@ -1,5 +1,7 @@
+import { seedOf } from "@mark1russell7/rigor-generators";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BM25_FORMAT, bm25Index, bm25Rank } from "./bm25.ts";
+import { BM25_FORMAT, bm25Index, bm25Rank, bm25RankTerms, type Bm25Index, type Bm25Score, type Bm25Term } from "./bm25.ts";
 import { searchWords } from "./search.ts";
 
 const corpus = [["water", "boil", "water"], ["water", "store"], ["fire"]];
@@ -74,5 +76,132 @@ describe("bm25Rank", () => {
 
   it("gives an empty list for an empty corpus", () => {
     expect(bm25Rank(bm25Index([]), ["water"])).toEqual([]);
+  });
+});
+
+/** The scores of a rank, in the order of the corpus. */
+const byDocument = (ranks: readonly Bm25Score[]): number[] => [...ranks].sort((a, b) => a.index - b.index).map((rank) => rank.score);
+
+describe("bm25RankTerms, a term with more than one form", () => {
+  const tools = bm25Index([["delete", "file"], ["remove", "file"], ["read", "file"], ["delete", "remove"]]);
+
+  it("finds a document by a synonym, at the weight of the synonym", () => {
+    const exact = byDocument(bm25Rank(tools, ["delete"]));
+    const half = byDocument(bm25RankTerms(tools, [[{ word: "erase" }, { word: "delete", weight: 0.5 }]]));
+    expect(half).toEqual(exact.map((score) => score / 2));
+  });
+
+  it("gives a document the score of its best form, not the sum", () => {
+    const both: Bm25Term = [{ word: "remove" }, { word: "delete", weight: 0.5 }];
+    const remove = byDocument(bm25Rank(tools, ["remove"]));
+    const scores = byDocument(bm25RankTerms(tools, [both]));
+    expect(scores[3]).toBe(remove[3]);
+    expect(scores[0]).toBeGreaterThan(0);
+    expect(scores[1]).toBeGreaterThan(scores[0] ?? Number.NaN);
+    expect(scores[2]).toBe(0);
+  });
+
+  it("gives each form its own df, so a common synonym does not lower the weight of a rare word", () => {
+    const corpus = bm25Index([["rare"], ["common"], ["common"], ["common"]]);
+    const alone = byDocument(bm25Rank(corpus, ["rare"]));
+    expect(byDocument(bm25RankTerms(corpus, [[{ word: "rare" }, { word: "common", weight: 0.5 }]]))[0]).toBe(alone[0]);
+  });
+
+  it("gives the scores of bm25Rank for terms with one form of the weight 1", () => {
+    expect(bm25RankTerms(tools, [[{ word: "delete" }]])).toEqual(bm25Rank(tools, ["delete"]));
+  });
+
+  it("adds 0 for a term with no forms or with the weight 0", () => {
+    expect(byDocument(bm25RankTerms(tools, [[], [{ word: "file", weight: 0 }]]))).toEqual([0, 0, 0, 0]);
+  });
+
+  it("refuses a bad weight", () => {
+    for (const weight of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => bm25RankTerms(tools, [[{ word: "file", weight }]])).toThrow(new RangeError(`bm25RankTerms: a weight is ${weight}. It must be a finite number of 0 or more.`));
+    }
+  });
+});
+
+describe("bm25RankTerms, the option prefix", () => {
+  const tools = bm25Index([["bootstrap", "median"], ["boot", "median"], ["reboot", "median"], ["constructor", "median"]]);
+
+  it("finds a longer word that starts with the word of the query, after the exact word", () => {
+    expect(bm25Rank(tools, ["boot"]).filter((rank) => rank.score > 0).map((rank) => rank.index)).toEqual([1]);
+    expect(bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: {} }).filter((rank) => rank.score > 0).map((rank) => rank.index)).toEqual([1, 0]);
+  });
+
+  it("counts a longer word at its weight, and the df has each document with one of the words", () => {
+    // 2 of 4 documents agree. Each document has the mean length, so the length has no effect.
+    const weight = Math.log(1 + 2.5 / 2.5);
+    const scores = byDocument(bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: { weight: 0.25 } }));
+    expect(scores[0]).toBeCloseTo((weight * 0.25 * 2.2) / (0.25 + 1.2), 12);
+    expect(scores[1]).toBeCloseTo((weight * 2.2) / (1 + 1.2), 12);
+  });
+
+  it("needs 3 code units of a word by default, or the number of min", () => {
+    const found = (word: string, min?: number): number => bm25RankTerms(tools, [[{ word }]], { prefix: min === undefined ? {} : { min } }).filter((rank) => rank.score > 0).length;
+    expect(found("bo")).toBe(0);
+    expect(found("boo")).toBe(2);
+    expect(found("bo", 2)).toBe(2);
+    expect(found("boo", 4)).toBe(0);
+  });
+
+  it("agrees with no longer word at the weight 0", () => {
+    expect(bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: { weight: 0 } })).toEqual(bm25Rank(tools, ["boot"]));
+  });
+
+  it("applies to each form of a term", () => {
+    const scores = byDocument(bm25RankTerms(tools, [[{ word: "start" }, { word: "boot", weight: 0.5 }]], { prefix: {} }));
+    expect(scores).toEqual(byDocument(bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: {} })).map((score) => score / 2));
+  });
+
+  it("does not change the index", () => {
+    const before = JSON.stringify(tools);
+    bm25RankTerms(tools, [[{ word: "boot" }], [{ word: "med" }, { word: "con" }]], { prefix: {} });
+    expect(JSON.stringify(tools)).toBe(before);
+  });
+
+  it("refuses a bad weight and a bad min", () => {
+    expect(() => bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: { weight: -0.5 } })).toThrow(new RangeError("bm25RankTerms: a weight is -0.5. It must be a finite number of 0 or more."));
+    for (const min of [0, 1.5, Number.NaN]) expect(() => bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: { min } })).toThrow(new RangeError(`bm25RankTerms: prefix.min is ${min}. It must be an integer of 1 or more.`));
+  });
+});
+
+/**
+ * The expansions of a catalog search that merged the postings itself before this module had them. Each form of a term is a
+ * rank of an index with one term, and that term has the postings of the word and of the words that start with it.
+ */
+function mergedRank(index: Bm25Index, terms: readonly Bm25Term[], weight: number, min: number): number[] {
+  const scores = new Array<number>(index.lengths.length).fill(0);
+  for (const forms of terms) {
+    const best = new Array<number>(scores.length).fill(0);
+    for (const form of forms) {
+      const counts = new Map<number, number>();
+      for (const [word, postings] of Object.entries(index.postings)) {
+        const part = word === form.word ? 1 : form.word.length >= min && word.startsWith(form.word) ? weight : 0;
+        if (part === 0) continue;
+        for (const [document, count] of postings) counts.set(document, (counts.get(document) ?? 0) + count * part);
+      }
+      for (const { index: at, score } of bm25Rank({ ...index, postings: { query: [...counts] } }, ["query"])) best[at] = Math.max(best[at] ?? 0, (form.weight ?? 1) * score);
+    }
+    best.forEach((score, at) => (scores[at] = (scores[at] ?? 0) + score));
+  }
+  return scores;
+}
+
+describe("bm25RankTerms, the forms and the prefix together", () => {
+  // The words have common starts, so many words agree with a longer word.
+  const word = fc.constantFrom("a", "ab", "abc", "abcd", "abd", "b", "ba", "bab", "babc", "c");
+  const term = fc.array(fc.record({ word, weight: fc.constantFrom(0.25, 0.5, 1) }), { maxLength: 4 });
+
+  it("gives the scores of a search that merges the postings itself", () => {
+    fc.assert(
+      fc.property(fc.array(fc.array(word, { maxLength: 8 }), { maxLength: 12 }), fc.array(term, { maxLength: 4 }), fc.constantFrom(0.5, 0.75), fc.integer({ min: 1, max: 4 }), (corpus, terms, weight, min) => {
+        const index = bm25Index(corpus);
+        const wanted = mergedRank(index, terms, weight, min);
+        byDocument(bm25RankTerms(index, terms, { prefix: { weight, min } })).forEach((score, at) => expect(score).toBeCloseTo(wanted[at] ?? Number.NaN, 12));
+      }),
+      { seed: seedOf("text/bm25/forms-and-prefix"), numRuns: 500 },
+    );
   });
 });

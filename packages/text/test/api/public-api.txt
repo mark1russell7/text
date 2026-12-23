@@ -123,11 +123,16 @@ sStem: build/english-search.d.ts#sStem
 ## ./bm25 (build/bm25.d.ts): names
 
 BM25_FORMAT: build/bm25.d.ts#BM25_FORMAT
+Bm25Form: build/bm25.d.ts#Bm25Form
 Bm25Index: build/bm25.d.ts#Bm25Index
 Bm25Options: build/bm25.d.ts#Bm25Options
+Bm25Prefix: build/bm25.d.ts#Bm25Prefix
 Bm25Score: build/bm25.d.ts#Bm25Score
+Bm25Term: build/bm25.d.ts#Bm25Term
+Bm25TermOptions: build/bm25.d.ts#Bm25TermOptions
 bm25Index: build/bm25.d.ts#bm25Index
 bm25Rank: build/bm25.d.ts#bm25Rank
+bm25RankTerms: build/bm25.d.ts#bm25RankTerms
 
 ## ./word-index (build/word-index.d.ts): names
 
@@ -254,6 +259,12 @@ export declare function encodeBase64Url(bytes: Uint8Array): string;
 ### build/bm25.d.ts#BM25_FORMAT
 export declare const BM25_FORMAT = "bm25/1";
 
+### build/bm25.d.ts#Bm25Form
+export interface Bm25Form {
+  readonly word: string;
+  readonly weight?: number | undefined;
+}
+
 ### build/bm25.d.ts#Bm25Index
 export interface Bm25Index {
   readonly format: typeof BM25_FORMAT;
@@ -270,10 +281,24 @@ export interface Bm25Options {
   readonly b?: number;
 }
 
+### build/bm25.d.ts#Bm25Prefix
+export interface Bm25Prefix {
+  readonly weight?: number | undefined;
+  readonly min?: number | undefined;
+}
+
 ### build/bm25.d.ts#Bm25Score
 export interface Bm25Score {
   readonly index: number;
   readonly score: number;
+}
+
+### build/bm25.d.ts#Bm25Term
+export type Bm25Term = readonly Bm25Form[];
+
+### build/bm25.d.ts#Bm25TermOptions
+export interface Bm25TermOptions {
+  readonly prefix?: Bm25Prefix | undefined;
 }
 
 ### build/bm25.d.ts#bm25Index
@@ -281,6 +306,9 @@ export declare function bm25Index(corpus: readonly (readonly string[])[], option
 
 ### build/bm25.d.ts#bm25Rank
 export declare function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[];
+
+### build/bm25.d.ts#bm25RankTerms
+export declare function bm25RankTerms(index: Bm25Index, terms: readonly Bm25Term[], options?: Bm25TermOptions): Bm25Score[];
 
 ### build/case.d.ts#camelCase
 export declare function camelCase(name: string): string;

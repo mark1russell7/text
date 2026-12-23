@@ -317,6 +317,21 @@ const index = bm25Index(["Boil the water.", "Store the water."].map((text) => se
 bm25Rank(index, searchWords("boil water"))[0]?.index; // 0
 ```
 
+`bm25RankTerms(index, terms, { prefix })` ranks the documents for terms with synonyms and starts of words.
+
+- A term is a list of words, each with a weight. The default weight is 1. A synonym usually has less.
+- A term adds the best score of its words. Thus two synonyms in one document do not count two times.
+- With `prefix`, a word also agrees with each longer word that starts with it. A longer word adds `prefix.weight` of its count, 0.5 by default.
+- A word needs `prefix.min` code units for this, 3 by default.
+
+```ts
+import { bm25Index, bm25RankTerms } from "@mark1russell7/text/bm25";
+
+const tools = bm25Index([["delete", "file"], ["bootstrap", "median"]]);
+bm25RankTerms(tools, [[{ word: "remove" }, { word: "delete", weight: 0.5 }]])[0]?.index; // 0
+bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: {} })[0]?.index; // 1
+```
+
 ### A word index that changes one document at a time
 
 The entry `@mark1russell7/text/word-index` has a ranked search by words over many documents. Since 0.0.39.
