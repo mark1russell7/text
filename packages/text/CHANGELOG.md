@@ -1,5 +1,11 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.44
+
+### Patch Changes
+
+- 0ac1552: The entry `./bm25` has the new function `bm25RankTerms`. A term of the query can have synonyms with weights, and a document gets the score of its best word. With the option `prefix`, a word also agrees with each longer word that starts with it. `bm25Rank` does not change.
+
 ## 0.0.43
 
 ### Patch Changes
