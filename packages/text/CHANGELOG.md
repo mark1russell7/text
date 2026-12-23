@@ -1,5 +1,23 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.46
+
+### Patch Changes
+
+- d81f2ae: The fields of `Bm25Index` have a text each. A tool that is made from the types of the package shows these texts to its user. The behaviour does not change.
+
+## 0.0.45
+
+### Patch Changes
+
+- 05541f6: The new entry `@mark1russell7/text/unicode` has `utf8Size`, the count of the bytes of a text in UTF-8. It also has two patterns in the form of JSON Schema: `CLOUDEVENTS_STRING_PATTERN` for a String of CloudEvents 1.0, and `EXACT_TEXT_PATTERN` for such a text that is not empty and has no white space at its ends.
+
+## 0.0.44
+
+### Patch Changes
+
+- 0ac1552: The entry `./bm25` has the new function `bm25RankTerms`. A term of the query can have synonyms with weights, and a document gets the score of its best word. With the option `prefix`, a word also agrees with each longer word that starts with it. `bm25Rank` does not change.
+
 ## 0.0.43
 
 ### Patch Changes

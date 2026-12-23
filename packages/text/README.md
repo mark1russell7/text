@@ -135,7 +135,7 @@ decodeBase64("QR=="); // undefined: `atob` reads it as the byte 65
 
 ### The variables of a template
 
-The entry `@mark1russell7/text/template` has `fillTemplate` and `templateVariables`. Since 0.0.44.
+The entry `@mark1russell7/text/template` has `fillTemplate` and `templateVariables`. Since 0.0.47.
 
 `fillTemplate(template, values)` fills each variable of a template in one pass. A variable is `${name}` or `${name:format}`. A name starts with a letter or `_`, and then has letters, digits, `_`, `.` and `-`. The format is the text after the first `:`.
 
@@ -341,6 +341,21 @@ const index = bm25Index(["Boil the water.", "Store the water."].map((text) => se
 bm25Rank(index, searchWords("boil water"))[0]?.index; // 0
 ```
 
+`bm25RankTerms(index, terms, { prefix })` ranks the documents for terms with synonyms and starts of words.
+
+- A term is a list of words, each with a weight. The default weight is 1. A synonym usually has less.
+- A term adds the best score of its words. Thus two synonyms in one document do not count two times.
+- With `prefix`, a word also agrees with each longer word that starts with it. A longer word adds `prefix.weight` of its count, 0.5 by default.
+- A word needs `prefix.min` code units for this, 3 by default.
+
+```ts
+import { bm25Index, bm25RankTerms } from "@mark1russell7/text/bm25";
+
+const tools = bm25Index([["delete", "file"], ["bootstrap", "median"]]);
+bm25RankTerms(tools, [[{ word: "remove" }, { word: "delete", weight: 0.5 }]])[0]?.index; // 0
+bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: {} })[0]?.index; // 1
+```
+
 ### A word index that changes one document at a time
 
 The entry `@mark1russell7/text/word-index` has a ranked search by words over many documents. Since 0.0.39.
@@ -447,6 +462,24 @@ import { compareCodePoints, compareCodeUnits } from "@mark1russell7/text/order";
 ["b", "a"].sort(compareCodeUnits); // ["a", "b"]
 compareCodeUnits("😀", "～"); // -1: the high surrogate U+D83D is below U+FF5E
 compareCodePoints("😀", "～"); // 1: U+1F600 is above U+FF5E
+```
+
+## The bytes and the characters of a text
+
+The entry `@mark1russell7/text/unicode` has the size of a text in UTF-8 and two patterns of a text.
+
+- `utf8Size(text)` gives the count of the bytes in UTF-8, with no encode. A lone surrogate counts as 3 bytes, as `TextEncoder` does.
+- `CLOUDEVENTS_STRING_PATTERN` is the pattern of a String of CloudEvents 1.0. It refuses a control character, a noncharacter and a lone surrogate.
+- `EXACT_TEXT_PATTERN` adds two rules to it. The text is not empty, and it has no white space at its ends.
+
+The two patterns have the form of the keyword `pattern` of JSON Schema. In code, make the regular expression with the flag `u`.
+
+```ts
+import { EXACT_TEXT_PATTERN, utf8Size } from "@mark1russell7/text/unicode";
+
+utf8Size("a€😀"); // 8: 1, 3 and 4 bytes
+new RegExp(EXACT_TEXT_PATTERN, "u").test("order 7"); // true
+new RegExp(EXACT_TEXT_PATTERN, "u").test("order 7\n"); // false
 ```
 
 ## The text of a thrown value
