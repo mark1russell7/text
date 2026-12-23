@@ -1,5 +1,11 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.46
+
+### Patch Changes
+
+- d81f2ae: The fields of `Bm25Index` have a text each. A tool that is made from the types of the package shows these texts to its user. The behaviour does not change.
+
 ## 0.0.45
 
 ### Patch Changes
