@@ -14,6 +14,7 @@ import * as passage from "./passage.ts";
 import * as plain from "./plain-text.ts";
 import * as chain from "./chain.ts";
 import * as classNames from "./class-names.ts";
+import * as join from "./join.ts";
 import * as plural from "./plural.ts";
 import * as print from "./print.ts";
 import * as redact from "./redact.ts";
@@ -63,6 +64,7 @@ describe("the entries", () => {
     expect(Object.keys(nameCase).sort()).toEqual(["camelCase", "caseWords", "kebabCase", "lowerFirst", "pascalCase", "sentenceCase", "snakeCase", "titleCase", "upperFirst"]);
     expect(Object.keys(plural)).toEqual(["pluralOf"]);
     expect(Object.keys(classNames)).toEqual(["classNames"]);
+    expect(Object.keys(join)).toEqual(["joinPresent"]);
     expect(Object.keys(links)).toEqual(["textLinks"]);
     expect(Object.keys(base64).sort()).toEqual(["base64Size", "decodeBase64", "decodeBase64Url", "encodeBase64", "encodeBase64Url"]);
     expect(Object.keys(template).sort()).toEqual(["fillTemplate", "templateVariables"]);
