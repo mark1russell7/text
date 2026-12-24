@@ -91,6 +91,19 @@ classNames("menu", isOpen && "open"); // "menu open" when isOpen is true
 classNames(" card ", "\twide\n"); // "card wide"
 ```
 
+### The parts that are present
+
+The entry `@mark1russell7/text/join` has `joinPresent`.
+
+`joinPresent(parts, separator)` joins the parts that are present, in their order, with the separator between them. A part that is `false`, `null`, `undefined` or the empty text is absent, and it gives no separator. Thus a part can be a condition. The function does not change a part, and a part of white space only is present.
+
+```ts
+import { joinPresent } from "@mark1russell7/text/join";
+
+joinPresent(["3 files", undefined, "", "2 h ago"], " · "); // "3 files · 2 h ago"
+joinPresent([isOpen && "open", "new"], ", "); // "new" when isOpen is false
+```
+
 ### The web links of a plain text
 
 The entry `@mark1russell7/text/links` has `textLinks`. Since 0.0.35.

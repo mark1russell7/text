@@ -180,6 +180,11 @@ foldSpace: build/space.d.ts#foldSpace
 
 classNames: build/class-names.d.ts#classNames
 
+## ./join (build/join.d.ts): names
+
+JoinPart: build/join.d.ts#JoinPart
+joinPresent: build/join.d.ts#joinPresent
+
 ## ./css (build/css.d.ts): names
 
 cssColor: build/css.d.ts#cssColor
@@ -425,6 +430,12 @@ export declare function escapeWorkflowData(text: string): string;
 
 ### build/index.d.ts#escapeWorkflowProperty
 export declare function escapeWorkflowProperty(text: string): string;
+
+### build/join.d.ts#JoinPart
+export type JoinPart = string | false | null | undefined;
+
+### build/join.d.ts#joinPresent
+export declare function joinPresent(parts: Iterable<JoinPart>, separator: string): string;
 
 ### build/length.d.ts#PadOptions
 export interface PadOptions {
