@@ -576,6 +576,8 @@ findSecretShapes("the prefix ghp_ in a sentence"); // []
 
 A password or a key of a service that is not in the table has no shape. Its context can still tell that it is a secret. The context is the name of a parameter, a flag, a field or a header, or the user part of a URL. `CONTEXT_SHAPES` has these shapes. A match is the value only, so the name stays. Use these shapes with `SECRET_SHAPES` on a log line or a command line. Do not use them to refuse a text, because they can match a text with no secret, for example `token: none`.
 
+To refuse a text, use `REFUSE_SHAPES` (the next section).
+
 | Shape | What it finds |
 | --- | --- |
 | `secret-parameter` | The value after a name of a secret and `=` or `:`, for example `?access_token=v`, `GITHUB_TOKEN=v`, `"apiKey": "v"` and `X-Api-Key: v` |
@@ -596,6 +598,26 @@ redactSecretShapes("PGPASSWORD=hunter2 psql --token abc123", { shapes }); // "PG
 redactSecretShapes("git clone https://user:p%40ss@example.com/r.git", { shapes }); // "git clone https://user:[secret]@example.com/r.git"
 isSecretName("client_secret"); // true
 isSecretName("PWD"); // false
+```
+
+### The shapes of a check that refuses a text
+
+A saved command or a record that people copy holds no secret. It can name the place of a secret: a variable, a placeholder, a file or a path. `REFUSE_SHAPES` has the shapes of a check that refuses such a text. Use them with `SECRET_SHAPES`.
+
+| Shape | What it refuses |
+| --- | --- |
+| `secret-parameter`, `secret-flag`, `url-password`, `authorization`, `user-password` | The value of the shape of `CONTEXT_SHAPES`. A value that starts with `$`, `<`, `%`, `{`, `@`, `/`, `~` or `.` names a place, so it passes |
+| `sshpass-password` | The password after the option `-p` of `sshpass`. The options `-f` and `-e` pass |
+| `opaque-token` | A string of 32 or more letters, digits, `_` and `-` with an upper-case letter, a lower-case letter and a digit |
+
+These shapes can refuse a text with no secret, for example `token: none`. A check that refuses a text accepts that cost.
+
+```ts
+import { findSecretShapes, REFUSE_SHAPES, SECRET_SHAPES } from "@mark1russell7/text/redact";
+
+const shapes = [...SECRET_SHAPES, ...REFUSE_SHAPES];
+findSecretShapes('mysql --password="$DB_PASSWORD"', shapes); // []
+findSecretShapes("sshpass -p hunter2 ssh host", shapes); // [{ shape: "sshpass-password", start: 11, end: 18 }]
 ```
 
 ### Home folders

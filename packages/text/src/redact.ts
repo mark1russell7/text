@@ -4,6 +4,7 @@
  * each form. It also finds the shapes of the tokens of known services, for a token that you do not know. It also
  * removes the name of the user from each home folder of a text.
  */
+import { encodeBase64 } from "./base64.ts";
 import { escapeRegExp } from "./escape.ts";
 
 /**
@@ -18,25 +19,9 @@ export interface RedactOptions {
   readonly mark?: string;
 }
 
-const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/**
- * The Base64 form of the UTF-8 bytes of a text, with the padding `=`, as RFC 4648 section 4 tells. A lone surrogate
- * gives the bytes of U+FFFD, as the encoders of the platforms do.
- */
-function base64(text: string): string {
-  const bytes = (encodeURIComponent(text.toWellFormed()).match(/%..|./g) ?? []).map((part) =>
-    part.length === 3 ? Number.parseInt(part.slice(1), 16) : part.charCodeAt(0),
-  );
-  let out = "";
-  for (let index = 0; index < bytes.length; index += 3) {
-    const [first = 0, second, third] = bytes.slice(index, index + 3);
-    const group = (first << 16) | ((second ?? 0) << 8) | (third ?? 0);
-    out += BASE64.charAt(group >> 18) + BASE64.charAt((group >> 12) & 63);
-    out += second === undefined ? "==" : BASE64.charAt((group >> 6) & 63) + (third === undefined ? "=" : BASE64.charAt(group & 63));
-  }
-  return out;
-}
+// The encoder of each host. The package has no type library of a browser or of Node.js. It gives the bytes of U+FFFD for a
+// lone surrogate.
+const { TextEncoder } = globalThis as unknown as { readonly TextEncoder: new () => { readonly encode: (text: string) => Uint8Array } };
 
 /**
  * The forms of a text in a URL: the raw form, the form of `encodeURIComponent` and the form of `URLSearchParams`. The
@@ -52,7 +37,7 @@ function urlForms(text: string): string[] {
 /** Each form of a secret. */
 function formsOf(secret: Secret): string[] {
   if (typeof secret === "string") return urlForms(secret);
-  const credential = base64(`${secret.user}:${secret.password}`);
+  const credential = encodeBase64(new TextEncoder().encode(`${secret.user}:${secret.password}`));
   return [...urlForms(secret.password), ...urlForms(credential)];
 }
 
@@ -168,16 +153,16 @@ export const SECRET_SHAPES: readonly SecretShape[] = Object.freeze([
  * because the variable `PWD` holds a folder. The word `key` needs a word that names a secret key before it, or nothing.
  */
 const NAME =
-  "(?:[A-Za-z0-9_.-]*(?:token|secret|password|passwd|passphrase|credentials?|signature|sig|auth|(?:api|access|secret|private|signing|encryption|master|license|ssh|client)[_.-]?key)|[A-Za-z0-9_.-]+pwd|(?<![A-Za-z0-9_.-])key)";
+  "(?:[\\w.-]*(?:token|secret|password|passwd|passphrase|credentials?|signature|sig|auth|(?:api|access|secret|private|signing|encryption|master|license|ssh|client)[_.-]?key)|[\\w.-]+pwd|(?<![\\w.-])key)";
 
 /** A name of a context shape starts at the start of the text, or after a character that is not in a name. */
-const NAME_START = "(?<![A-Za-z0-9_.-])";
+const NAME_START = "(?<![\\w.-])";
 
 /**
  * A value is a text in double quotes or in single quotes on one line. Else it is the characters up to a space, a quote,
  * `&` or `#`. A value with an open quote and no end quote ends at a space. The group `secret` holds the value.
  */
-const VALUE = `["']?(?<secret>(?<=")[^"\\n]*(?=")|(?<=')[^'\\n]*(?=')|[^\\s"'&#]+)`;
+const VALUE = `(?<secret>(?<=")[^"\\n]*(?=")|(?<=')[^'\\n]*(?=')|[^\\s"'&#]+)`;
 
 /** The words of the schemes of the HTTP `Authorization` header. */
 const SCHEMES = "(?:Basic|Bearer|Token|Digest|Negotiate|NTLM)";
@@ -188,10 +173,30 @@ function contextShapeOf(id: string, label: string, body: string): SecretShape {
 }
 
 /**
+ * This function makes the five shapes of a secret by its context. `place` is a pattern of no width directly before each
+ * value: a value that it refuses is not a match. `CONTEXT_SHAPES` gives no pattern, and `REFUSE_SHAPES` gives `PLACE`.
+ */
+function contextShapes(place: string): SecretShape[] {
+  return [
+    contextShapeOf("secret-parameter", "the value of a parameter, a variable or a field with the name of a secret", `(?<!//)${NAME}["']?\\s*[:=]\\s*["']?${place}${VALUE}`),
+    contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${NAME}\\s+(?![-<>|])["']?${place}${VALUE}`),
+    contextShapeOf("url-password", "the password in the user part of a URL", `[A-Za-z][A-Za-z0-9+.-]*://[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`),
+    contextShapeOf(
+      "authorization",
+      "the credential of an HTTP Authorization header",
+      `(?:Proxy-)?Authorization["']?\\s*[:=]\\s*["']?(?:${SCHEMES}\\s+)?(?!${SCHEMES}(?![A-Za-z0-9]))${place}(?<secret>[^\\s"',]+)`,
+    ),
+    contextShapeOf("user-password", "the password of the user option of curl", `(?:-u|--user|--proxy-user)(?:\\s+|=)["']?[^\\s:"']*:${place}(?<secret>[^\\s"']+)`),
+  ];
+}
+
+/**
  * The shapes of a secret by its context. The context is the name of a parameter, a flag, a field or a header, or the
  * user part of a URL. A match is the value only, so the name stays: `--password [secret]`. These shapes find a secret that has no
  * known form, for example a password. They can also match a text with no secret, for example `token: none`. Thus use
  * them to redact a log line or a command line, together with `SECRET_SHAPES`, and not to refuse a text.
+ *
+ * To refuse a text, use `REFUSE_SHAPES`.
  *
  * - `secret-parameter`: a name of a secret, then `=` or `:`, then the value. Examples are `?access_token=v`,
  *   `GITHUB_TOKEN=v`, `--password=v`, `"apiKey": "v"` and `X-Api-Key: v`. A name directly after `//` is the user
@@ -203,16 +208,39 @@ function contextShapeOf(id: string, label: string, body: string): SecretShape {
  *   `Authorization: Basic v`.
  * - `user-password`: the password of a `user:password` after the flag `-u`, `--user` or `--proxy-user` of curl.
  */
-export const CONTEXT_SHAPES: readonly SecretShape[] = Object.freeze([
-  contextShapeOf("secret-parameter", "the value of a parameter, a variable or a field with the name of a secret", `(?<!//)${NAME}["']?\\s*[:=]\\s*${VALUE}`),
-  contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${NAME}\\s+(?![-<>|])${VALUE}`),
-  contextShapeOf("url-password", "the password in the user part of a URL", "[A-Za-z][A-Za-z0-9+.-]*://[^\\s/?#@:]*:(?<secret>[^\\s/?#@]+)@"),
-  contextShapeOf(
-    "authorization",
-    "the credential of an HTTP Authorization header",
-    `(?:Proxy-)?Authorization["']?\\s*[:=]\\s*["']?(?:${SCHEMES}\\s+)?(?!${SCHEMES}(?![A-Za-z0-9]))(?<secret>[^\\s"',]+)`,
-  ),
-  contextShapeOf("user-password", "the password of the user option of curl", `(?:-u|--user|--proxy-user)(?:\\s+|=)["']?[^\\s:"']*:(?<secret>[^\\s"']+)`),
+export const CONTEXT_SHAPES: readonly SecretShape[] = Object.freeze(contextShapes(""));
+
+/**
+ * The first character of a value that names the place of a secret, not the secret. Examples are a variable (`$TOKEN`,
+ * `${TOKEN}`, `%TOKEN%`), a placeholder (`<token>`, `{{token}}`), a file for curl (`@file`) and a path (`/run/t`,
+ * `~/t`, `./t`).
+ */
+const PLACE = "(?![$<%{@/~.])";
+
+/**
+ * The shapes of a check that refuses a text with a secret, for example a command that a person saves to copy later.
+ * Use them together with `SECRET_SHAPES`. A report gives `id` and `label`, and not the secret.
+ *
+ * - The shapes `secret-parameter`, `secret-flag`, `url-password`, `authorization` and `user-password` are the shapes of
+ *   `CONTEXT_SHAPES`. But a value that names the place of a secret is not a match: `--password "$PASS"` and
+ *   `--token <token>` pass, and `--password hunter2` is a match.
+ * - `sshpass-password`: the password after the option `-p` of `sshpass`. The options `-f` and `-e` name a file and a
+ *   variable, so they pass.
+ * - `opaque-token`: a string of 32 or more letters, digits, `_` and `-`, with an upper-case letter, a lower-case letter
+ *   and a digit. It finds a token of a service that `SECRET_SHAPES` does not know. A hexadecimal hash has no upper-case
+ *   letter, so it passes.
+ *
+ * These shapes can refuse a text with no secret, for example `token: none`. A check that refuses a text accepts that
+ * cost. To redact a log line, use `CONTEXT_SHAPES`.
+ */
+export const REFUSE_SHAPES: readonly SecretShape[] = Object.freeze([
+  ...contextShapes(PLACE),
+  contextShapeOf("sshpass-password", "the password of the option -p of sshpass", `sshpass(?:\\s+-[A-Za-z]+)*?\\s+-p\\s*["']?${PLACE}${VALUE}`),
+  Object.freeze({
+    id: "opaque-token",
+    label: "a long string with the form of a token",
+    pattern: /(?<![\w-])(?=[\w-]*[A-Z])(?=[\w-]*[a-z])(?=[\w-]*\d)[\w-]{32,}(?![\w-])/,
+  }),
 ]);
 
 const SECRET_NAME = new RegExp(`^${NAME}$`, "i");

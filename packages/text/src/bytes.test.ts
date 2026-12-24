@@ -73,6 +73,8 @@ import { describe, expect, it } from "vitest";
 // `bm25RankTerms` in `./bm25` ranks terms with synonyms and starts of words. The entry had 910 bytes, more than its 700
 // bytes. It uses the same formula as `bm25Rank`, and the map of homes names `./bm25` for the search. So it stays, and the
 // new limit is 950 bytes, the measure and a margin of 40 bytes. `./word-index` does not use it, and its limit did not change.
+// `REFUSE_SHAPES` of `./redact` shares the patterns of `CONTEXT_SHAPES`, and the entry uses the codec of `./base64` and
+// not a second copy of it. Thus the entry has 2937 bytes in a local measure, and its limit of 2960 bytes did not change.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 2960 },

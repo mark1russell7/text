@@ -10,6 +10,7 @@ import {
   isSecretName,
   redactSecrets,
   redactSecretShapes,
+  REFUSE_SHAPES,
   SECRET_SHAPES,
   type SecretShape,
 } from "./redact.ts";
@@ -452,6 +453,78 @@ describe("CONTEXT_SHAPES", () => {
     const shapes: SecretShape[] = [{ id: "k", label: "k", pattern: /k(?:=(?<secret>\d*))?/ }];
     expect(findSecretShapes("k=12 k k= x", shapes)).toEqual([{ shape: "k", start: 2, end: 4 }]);
     expect(redactSecretShapes("k=12", { shapes })).toBe(`k=${MARK}`);
+  });
+});
+
+describe("REFUSE_SHAPES", () => {
+  const refuse = [...SECRET_SHAPES, ...REFUSE_SHAPES];
+  const kinds = (text: string): string[] => findSecretShapes(text, refuse).map((match) => match.shape);
+
+  it("is frozen, and each id is new among the shapes of a refusal", () => {
+    expect(Object.isFrozen(REFUSE_SHAPES)).toBe(true);
+    for (const shape of REFUSE_SHAPES) expect(Object.isFrozen(shape)).toBe(true);
+    const ids = refuse.map((shape) => shape.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("refuses a secret in a real command line, and gives the span of the secret only", () => {
+    const cases: readonly [string, string, string][] = [
+      ["mysql --password=hunter2 -u root", "secret-parameter", "hunter2"],
+      ["node cli.js --token abc123 --verbose", "secret-flag", "abc123"],
+      ['node cli.js --token "abc 123" --verbose', "secret-flag", "abc 123"],
+      ["PGPASSWORD=hunter2 psql -h db", "secret-parameter", "hunter2"],
+      ["git clone https://user:hunter2@github.com/o/r.git", "url-password", "hunter2"],
+      ['curl -H "Authorization: Basic dXNlcjpwYXNz" x', "authorization", "dXNlcjpwYXNz"],
+      ["curl -u admin:hunter2 https://x", "user-password", "hunter2"],
+      ["sshpass -p hunter2 ssh root@host", "sshpass-password", "hunter2"],
+      ["sshpass -v -p'hunter2' ssh host", "sshpass-password", "hunter2"],
+      [`curl -d ${"aB3".repeat(11)} https://x`, "opaque-token", "aB3".repeat(11)],
+    ];
+    for (const [text, id, secret] of cases) {
+      const start = text.indexOf(secret);
+      expect(findSecretShapes(text, REFUSE_SHAPES), text).toContainEqual({ shape: id, start, end: start + secret.length });
+    }
+  });
+
+  it("passes a value that names the place of a secret: a variable, a placeholder, a file or a path", () => {
+    const passes = [
+      'mysql --password="$DB_PASSWORD" -u root',
+      'mysql --password="$DB_PASSWORD and more" -u root',
+      "node cli.js --token '<a token of the site>'",
+      "node cli.js --token ${TOKEN} --verbose",
+      "node cli.js --token <token> --verbose",
+      "set PASSWORD=%PASSWORD%",
+      "tool --api-key {{api_key}}",
+      "tool --private-key /run/secrets/key --ssh-key ~/.ssh/id_ed25519 --auth-file ./auth.json",
+      "curl -d @body.json --user=admin:$PASS https://x",
+      "git clone https://user:$TOKEN@github.com/o/r.git",
+      'curl -H "Authorization: Bearer $TOKEN" x',
+      "sshpass -f ~/.pw ssh host",
+      "sshpass -e ssh -p 22 host",
+      "ssh -t user@agents-1 sudo -iu agent claude auth login",
+      "git checkout 0123456789abcdef0123456789abcdef01234567",
+      "tool --password | tee",
+      "gh auth login --with-token < token.txt",
+    ];
+    for (const text of passes) expect(kinds(text), text).toEqual([]);
+  });
+
+  it("refuses what CONTEXT_SHAPES finds, unless the value starts with the mark of a place (property, seeded)", () => {
+    const places = [..."$<%{@/~."];
+    fc.assert(
+      fc.property(
+        fc.constantFrom("--password ", "--token=", "GITHUB_TOKEN=", "curl -u admin:", "https://user:"),
+        fc.stringMatching(/^[A-Za-z0-9_+][A-Za-z0-9_+=-]{0,19}$/),
+        fc.constantFrom("", ...places),
+        (prefix, value, place) => {
+          const text = `${prefix}${place}${value}${prefix.startsWith("https") ? "@host/r" : ""}`;
+          const context = findSecretShapes(text, CONTEXT_SHAPES).length > 0;
+          const refused = findSecretShapes(text, REFUSE_SHAPES).length > 0;
+          return place === "" ? refused === context && refused : !refused;
+        },
+      ),
+      { seed: seedOf("text/refuse-shapes/places"), numRuns: 300 },
+    );
   });
 });
 

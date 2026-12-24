@@ -39,6 +39,7 @@ describe("the entries", () => {
     expect(Object.keys(redact).sort()).toEqual([
       "ANONYMOUS_HOME_NAMES",
       "CONTEXT_SHAPES",
+      "REFUSE_SHAPES",
       "SECRET_SHAPES",
       "findHomeFolders",
       "findSecretShapes",
