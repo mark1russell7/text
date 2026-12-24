@@ -321,6 +321,19 @@ describe("findSecretShapesInValue", () => {
     expect(findSecretShapesInValue(loop).map((match) => match.path)).toEqual([["one", "token"]]);
   });
 
+  it("skips each value under a key of skipKeys, at each level, and the key too", () => {
+    const token = sample("npm");
+    const value = { proof: { sig: token }, list: [{ proof: token, note: token }], [token]: token };
+    expect(findSecretShapesInValue(value, SECRET_SHAPES, { skipKeys: ["proof"] }).map((match) => [match.path, match.inKey])).toEqual([
+      [["list", 0, "note"], false],
+      [[token], true],
+      [[token], false],
+    ]);
+    expect(findSecretShapesInValue(value, SECRET_SHAPES, { skipKeys: ["proof", token] }).map((match) => match.path)).toEqual([["list", 0, "note"]]);
+    // The index of an array is a number, so a key with the same digits does not skip it
+    expect(findSecretShapesInValue([token], SECRET_SHAPES, { skipKeys: ["0"] })).toHaveLength(1);
+  });
+
   it("walks a deep value with no overflow of the stack, and gives nothing for a value with no strings", () => {
     let deep: unknown = sample("aws-access-key");
     for (let depth = 0; depth < 100_000; depth += 1) deep = [deep];

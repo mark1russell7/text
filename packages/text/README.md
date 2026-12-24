@@ -200,13 +200,28 @@ sentenceCase("getting-started"); // "Getting started"
 upperFirst("the walls overlap."); // "The walls overlap."
 ```
 
+### The slug of a title
+
+The entry `@mark1russell7/text/slug` has `slugOf(title, { max })`. It gives the text of a title for an address, a file name or an id. Since 0.0.50.
+
+- The slug has small ASCII letters and digits, with one hyphen between the words. A letter loses its accents.
+- A slug stops at `max` characters, 60 by default. It has no hyphen at its start or its end.
+- A title with no ASCII letter and no digit gives an empty text. Give it a different id.
+
+`kebabCase` is for the name of a field or a file. It starts a new word at a capital letter: `GitHub` gives `git-hub`. `slugOf` gives `github`.
+
+```ts
+import { slugOf } from "@mark1russell7/text/slug";
+
+slugOf("Crème brûlée, part 2"); // "creme-brulee-part-2"
+slugOf("GitHub Actions: a guide", { max: 14 }); // "github-actions"
+```
+
 ## Lines of a stream of bytes
 
 `textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. Use it for a large file, for example a CSV file in an archive. The memory is the memory of the longest line, not of the whole text.
 
-- A line ends at `
-` or at `
-`, and the line has no line end.
+- A line ends at `\n` or at `\r\n`, and the line has no line end.
 - The function removes a byte order mark at the start. A final line end gives no empty last line.
 - A line longer than `maxLineLength` (1,048,576 code units by default) stops the read with a `RangeError`.
 - With `fatal: true`, bytes that are not UTF-8 stop the read with a `TypeError`. Otherwise U+FFFD replaces them.
@@ -217,6 +232,16 @@ The entry `@mark1russell7/text/lines` has `textLines`. The root entry does not h
 import { textLines } from "@mark1russell7/text/lines";
 
 for await (const line of textLines(chunks)) console.log(line);
+```
+
+### The line and the column of an index
+
+`placeAt(text, index)` gives the line and the column of an index in a text. Use it for a message about a match. The first line and the first column are 1, and a column counts UTF-16 code units. An index outside the text throws a `RangeError`. Since 0.0.50.
+
+```ts
+import { placeAt } from "@mark1russell7/text/lines";
+
+placeAt("one\ntwo three", 8); // { line: 2, column: 5 }
 ```
 
 ## The output of a command-line tool
@@ -367,6 +392,28 @@ import { bm25Index, bm25RankTerms } from "@mark1russell7/text/bm25";
 const tools = bm25Index([["delete", "file"], ["bootstrap", "median"]]);
 bm25RankTerms(tools, [[{ word: "remove" }, { word: "delete", weight: 0.5 }]])[0]?.index; // 0
 bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: {} })[0]?.index; // 1
+```
+
+### The pairs of texts with the same words
+
+The entry `@mark1russell7/text/word-pairs` tells how much two texts of a set have the same words. Use it to find two records that say the same thing. It uses BM25, so a rare word counts more than a common word. Since 0.0.50.
+
+- `wordPairs(texts)` takes a map from an id to the words of its text, and gives three functions.
+- `score(a, b)` gives `both` and `either`, from 0 to 1. `both` is 1 when each text has the words of the other. `either` is 1 when one text has the words of the other.
+- `score` also gives `words`, the count of the words of the shorter text, and `sameNumbers`. Two notes on different versions do not have the same numbers.
+- `near(id, count)` gives the ids of the texts with the most words of one text, best first.
+- `shared(a, b, count)` gives the words that two texts share, the rarest word first.
+
+The set keeps the scores of each text that you read. For a large set, read `near` for the few texts that you need.
+
+```ts
+import { searchWords } from "@mark1russell7/text/search";
+import { wordPairs } from "@mark1russell7/text/word-pairs";
+
+const notes = { a: "Replace the pump of the well", b: "The well pump: replace it", c: "Paint the roof" };
+const pairs = wordPairs(new Map(Object.entries(notes).map(([id, text]) => [id, searchWords(text)])));
+pairs.near("a", 1); // ["b"]
+pairs.score("a", "b").both > pairs.score("a", "c").both; // true
 ```
 
 ### A word index that changes one document at a time
@@ -572,7 +619,9 @@ The function examines the text one time. At each position, it removes the longes
 
 `SECRET_SHAPES` is the catalog. Each `SecretShape` has `id`, `label` and `pattern`, and it can have `anchors`. To find more shapes, give your own list. `redactSecretShapes(text, options?)` puts a mark in place of each match. Matches that overlap give one mark. `RedactShapeOptions` has `mark` and `shapes`.
 
-`findSecretShapesInValue(value, shapes?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text. An escape, for example `\n`, puts a letter directly before a token at the start of a line. Then the token is not a match.
+`findSecretShapesInValue(value, shapes?, options?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text. An escape, for example `\n`, puts a letter directly before a token at the start of a line. Then the token is not a match.
+
+The option `skipKeys` names the keys that the scan skips at each level, with each value under them. Use it for a field with bytes in Base64, for example a signature. Such a text can have the shape of a token. Since 0.0.50.
 
 `anchors` are the fixed texts of a shape, for example `ghp_`, or `AKIA` and `ASIA`. Each match of the pattern holds one or more of them, so a text with none of them has no match. Use them in a filter, for example in a database query, before the patterns run. If the pattern has the flag `i`, as for `bearer`, compare with no case. Each shape of `SECRET_SHAPES` has anchors. The shapes of `CONTEXT_SHAPES` have none, so examine each text for them.
 
@@ -659,6 +708,21 @@ redactHomeFolders(log); // "PS /home/<user>/src> make"
 redactHomeFolders("/home/runner/work"); // "/home/runner/work"
 redactHomeFolders(log, { mark: "~" }); // "PS /home/~/src> make"
 findHomeFolders(log); // [{ start: 3, nameStart: 9, end: 13, name: "alex" }]
+```
+
+### The users of addresses
+
+A command or a log line can name a person in an address `user@host`. `redactAddressUsers(text, options?)` puts a mark in place of the user of each address. Examples are an email address, the target of `ssh` and the user part of a URL. The host stays. Since 0.0.50.
+
+- The function keeps `git` and the names of `ANONYMOUS_HOME_NAMES`. The options are the options of `redactHomeFolders`.
+- The name and the password of a URL give one mark.
+- A package with its version has the same form, so `vitest@5` also changes. A scope, for example `@types/node`, stays.
+
+```ts
+import { redactAddressUsers } from "@mark1russell7/text/redact";
+
+redactAddressUsers("ssh alex@example.com"); // "ssh <user>@example.com"
+redactAddressUsers("git clone git@example.com:a/b"); // "git clone git@example.com:a/b"
 ```
 
 ## Lengths, truncation and padding

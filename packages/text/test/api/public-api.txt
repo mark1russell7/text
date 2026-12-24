@@ -31,11 +31,13 @@ SECRET_SHAPES: build/redact.d.ts#SECRET_SHAPES
 Secret: build/redact.d.ts#Secret
 SecretShape: build/redact.d.ts#SecretShape
 SecretShapeMatch: build/redact.d.ts#SecretShapeMatch
+ValueScanOptions: build/redact.d.ts#ValueScanOptions
 ValueShapeMatch: build/redact.d.ts#ValueShapeMatch
 findHomeFolders: build/redact.d.ts#findHomeFolders
 findSecretShapes: build/redact.d.ts#findSecretShapes
 findSecretShapesInValue: build/redact.d.ts#findSecretShapesInValue
 isSecretName: build/redact.d.ts#isSecretName
+redactAddressUsers: build/redact.d.ts#redactAddressUsers
 redactHomeFolders: build/redact.d.ts#redactHomeFolders
 redactSecretShapes: build/redact.d.ts#redactSecretShapes
 redactSecrets: build/redact.d.ts#redactSecrets
@@ -154,6 +156,13 @@ textWords: build/word-index.d.ts#textWords
 wordAgrees: build/word-index.d.ts#wordAgrees
 wordCounts: build/word-index.d.ts#wordCounts
 
+## ./word-pairs (build/word-pairs.d.ts): names
+
+NO_PAIR_SCORE: build/word-pairs.d.ts#NO_PAIR_SCORE
+PairScore: build/word-pairs.d.ts#PairScore
+WordPairs: build/word-pairs.d.ts#WordPairs
+wordPairs: build/word-pairs.d.ts#wordPairs
+
 ## ./vector (build/vector.d.ts): names
 
 FuseOptions: build/vector.d.ts#FuseOptions
@@ -213,6 +222,8 @@ templateVariables: build/template.d.ts#templateVariables
 
 DEFAULT_MAX_LINE_LENGTH: build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
 LineOptions: build/lines.d.ts#LineOptions
+TextPlace: build/lines.d.ts#TextPlace
+placeAt: build/lines.d.ts#placeAt
 textLines: build/lines.d.ts#textLines
 
 ## ./chain (build/chain.d.ts): names
@@ -241,6 +252,11 @@ sentenceCase: build/case.d.ts#sentenceCase
 snakeCase: build/case.d.ts#snakeCase
 titleCase: build/case.d.ts#titleCase
 upperFirst: build/case.d.ts#upperFirst
+
+## ./slug (build/slug.d.ts): names
+
+SlugOptions: build/slug.d.ts#SlugOptions
+slugOf: build/slug.d.ts#slugOf
 
 ## ./plural (build/plural.d.ts): names
 
@@ -476,6 +492,15 @@ export interface LineOptions {
   readonly fatal?: boolean;
 }
 
+### build/lines.d.ts#TextPlace
+export interface TextPlace {
+  readonly line: number;
+  readonly column: number;
+}
+
+### build/lines.d.ts#placeAt
+export declare function placeAt(text: string, index: number): TextPlace;
+
 ### build/lines.d.ts#textLines
 export declare function textLines(chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>, options?: LineOptions): AsyncGenerator<string, void, undefined>;
 
@@ -642,6 +667,11 @@ export interface SecretShapeMatch {
   readonly end: number;
 }
 
+### build/redact.d.ts#ValueScanOptions
+export interface ValueScanOptions {
+  readonly skipKeys?: readonly string[];
+}
+
 ### build/redact.d.ts#ValueShapeMatch
 export interface ValueShapeMatch extends SecretShapeMatch {
   readonly path: readonly (string | number)[];
@@ -655,10 +685,13 @@ export declare function findHomeFolders(text: string, options?: HomeFolderOption
 export declare function findSecretShapes(text: string, shapes?: readonly SecretShape[]): SecretShapeMatch[];
 
 ### build/redact.d.ts#findSecretShapesInValue
-export declare function findSecretShapesInValue(value: unknown, shapes?: readonly SecretShape[]): ValueShapeMatch[];
+export declare function findSecretShapesInValue(value: unknown, shapes?: readonly SecretShape[], options?: ValueScanOptions): ValueShapeMatch[];
 
 ### build/redact.d.ts#isSecretName
 export declare function isSecretName(name: string): boolean;
+
+### build/redact.d.ts#redactAddressUsers
+export declare function redactAddressUsers(text: string, options?: RedactHomeOptions): string;
 
 ### build/redact.d.ts#redactHomeFolders
 export declare function redactHomeFolders(text: string, options?: RedactHomeOptions): string;
@@ -717,6 +750,14 @@ export declare function wordSearch(query: string): (text: string) => boolean;
 
 ### build/shell.d.ts#escapeShell
 export declare function escapeShell(text: string): string;
+
+### build/slug.d.ts#SlugOptions
+export interface SlugOptions {
+  readonly max?: number;
+}
+
+### build/slug.d.ts#slugOf
+export declare function slugOf(title: string, options?: SlugOptions): string;
 
 ### build/space.d.ts#FoldSpaceOptions
 export interface FoldSpaceOptions {
@@ -888,3 +929,24 @@ export declare function wordAgrees(word: string, term: string): boolean;
 
 ### build/word-index.d.ts#wordCounts
 export declare function wordCounts(texts: Iterable<WeightedText>): Map<string, number>;
+
+### build/word-pairs.d.ts#NO_PAIR_SCORE
+export declare const NO_PAIR_SCORE: PairScore;
+
+### build/word-pairs.d.ts#PairScore
+export interface PairScore {
+  readonly both: number;
+  readonly either: number;
+  readonly words: number;
+  readonly sameNumbers: boolean;
+}
+
+### build/word-pairs.d.ts#WordPairs
+export interface WordPairs {
+  readonly score: (a: string, b: string) => PairScore;
+  readonly near: (id: string, count: number) => readonly string[];
+  readonly shared: (a: string, b: string, count: number) => readonly string[];
+}
+
+### build/word-pairs.d.ts#wordPairs
+export declare function wordPairs(texts: ReadonlyMap<string, readonly string[]>): WordPairs;
