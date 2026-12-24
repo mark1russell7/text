@@ -50,7 +50,7 @@ escapeShell("$HOME"); // "'$HOME'"
 
 The function does not check that the text is a color. A browser ignores a declaration with a wrong color.
 
-The entry `@mark1russell7/text/css` has `cssColor`. The root entry does not have it, to keep its size.
+The entry `@mark1russell7/text/css` has `cssColor` and `cssPropertyName`. The root entry does not have it, to keep its size.
 
 ```ts
 import { cssColor } from "@mark1russell7/text/css";
@@ -58,6 +58,18 @@ import { cssColor } from "@mark1russell7/text/css";
 cssColor("oklch(0.7 0.1 200)"); // "oklch(0.7 0.1 200)"
 cssColor("red;} .b { fill: blue"); // throws a RangeError
 cssColor("red/*"); // throws a RangeError
+```
+
+### The CSS property of a style key
+
+`cssPropertyName(key)` gives the CSS property of a key of a style object. A custom property keeps its case. A vendor name gets its first hyphen, which `kebabCase` does not give. The function does not check that a key from outside is safe in a rule.
+
+```ts
+import { cssPropertyName } from "@mark1russell7/text/css";
+
+cssPropertyName("backgroundColor"); // "background-color"
+cssPropertyName("WebkitLineClamp"); // "-webkit-line-clamp"
+cssPropertyName("--pressColor"); // "--pressColor"
 ```
 
 ## White space
