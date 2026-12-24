@@ -1,6 +1,6 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { cssColor } from "./css.ts";
+import { cssColor, cssPropertyName } from "./css.ts";
 
 /** The parts of the seeded texts: parts of real colors, and each part that has a meaning in CSS, HTML or XML. */
 const PARTS = ["red", "#1a2b3c", "rgb(", "var(--press)", "0.5", "%", ",", " ", "/", "*", "/*", "*/", "(", ")", "[", "]", "{", "}", ";", ":", '"', "'", "\\", "<", ">", "&", "</style>", "url(", "\n", "é"];
@@ -30,6 +30,38 @@ function endOfRule(css: string): number {
   }
   return -1;
 }
+
+describe("cssPropertyName", () => {
+  it.each([
+    ["backgroundColor", "background-color"],
+    ["borderTopLeftRadius", "border-top-left-radius"],
+    ["color", "color"],
+    ["background-color", "background-color"],
+    ["WebkitLineClamp", "-webkit-line-clamp"],
+    ["webkitLineClamp", "-webkit-line-clamp"],
+    ["MozAppearance", "-moz-appearance"],
+    ["msTransform", "-ms-transform"],
+    ["-webkit-line-clamp", "-webkit-line-clamp"],
+    ["--pressColor", "--pressColor"],
+    ["", ""],
+  ])("gives the property of the key %s", (key, property) => {
+    expect(cssPropertyName(key)).toBe(property);
+  });
+
+  it("keeps a small word that starts with the letters of a vendor", () => {
+    expect(cssPropertyName("msgColor")).toBe("msg-color");
+  });
+
+  it("does not change its own answer, and gives back the property of each camel key, on 2000 seeded names", () => {
+    const r = random("text/css-property-name");
+    for (let count = 0; count < 2000; count += 1) {
+      const property = Array.from({ length: r.int(1, 4) }, () => r.pick(["border", "top", "x", "line", "grid", "color"])).join("-");
+      const key = property.replace(/-(.)/gu, (_, letter: string) => letter.toUpperCase());
+      expect(cssPropertyName(key), key).toBe(property);
+      expect(cssPropertyName(property)).toBe(property);
+    }
+  });
+});
 
 describe("cssColor", () => {
   it("gives each form of a color back with no change", () => {
