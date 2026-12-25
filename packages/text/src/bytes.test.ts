@@ -77,9 +77,16 @@ import { describe, expect, it } from "vitest";
 // not a second copy of it. Thus the entry has 2937 bytes in a local measure, and its limit of 2960 bytes did not change.
 // The entry `./join` has the join of the parts that are present. It imports no other entry. Its limit is 150 bytes,
 // predicted before its first measure.
+// `redactAddressUsers` and the option `skipKeys` go to `./redact`, because the map of homes names that entry for the
+// redaction of a text. The entry had 3064 bytes, more than its 2960 bytes. The new limit is 3120 bytes, the measure and a
+// margin of 56 bytes. `slugOf` first went to `./case`. That entry had 545 bytes, more than its 450 bytes. So `slugOf` went
+// to the entry `./slug`, and `./case` did not change. The limit of `./slug` is 300 bytes, predicted before its first measure.
+// The entry `./word-pairs` has the scores of the pairs of a set of texts. It imports `./bm25`. Its limit is 1300 bytes,
+// predicted before its first measure. `placeAt` goes to `./lines`. That entry had no limit before, and its limit is 850
+// bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
-  { entry: "redact", file: "./redact.ts", limit: 2960 },
+  { entry: "redact", file: "./redact.ts", limit: 3120 },
   { entry: "length", file: "./length.ts", limit: 850 },
   { entry: "parts", file: "./parts.ts", limit: 450 },
   { entry: "order", file: "./order.ts", limit: 400 },
@@ -92,6 +99,7 @@ const ENTRIES = [
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
   { entry: "bm25", file: "./bm25.ts", limit: 950 },
   { entry: "word-index", file: "./word-index.ts", limit: 3000 },
+  { entry: "word-pairs", file: "./word-pairs.ts", limit: 1300 },
   { entry: "passage", file: "./passage.ts", limit: 1100 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
@@ -103,6 +111,8 @@ const ENTRIES = [
   { entry: "print", file: "./print.ts", limit: 3800 },
   { entry: "chain", file: "./chain.ts", limit: 650 },
   { entry: "case", file: "./case.ts", limit: 450 },
+  { entry: "slug", file: "./slug.ts", limit: 300 },
+  { entry: "lines", file: "./lines.ts", limit: 850 },
   { entry: "plural", file: "./plural.ts", limit: 750 },
   { entry: "unicode", file: "./unicode.ts", limit: 450 },
 ] as const;

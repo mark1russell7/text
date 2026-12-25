@@ -1,5 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MAX_LINE_LENGTH, textLines } from "./lines.ts";
+import { DEFAULT_MAX_LINE_LENGTH, placeAt, textLines } from "./lines.ts";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -74,5 +75,30 @@ describe("textLines", () => {
     await expect(linesOf([bad], { fatal: true })).rejects.toThrow(TypeError);
     // A character cut at the end of the stream is not UTF-8.
     expect(await linesOf([new Uint8Array([0x61, 0xc5])])).toEqual(["a�"]);
+  });
+});
+
+describe("placeAt", () => {
+  it("gives the line and the column of each index, from 1", () => {
+    const text = "ab\n\ncd";
+    expect(Array.from({ length: text.length + 1 }, (_, index) => placeAt(text, index)).map(({ line, column }) => `${line}:${column}`)).toEqual([
+      "1:1", "1:2", "1:3", "2:1", "3:1", "3:2", "3:3",
+    ]);
+    expect(placeAt("", 0)).toEqual({ line: 1, column: 1 });
+    expect(placeAt("a\r\nb", 3)).toEqual({ line: 2, column: 1 });
+  });
+
+  it("agrees with a split of the text at each line end", () => {
+    fc.assert(
+      fc.property(fc.string({ unit: fc.constantFrom("a", "\n", "\r", "é") }), fc.nat(), (text, pick) => {
+        const index = pick % (text.length + 1);
+        const before = text.slice(0, index).split("\n");
+        expect(placeAt(text, index)).toEqual({ line: before.length, column: before.at(-1)!.length + 1 });
+      }),
+    );
+  });
+
+  it("refuses an index outside the text", () => {
+    for (const index of [-1, 4, 0.5, Number.NaN]) expect(() => placeAt("abc", index)).toThrow(RangeError);
   });
 });

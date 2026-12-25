@@ -1,8 +1,38 @@
 /**
- * The entry `@mark1russell7/text/lines`: the lines of a stream of UTF-8 bytes, one line at a time. The caller holds one
- * line, not the whole text. Thus a file of many megabytes, for example a CSV file in an archive, costs the memory of
+ * The entry `@mark1russell7/text/lines`: the place of an index in a text, and the lines of a stream of UTF-8 bytes, one
+ * line at a time. The caller of `textLines` holds one line, not the whole text. Thus a file of many megabytes, for example a CSV file in an archive, costs the memory of
  * its longest line. It is a separate entry, so the root entry keeps its size.
  */
+
+/** A place in a text, as an editor shows it. The first line and the first column are 1. */
+export interface TextPlace {
+  /** The number of the line. */
+  readonly line: number;
+  /** The number of the column, in UTF-16 code units. */
+  readonly column: number;
+}
+
+/**
+ * This function gives the line and the column of an index in a text. Use it for a message about a match in a text.
+ *
+ * - A line ends after its `\n`, so the `\n` is the last column of its line. A `\r` does not end a line.
+ * - The index can be the length of the text: the place after the last code unit.
+ *
+ * @param text - The text.
+ * @param index - The index of a code unit, from 0 to the length of the text.
+ * @returns The place of the index.
+ * @throws RangeError when the index is not a whole number from 0 to the length of the text.
+ */
+export function placeAt(text: string, index: number): TextPlace {
+  if (!Number.isInteger(index) || index < 0 || index > text.length) throw new RangeError(`The index is ${String(index)}, not a whole number from 0 to ${String(text.length)}.`);
+  let line = 1;
+  let start = 0;
+  for (let end = text.indexOf("\n"); end >= 0 && end < index; end = text.indexOf("\n", start)) {
+    line += 1;
+    start = end + 1;
+  }
+  return { line, column: index - start + 1 };
+}
 
 /** The part of the `TextDecoder` of the platform that `textLines` uses. The source has no DOM types, so this module names it. */
 interface Utf8Decoder {

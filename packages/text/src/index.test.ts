@@ -6,6 +6,7 @@ import * as english from "./english.ts";
 import * as englishSearch from "./english-search.ts";
 import * as html from "./html.ts";
 import * as length from "./length.ts";
+import * as lines from "./lines.ts";
 import * as links from "./links.ts";
 import * as template from "./template.ts";
 import * as order from "./order.ts";
@@ -21,7 +22,9 @@ import * as redact from "./redact.ts";
 import * as references from "./references.ts";
 import * as search from "./search.ts";
 import * as shell from "./shell.ts";
+import * as slug from "./slug.ts";
 import * as typo from "./typo.ts";
+import * as wordPairs from "./word-pairs.ts";
 
 describe("the entries", () => {
   it("export the names of the API report", () => {
@@ -46,6 +49,7 @@ describe("the entries", () => {
       "findSecretShapes",
       "findSecretShapesInValue",
       "isSecretName",
+      "redactAddressUsers",
       "redactHomeFolders",
       "redactSecretShapes",
       "redactSecrets",
@@ -71,5 +75,8 @@ describe("the entries", () => {
     expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey", "splitPassages"]);
     expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
     expect(Object.keys(typo).sort()).toEqual(["editDistance", "typoEdits", "typoSearch"]);
+    expect(Object.keys(lines).sort()).toEqual(["DEFAULT_MAX_LINE_LENGTH", "placeAt", "textLines"]);
+    expect(Object.keys(slug)).toEqual(["slugOf"]);
+    expect(Object.keys(wordPairs).sort()).toEqual(["NO_PAIR_SCORE", "wordPairs"]);
   });
 });

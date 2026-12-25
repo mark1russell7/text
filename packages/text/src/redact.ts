@@ -352,6 +352,15 @@ function pathOf(node: WalkNode): (string | number)[] {
   return path.reverse();
 }
 
+/** The options of `findSecretShapesInValue`. */
+export interface ValueScanOptions {
+  /**
+   * The keys that the scan skips at each level of the value, with each value under them. Use it for a field that holds
+   * bytes in Base64, for example a signature. Such a text can have the shape of a token, and no person wrote it.
+   */
+  readonly skipKeys?: readonly string[];
+}
+
 /**
  * This function finds each match of each shape in each string of a value. The strings are the value itself, the items
  * of arrays, and the keys and the values of objects. Use it on a JSON document. A scan of the JSON text misses a token after an
@@ -360,10 +369,12 @@ function pathOf(node: WalkNode): (string | number)[] {
  *
  * @param value - The value, for example the body of a JSON document.
  * @param shapes - The shapes to find. The default is `SECRET_SHAPES`.
+ * @param options - The keys that the scan skips.
  * @returns Each match, with the path to its string. A value with no token gives an empty list.
  */
-export function findSecretShapesInValue(value: unknown, shapes: readonly SecretShape[] = SECRET_SHAPES): ValueShapeMatch[] {
+export function findSecretShapesInValue(value: unknown, shapes: readonly SecretShape[] = SECRET_SHAPES, options: ValueScanOptions = {}): ValueShapeMatch[] {
   const matches: ValueShapeMatch[] = [];
+  const skipped = new Set<string | number>(options.skipKeys);
   const seen = new Set<object>();
   const stack: WalkNode[] = [{ value, key: undefined, parent: undefined }];
   while (stack.length > 0) {
@@ -381,7 +392,7 @@ export function findSecretShapesInValue(value: unknown, shapes: readonly SecretS
     const entries: [string | number, unknown][] = Array.isArray(node.value) ? node.value.map((item, index) => [index, item]) : Object.entries(node.value);
     for (let index = entries.length - 1; index >= 0; index -= 1) {
       const [key, item] = entries[index] as [string | number, unknown];
-      stack.push({ value: item, key, parent: node });
+      if (!skipped.has(key)) stack.push({ value: item, key, parent: node });
     }
   }
   return matches;
@@ -516,4 +527,30 @@ export function redactHomeFolders(text: string, options: RedactHomeOptions = {})
     at = match.end;
   }
   return out + text.slice(at);
+}
+
+/** The user part of a URL with a password: `user:password` between `//` and `@`. */
+const URL_USER = /(?<=\/\/)[^\s/@:]+:[^\s/@]*(?=@)/gu;
+
+/** The user of an address `user@host`. The host starts with a letter or a digit. */
+const ADDRESS_USER = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+(?=@[\p{L}\p{N}])/gu;
+
+/**
+ * This function puts a mark in place of the user of each address `user@host` in a text. Examples are an email address, the
+ * target of `ssh` or `scp`, and the user part of a URL. The host stays. Use it on a command or a log line before it
+ * goes to a person outside the team.
+ *
+ * - The function keeps `git` and each name of `ANONYMOUS_HOME_NAMES`, because they name no person.
+ * - The user part of a URL with a password gives one mark for the name and the password.
+ * - A name and a version of a package have the same form, so `vitest@5` also changes. A scope, for example `@types/node`, stays.
+ * - With the default mark, a second redaction changes nothing.
+ *
+ * @param text - The text, for example a command.
+ * @param options - The mark in place of each user, and more names that name no person.
+ * @returns The text with a mark in place of each user.
+ */
+export function redactAddressUsers(text: string, options: RedactHomeOptions = {}): string {
+  const mark = options.mark ?? "<user>";
+  const kept = new Set(["git", ...ANONYMOUS_HOME_NAMES, ...(options.anonymous ?? [])].map((name) => name.toLowerCase()));
+  return text.replace(URL_USER, () => mark).replace(ADDRESS_USER, (user) => (kept.has(user.toLowerCase()) ? user : mark));
 }
