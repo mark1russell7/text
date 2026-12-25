@@ -1,5 +1,13 @@
 # Changelog of @mark1russell7/text
 
+## 0.0.51
+
+### Patch Changes
+
+- d5ff858: The entry `./redact` has `redactAddressUsers(text, options)`. It puts a mark in place of the user of each address `user@host`. `findSecretShapesInValue` has the option `skipKeys`, the keys that the scan skips at each level. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- d5ff858: The new entry `./slug` has `slugOf(title, { max })`, the slug of a title for an address, a file name or an id. The entry `./lines` has `placeAt(text, index)`, the line and the column of an index. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- d5ff858: The new entry `./word-pairs` has `wordPairs(texts)`. It tells how much two texts of a set have the same words, with BM25, to find two records that say the same thing. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.0.50
 
 ### Patch Changes
