@@ -197,6 +197,7 @@ joinPresent: build/join.d.ts#joinPresent
 ## ./css (build/css.d.ts): names
 
 cssColor: build/css.d.ts#cssColor
+cssPropertyName: build/css.d.ts#cssPropertyName
 
 ## ./links (build/links.d.ts): names
 
@@ -377,6 +378,9 @@ export declare function classNames(...parts: readonly (string | false | null | u
 
 ### build/css.d.ts#cssColor
 export declare function cssColor(value: string): string;
+
+### build/css.d.ts#cssPropertyName
+export declare function cssPropertyName(key: string): string;
 
 ### build/english-search.d.ts#ENGLISH_STOP_WORDS
 export declare const ENGLISH_STOP_WORDS: ReadonlySet<string>;
