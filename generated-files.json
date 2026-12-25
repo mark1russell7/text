@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/@mark1russell7/conventions/schema/generated-files.schema.json",
+  "files": [
+    {
+      "kind": "record",
+      "path": "packages/text/src/html-references.ts",
+      "writer": "node scripts/html-references.ts",
+      "scope": "package",
+      "reason": "The table comes from the HTML standard on the web, and a person reviews each new name in the diff."
+    }
+  ]
+}
