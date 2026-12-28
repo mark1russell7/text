@@ -93,8 +93,8 @@ describe("graphemeCut", () => {
     expect(cut(family.repeat(6))).toBe(`${family.repeat(4)}…`);
   });
 
-  it("refuses a bad limit of the memo, and the cut refuses a bad length", () => {
+  it("refuses a bad limit of the memo and a bad length, before the first text", () => {
     expect(() => graphemeCut(5, { max: 0 })).toThrow(RangeError);
-    expect(() => graphemeCut(1.5)("abc")).toThrow(RangeError);
+    for (const length of [1.5, -1, Infinity, Number.NaN]) expect(() => graphemeCut(length)).toThrow(RangeError);
   });
 });

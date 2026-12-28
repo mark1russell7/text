@@ -69,9 +69,11 @@ export function textMemo<T>(make: (text: string) => T, options: TextMemoOptions 
  * @param length - The most graphemes of a result, with the mark. It is an integer of 0 or more.
  * @param options - The limit of the memo.
  * @returns The function that cuts a text.
- * @throws RangeError when the limit of the memo is not a positive whole number. The cut throws it for a bad `length`.
+ * @throws RangeError when `length` is not an integer of 0 or more, or when the limit of the memo is not a positive whole number.
  */
 export function graphemeCut(length: number, options: TextMemoOptions = {}): (text: string) => string {
+  // A short text comes back with no cut, so this first cut is the check of `length`.
+  truncate("", length, { unit: "grapheme" });
   const cut = textMemo((text) => truncate(text, length, { unit: "grapheme" }), options);
   return (text) => (text.length <= length ? text : cut(text));
 }

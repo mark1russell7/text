@@ -313,7 +313,8 @@ describe("redactSecretShapes", () => {
   });
 
   it("leaves no part of a token of 12 characters or more between two separators (property, seeded)", () => {
-    const separator = fc.constantFrom(" ", "\n", "\t", "\"", "'", ",", ";", ":", "=", "/", "@", " a=", "? ", "é");
+    // The slash is not a separator here, because it can be a character of a Bearer value.
+    const separator = fc.constantFrom(" ", "\n", "\t", "\"", "'", ",", ";", ":", "=", "@", " a=", "? ", "é");
     fc.assert(
       fc.property(fc.array(fc.tuple(separator, secret), { minLength: 1, maxLength: 6 }), separator, (pairs, last) => {
         const out = redactSecretShapes(pairs.flat().join("") + last);
