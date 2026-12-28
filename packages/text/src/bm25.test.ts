@@ -205,3 +205,28 @@ describe("bm25RankTerms, the forms and the prefix together", () => {
     );
   });
 });
+
+describe("the order of the corpus", () => {
+  it("does not change the score of a document, with synonyms, starts of words and each weight (property, seeded)", () => {
+    const word = fc.constantFrom("boot", "boots", "bootstrap", "booting", "bo", "median", "mean", "file");
+    const weight = fc.constantFrom(0, 0.1, 0.3, 0.5, 0.7, 1);
+    const form = fc.record({ word, weight });
+    const corpusAndOrder = fc
+      .array(fc.array(word, { maxLength: 12 }), { minLength: 1, maxLength: 10 })
+      .chain((texts) => fc.tuple(fc.constant(texts), fc.shuffledSubarray([...texts.keys()], { minLength: texts.length })));
+    fc.assert(
+      fc.property(corpusAndOrder, fc.array(fc.array(form, { maxLength: 3 }), { maxLength: 3 }), weight, ([texts, order], terms, share) => {
+        const moved = order.map((at) => texts[at] ?? []);
+        const query = terms.flat().map((one) => one.word);
+        for (const rank of [
+          (index: Bm25Index) => bm25Rank(index, query),
+          (index: Bm25Index) => bm25RankTerms(index, terms, { prefix: { weight: share } }),
+        ]) {
+          const scores = byDocument(rank(bm25Index(texts)));
+          expect(byDocument(rank(bm25Index(moved)))).toEqual(order.map((at) => scores[at]));
+        }
+      }),
+      { seed: seedOf("text/bm25/order"), numRuns: 1000 },
+    );
+  });
+});

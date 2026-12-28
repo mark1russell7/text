@@ -259,6 +259,14 @@ upperFirst: build/case.d.ts#upperFirst
 SlugOptions: build/slug.d.ts#SlugOptions
 slugOf: build/slug.d.ts#slugOf
 
+## ./memo (build/memo.d.ts): names
+
+TEXT_MEMO_MAX: build/memo.d.ts#TEXT_MEMO_MAX
+TextMemo: build/memo.d.ts#TextMemo
+TextMemoOptions: build/memo.d.ts#TextMemoOptions
+graphemeCut: build/memo.d.ts#graphemeCut
+textMemo: build/memo.d.ts#textMemo
+
 ## ./plural (build/plural.d.ts): names
 
 pluralOf: build/plural.d.ts#pluralOf
@@ -517,6 +525,26 @@ export interface TextLink {
 
 ### build/links.d.ts#textLinks
 export declare function textLinks(text: string): TextLink[];
+
+### build/memo.d.ts#TEXT_MEMO_MAX
+export declare const TEXT_MEMO_MAX = 2e4;
+
+### build/memo.d.ts#TextMemo
+export interface TextMemo<T> {
+  (text: string): T;
+  readonly size: () => number;
+}
+
+### build/memo.d.ts#TextMemoOptions
+export interface TextMemoOptions {
+  readonly max?: number;
+}
+
+### build/memo.d.ts#graphemeCut
+export declare function graphemeCut(length: number, options?: TextMemoOptions): (text: string) => string;
+
+### build/memo.d.ts#textMemo
+export declare function textMemo<T>(make: (text: string) => T, options?: TextMemoOptions): TextMemo<T>;
 
 ### build/order.d.ts#compareCodePoints
 export declare function compareCodePoints(a: string, b: string): number;

@@ -117,9 +117,9 @@ export interface RedactShapeOptions extends RedactOptions {
 /** A token starts at the start of the text, or after a character that is not a letter or a digit. */
 const START = "(?<![A-Za-z0-9])";
 
-/** This function makes a frozen shape. The pattern is `START` and then `body`, with the flags of `body`. */
-function shapeOf(id: string, label: string, anchors: readonly string[], body: RegExp): SecretShape {
-  return Object.freeze({ id, label, pattern: new RegExp(`${START}${body.source}`, body.flags), anchors: Object.freeze(anchors) });
+/** This function makes a frozen shape. The pattern is `start` and then `body`, with the flags of `body`. */
+function shapeOf(id: string, label: string, anchors: readonly string[], body: RegExp, start: string = START): SecretShape {
+  return Object.freeze({ id, label, pattern: new RegExp(`${start}${body.source}`, body.flags), anchors: Object.freeze(anchors) });
 }
 
 /**
@@ -143,6 +143,8 @@ export const SECRET_SHAPES: readonly SecretShape[] = Object.freeze([
     "a private key block",
     ["PRIVATE KEY"],
     /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/,
+    // The five hyphens start the block, so a block directly after a letter is a match too.
+    "",
   ),
 ]);
 

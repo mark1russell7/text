@@ -229,6 +229,27 @@ slugOf("Crème brûlée, part 2"); // "creme-brulee-part-2"
 slugOf("GitHub Actions: a guide", { max: 14 }); // "github-actions"
 ```
 
+## A memory of the values of a text
+
+The entry `@mark1russell7/text/memo` keeps the values of a slow function of a text. Since 0.0.52.
+
+- `textMemo(make, { max })` gives `make` with a memory by text. Give a pure function, so the memo gives the same value as `make`.
+- The memo keeps `max` texts, 20,000 by default. When it is full, the text with the oldest use goes out first.
+- The limit counts texts, not bytes. Give a smaller limit for long texts.
+- `graphemeCut(length, { max })` gives a memo of `truncate` for one length in graphemes. A short text does not go into the memo.
+
+```ts
+import { graphemeCut, textMemo } from "@mark1russell7/text/memo";
+import { searchWords } from "@mark1russell7/text/search";
+
+const wordsOf = textMemo((text) => searchWords(text), { max: 1000 });
+wordsOf("The walls overlap"); // starts searchWords
+wordsOf("The walls overlap"); // gives the same list again
+
+const cut = graphemeCut(12);
+cut("a title with many words"); // at most 12 graphemes
+```
+
 ## Lines of a stream of bytes
 
 `textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. Use it for a large file, for example a CSV file in an archive. The memory is the memory of the longest line, not of the whole text.

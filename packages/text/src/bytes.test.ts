@@ -83,7 +83,8 @@ import { describe, expect, it } from "vitest";
 // to the entry `./slug`, and `./case` did not change. The limit of `./slug` is 300 bytes, predicted before its first measure.
 // The entry `./word-pairs` has the scores of the pairs of a set of texts. It imports `./bm25`. Its limit is 1300 bytes,
 // predicted before its first measure. `placeAt` goes to `./lines`. That entry had no limit before, and its limit is 850
-// bytes, predicted before its first measure.
+// bytes, predicted before its first measure. The entry `./memo` has the memory of the values of a text. It imports `truncate`
+// of `./length`. Its limit is 900 bytes, predicted before its first measure.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 3120 },
@@ -112,6 +113,7 @@ const ENTRIES = [
   { entry: "chain", file: "./chain.ts", limit: 650 },
   { entry: "case", file: "./case.ts", limit: 450 },
   { entry: "slug", file: "./slug.ts", limit: 300 },
+  { entry: "memo", file: "./memo.ts", limit: 900 },
   { entry: "lines", file: "./lines.ts", limit: 850 },
   { entry: "plural", file: "./plural.ts", limit: 750 },
   { entry: "unicode", file: "./unicode.ts", limit: 450 },
