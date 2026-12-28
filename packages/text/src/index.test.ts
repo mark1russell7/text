@@ -8,6 +8,7 @@ import * as html from "./html.ts";
 import * as length from "./length.ts";
 import * as lines from "./lines.ts";
 import * as links from "./links.ts";
+import * as memo from "./memo.ts";
 import * as template from "./template.ts";
 import * as order from "./order.ts";
 import * as parts from "./parts.ts";
@@ -77,6 +78,7 @@ describe("the entries", () => {
     expect(Object.keys(typo).sort()).toEqual(["editDistance", "typoEdits", "typoSearch"]);
     expect(Object.keys(lines).sort()).toEqual(["DEFAULT_MAX_LINE_LENGTH", "placeAt", "textLines"]);
     expect(Object.keys(slug)).toEqual(["slugOf"]);
+    expect(Object.keys(memo).sort()).toEqual(["TEXT_MEMO_MAX", "graphemeCut", "textMemo"]);
     expect(Object.keys(wordPairs).sort()).toEqual(["NO_PAIR_SCORE", "wordPairs"]);
   });
 });

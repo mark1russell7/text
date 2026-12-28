@@ -294,6 +294,36 @@ describe("redactSecretShapes", () => {
       expect(redactSecretShapes(text)).toBe(text);
     }
   });
+
+  /** A token of each shape of the catalog, from the pattern of the shape. */
+  const token = fc.constantFrom(...SECRET_SHAPES.filter((shape) => shape.id !== "private-key")).chain((shape) => {
+    const body = shape.pattern.source.replace(/^\(\?<!\[A-Za-z0-9\]\)/, "").replace(/\(\?!\[A-Za-z0-9\]\)$/, "");
+    return fc.stringMatching(new RegExp(`^(?:${body})$`));
+  });
+  const secret = fc.oneof({ weight: 9, arbitrary: token }, { weight: 1, arbitrary: fc.constant(sample("private-key")) });
+
+  it("leaves nothing that has a shape, for tokens next to each other, to letters and to noise (property, seeded)", () => {
+    const noise = fc.constantFrom("", "_", "-", "x", "Q7", "=", " ", "\n", "\"", "https://u:", "@host", "Bearer ", "ghp_", "AKIA", "sk-ant-");
+    fc.assert(
+      fc.property(fc.array(fc.oneof(secret, noise, fc.string({ maxLength: 6 })), { maxLength: 9 }), (pieces) => {
+        expect(findSecretShapes(redactSecretShapes(pieces.join("")))).toEqual([]);
+      }),
+      { seed: seedOf("text/secret-shapes/nothing-left"), numRuns: 1000 },
+    );
+  });
+
+  it("leaves no part of a token of 12 characters or more between two separators (property, seeded)", () => {
+    // The slash is not a separator here, because it can be a character of a Bearer value.
+    const separator = fc.constantFrom(" ", "\n", "\t", "\"", "'", ",", ";", ":", "=", "@", " a=", "? ", "é");
+    fc.assert(
+      fc.property(fc.array(fc.tuple(separator, secret), { minLength: 1, maxLength: 6 }), separator, (pairs, last) => {
+        const out = redactSecretShapes(pairs.flat().join("") + last);
+        const partsOf = (text: string): string[] => Array.from({ length: Math.max(0, text.length - 11) }, (_, at) => text.slice(at, at + 12));
+        for (const [, text] of pairs) expect(partsOf(text).filter((part) => out.includes(part))).toEqual([]);
+      }),
+      { seed: seedOf("text/secret-shapes/no-part-left"), numRuns: 400 },
+    );
+  });
 });
 
 describe("findSecretShapesInValue", () => {

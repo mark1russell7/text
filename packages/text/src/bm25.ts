@@ -165,11 +165,14 @@ export function bm25RankTerms(index: Bm25Index, terms: readonly Bm25Term[], opti
     const best = new Map<number, number>();
     for (const { word, weight = 1 } of term) {
       const factor = checked(weight);
-      const counts = new Map(postingsOf(index, word));
+      // The sum of whole counts is exact, so the order of the words in the index does not change a score.
+      const more = new Map<number, number>();
       for (const longer of word.length < min ? [] : words) {
         if (longer === word || !longer.startsWith(word)) continue;
-        for (const [document, count] of postingsOf(index, longer)) counts.set(document, (counts.get(document) ?? 0) + count * share);
+        for (const [document, count] of postingsOf(index, longer)) more.set(document, (more.get(document) ?? 0) + count);
       }
+      const counts = new Map(postingsOf(index, word));
+      for (const [document, count] of more) counts.set(document, (counts.get(document) ?? 0) + count * share);
       eachScore(index, [...counts], (document, score) => {
         best.set(document, Math.max(best.get(document) ?? 0, factor * score));
       });
