@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type JoinPart, joinPresent } from "./join.ts";
 
@@ -44,8 +44,8 @@ describe("joinPresent", () => {
     expect(joinPresent([0, 1, true, {}, ["x"], "a"] as never, ",")).toBe("a");
   });
 
-  it("is the filter and the join of the copies, on seeded lists", () => {
-    fc.assert(
+  it("is the filter and the join of the copies, on seeded lists", async () => {
+    await fc.assert(
       fc.property(PARTS, fc.string({ maxLength: 3 }), (parts, separator) => {
         expect(joinPresent(parts, separator)).toBe(parts.filter(Boolean).join(separator));
       }),
@@ -53,8 +53,8 @@ describe("joinPresent", () => {
     );
   });
 
-  it("does not change when absent parts go in at any place", () => {
-    fc.assert(
+  it("does not change when absent parts go in at any place", async () => {
+    await fc.assert(
       fc.property(PARTS, fc.nat(), fc.constantFrom<JoinPart>("", false, null, undefined), (parts, at, absent) => {
         const more = [...parts];
         more.splice(at % (parts.length + 1), 0, absent);
@@ -64,9 +64,9 @@ describe("joinPresent", () => {
     );
   });
 
-  it("gives the present parts back from a split, when no part has the separator", () => {
+  it("gives the present parts back from a split, when no part has the separator", async () => {
     const present = fc.stringMatching(/^[a-z ]{1,4}$/);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(present, { minLength: 1, maxLength: 8 }), (parts) => {
         expect(joinPresent(["", ...parts, undefined], "|").split("|")).toEqual(parts);
       }),

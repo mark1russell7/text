@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MAX_LINE_LENGTH, placeAt, textLines } from "./lines.ts";
 
@@ -88,8 +88,8 @@ describe("placeAt", () => {
     expect(placeAt("a\r\nb", 3)).toEqual({ line: 2, column: 1 });
   });
 
-  it("agrees with a split of the text at each line end", () => {
-    fc.assert(
+  it("agrees with a split of the text at each line end", async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: fc.constantFrom("a", "\n", "\r", "é") }), fc.nat(), (text, pick) => {
         const index = pick % (text.length + 1);
         const before = text.slice(0, index).split("\n");

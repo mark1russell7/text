@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BM25_FORMAT, bm25Index, bm25Rank, bm25RankTerms, type Bm25Index, type Bm25Score, type Bm25Term } from "./bm25.ts";
 import { searchWords } from "./search.ts";
@@ -194,8 +194,8 @@ describe("bm25RankTerms, the forms and the prefix together", () => {
   const word = fc.constantFrom("a", "ab", "abc", "abcd", "abd", "b", "ba", "bab", "babc", "c");
   const term = fc.array(fc.record({ word, weight: fc.constantFrom(0.25, 0.5, 1) }), { maxLength: 4 });
 
-  it("gives the scores of a search that merges the postings itself", () => {
-    fc.assert(
+  it("gives the scores of a search that merges the postings itself", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.array(word, { maxLength: 8 }), { maxLength: 12 }), fc.array(term, { maxLength: 4 }), fc.constantFrom(0.5, 0.75), fc.integer({ min: 1, max: 4 }), (corpus, terms, weight, min) => {
         const index = bm25Index(corpus);
         const wanted = mergedRank(index, terms, weight, min);
@@ -207,14 +207,14 @@ describe("bm25RankTerms, the forms and the prefix together", () => {
 });
 
 describe("the order of the corpus", () => {
-  it("does not change the score of a document, with synonyms, starts of words and each weight (property, seeded)", () => {
+  it("does not change the score of a document, with synonyms, starts of words and each weight (property, seeded)", async () => {
     const word = fc.constantFrom("boot", "boots", "bootstrap", "booting", "bo", "median", "mean", "file");
     const weight = fc.constantFrom(0, 0.1, 0.3, 0.5, 0.7, 1);
     const form = fc.record({ word, weight });
     const corpusAndOrder = fc
       .array(fc.array(word, { maxLength: 12 }), { minLength: 1, maxLength: 10 })
       .chain((texts) => fc.tuple(fc.constant(texts), fc.shuffledSubarray([...texts.keys()], { minLength: texts.length })));
-    fc.assert(
+    await fc.assert(
       fc.property(corpusAndOrder, fc.array(fc.array(form, { maxLength: 3 }), { maxLength: 3 }), weight, ([texts, order], terms, share) => {
         const moved = order.map((at) => texts[at] ?? []);
         const query = terms.flat().map((one) => one.word);

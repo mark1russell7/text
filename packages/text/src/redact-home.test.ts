@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ANONYMOUS_HOME_NAMES, findHomeFolders, redactHomeFolders } from "./redact.ts";
 
@@ -126,8 +126,8 @@ const piece = fc.oneof(fc.string({ maxLength: 6 }), fc.constantFrom(...FOLDERS, 
 const text = fc.array(piece, { maxLength: 14 }).map((pieces) => pieces.join(""));
 
 describe("the properties of redactHomeFolders", () => {
-  it("gives a text with no home folder of a person, and a second pass changes nothing", () => {
-    fc.assert(
+  it("gives a text with no home folder of a person, and a second pass changes nothing", async () => {
+    await fc.assert(
       fc.property(text, (input) => {
         const once = redactHomeFolders(input);
         expect(findHomeFolders(once)).toEqual([]);
@@ -137,9 +137,9 @@ describe("the properties of redactHomeFolders", () => {
     );
   });
 
-  it("never keeps the name of a person in a home folder", () => {
+  it("never keeps the name of a person in a home folder", async () => {
     const end = fc.constantFrom("", "/src", "\\src", " end", '"', ":1");
-    fc.assert(
+    await fc.assert(
       fc.property(text, folder, personName, end, (before, home, name, after) => {
         expect(redactHomeFolders(`${before} ${home}${name}${after}`).endsWith(` ${home}<user>${after}`)).toBe(true);
       }),

@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { truncate } from "./length.ts";
 import { graphemeCut, TEXT_MEMO_MAX, textMemo } from "./memo.ts";
@@ -49,8 +49,8 @@ describe("textMemo", () => {
     for (const max of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => textMemo((text) => text, { max })).toThrow(RangeError);
   });
 
-  it("gives the value of the plain function for each text, stays in its limit and forgets the oldest use (property, seeded)", () => {
-    fc.assert(
+  it("gives the value of the plain function for each text, stays in its limit and forgets the oldest use (property, seeded)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 6 }), fc.array(fc.string({ maxLength: 2, unit: fc.constantFrom("a", "b", "\u0301") }), { maxLength: 60 }), (max, texts) => {
         const plain = (text: string): string => `${text.normalize("NFC")}|${String(text.length)}`;
         const make = vi.fn(plain);
@@ -73,9 +73,9 @@ describe("textMemo", () => {
 describe("graphemeCut", () => {
   const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
 
-  it("gives the text of `truncate` for each text, at the first call and at the next (property, seeded)", () => {
+  it("gives the text of `truncate` for each text, at the first call and at the next (property, seeded)", async () => {
     const unit = fc.constantFrom("a", " ", family, "e\u0301", "\u{1F1E9}\u{1F1EA}", "\uD800", "\r\n");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 6 }), fc.array(fc.string({ unit, maxLength: 9 }), { maxLength: 12 }), (length, texts) => {
         const cut = graphemeCut(length, { max: 3 });
         for (const text of texts) {

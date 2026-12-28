@@ -39,8 +39,8 @@ describe("utf8Size", () => {
     expect(utf8Size(text)).toBe(size);
   });
 
-  it("agrees with TextEncoder on each text, also with lone surrogates", () => {
-    fc.assert(
+  it("agrees with TextEncoder on each text, also with lone surrogates", async () => {
+    await fc.assert(
       fc.property(anyText, (text) => {
         expect(utf8Size(text)).toBe(new TextEncoder().encode(text).length);
       }),
@@ -76,8 +76,8 @@ describe("EXACT_TEXT_PATTERN", () => {
     for (const text of ["", " ", " a", "a ", "\u00a0a", "a\u2003", "a\n"]) expect(exact.test(text)).toBe(false);
   });
 
-  it("is a String of CloudEvents that is not empty and that a trim does not change", () => {
-    fc.assert(
+  it("is a String of CloudEvents that is not empty and that a trim does not change", async () => {
+    await fc.assert(
       fc.property(fc.oneof(anyText, fc.string({ unit: fc.constantFrom(" ", "a", "\u00a0", "😀", "\t"), maxLength: 5 })), (text) => {
         expect(exact.test(text)).toBe(string.test(text) && text !== "" && text.trim() === text);
       }),
