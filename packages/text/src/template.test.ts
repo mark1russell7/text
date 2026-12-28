@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { fillTemplate, templateVariables, type TemplateVariable } from "./template.ts";
@@ -129,7 +129,7 @@ describe("a link filler on fillTemplate", () => {
     }
   });
 
-  it("gives the results of the copy for seeded templates", () => {
+  it("gives the results of the copy for seeded templates", async () => {
     const names = ["__value.raw", "__from", "__to", "__url_time_range", "service", "env", "missing", "1a", ""];
     const formats = ["", ":raw", ":percentencode", ":date", ":date:iso", ":date:seconds", ":Date", ":a:b:c", ":", ":a}"];
     const piece = fc.oneof(
@@ -145,7 +145,7 @@ describe("a link filler on fillTemplate", () => {
       },
       { requiredKeys: [] },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(piece, { maxLength: 8 }), scope, fc.constantFrom("raw" as const, "url" as const), (pieces, s, mode) => {
         const template = pieces.join("");
         expect(homeLinkText(template, s, mode)).toBe(copyLinkText(template, s, mode));
@@ -158,15 +158,15 @@ describe("a link filler on fillTemplate", () => {
 describe("fillTemplate laws", () => {
   const plain = fc.string({ maxLength: 20 }).filter((text) => !text.includes("${"));
 
-  it("does not change a template with no variable", () => {
-    fc.assert(
+  it("does not change a template with no variable", async () => {
+    await fc.assert(
       fc.property(plain, (template) => fillTemplate(template, { a: "x" }) === template && fillTemplate(template, () => "y") === template),
       { numRuns: 500, seed: seedOf("text/template/no-variable") },
     );
   });
 
-  it("gives the template back when no variable has a value", () => {
-    fc.assert(
+  it("gives the template back when no variable has a value", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.oneof(plain, fc.constantFrom("${a}", "${b:raw}", "${c.d:x:y}")), { maxLength: 8 }), (pieces) => {
         const template = pieces.join("");
         return fillTemplate(template, {}) === template && fillTemplate(template, () => undefined) === template;
@@ -175,8 +175,8 @@ describe("fillTemplate laws", () => {
     );
   });
 
-  it("fills each variable with the text of the function, and keeps the text between the variables", () => {
-    fc.assert(
+  it("fills each variable with the text of the function, and keeps the text between the variables", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.oneof(plain, fc.constantFrom("${a}", "${b:raw}")), { maxLength: 8 }), fc.string({ maxLength: 5 }), (pieces, value) => {
         const template = pieces.join("");
         let expected = "";

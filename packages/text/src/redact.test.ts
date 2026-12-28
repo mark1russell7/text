@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { random, seedOf } from "@mark1russell7/rigor-generators";
 import {
   CONTEXT_SHAPES,
@@ -210,14 +210,14 @@ describe("findSecretShapes", () => {
     return out.sort((left, right) => left.start - right.start || right.end - left.end);
   }
 
-  it("gives the matches of the scan of each match, for seeded texts of noise, tokens and context words", () => {
+  it("gives the matches of the scan of each match, for seeded texts of noise, tokens and context words", async () => {
     const piece = fc.oneof(
       fc.string({ maxLength: 12 }),
       fc.constantFrom(...Object.values(SAMPLES), "Authorization: Basic ", "--password ", "https://u:", "@host", "token=", "\n", " "),
     );
     const text = fc.array(piece, { maxLength: 10 }).map((pieces) => pieces.join(""));
     const shapes = [...SECRET_SHAPES, ...CONTEXT_SHAPES];
-    fc.assert(
+    await fc.assert(
       fc.property(text, (input) => {
         expect(findSecretShapes(input, shapes)).toEqual(scanOfEachMatch(input, shapes));
       }),
@@ -257,12 +257,12 @@ describe("the anchors of SECRET_SHAPES", () => {
 
   // A filter skips a text with no anchor, so a match with no anchor is a token that the filter loses. The texts come
   // from the pattern of each shape. Thus a new alternative in a pattern needs its anchor.
-  it("has an anchor in each seeded text that a pattern matches", () => {
+  it("has an anchor in each seeded text that a pattern matches", async () => {
     for (const shape of SECRET_SHAPES) {
       // The generator does not take a look-behind or a look-ahead. These two look only at the text around a token.
       const body = shape.pattern.source.replace("(?<![A-Za-z0-9])", "").replace("(?![A-Za-z0-9])", "");
       const token = fc.stringMatching(new RegExp(`^(?:${body})$`));
-      fc.assert(
+      await fc.assert(
         fc.property(shape.pattern.flags.includes("i") ? fc.mixedCase(token) : token, (text) => {
           expect(findSecretShapes(text, [shape]), shape.id).not.toEqual([]);
           expect(holdsAnchor(shape, text), `${shape.id}: ${text}`).toBe(true);
@@ -302,9 +302,9 @@ describe("redactSecretShapes", () => {
   });
   const secret = fc.oneof({ weight: 9, arbitrary: token }, { weight: 1, arbitrary: fc.constant(sample("private-key")) });
 
-  it("leaves nothing that has a shape, for tokens next to each other, to letters and to noise (property, seeded)", () => {
+  it("leaves nothing that has a shape, for tokens next to each other, to letters and to noise (property, seeded)", async () => {
     const noise = fc.constantFrom("", "_", "-", "x", "Q7", "=", " ", "\n", "\"", "https://u:", "@host", "Bearer ", "ghp_", "AKIA", "sk-ant-");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.oneof(secret, noise, fc.string({ maxLength: 6 })), { maxLength: 9 }), (pieces) => {
         expect(findSecretShapes(redactSecretShapes(pieces.join("")))).toEqual([]);
       }),
@@ -312,10 +312,10 @@ describe("redactSecretShapes", () => {
     );
   });
 
-  it("leaves no part of a token of 12 characters or more between two separators (property, seeded)", () => {
+  it("leaves no part of a token of 12 characters or more between two separators (property, seeded)", async () => {
     // The slash is not a separator here, because it can be a character of a Bearer value.
     const separator = fc.constantFrom(" ", "\n", "\t", "\"", "'", ",", ";", ":", "=", "@", " a=", "? ", "é");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.tuple(separator, secret), { minLength: 1, maxLength: 6 }), separator, (pairs, last) => {
         const out = redactSecretShapes(pairs.flat().join("") + last);
         const partsOf = (text: string): string[] => Array.from({ length: Math.max(0, text.length - 11) }, (_, at) => text.slice(at, at + 12));
@@ -552,9 +552,9 @@ describe("REFUSE_SHAPES", () => {
     for (const text of passes) expect(kinds(text), text).toEqual([]);
   });
 
-  it("refuses what CONTEXT_SHAPES finds, unless the value starts with the mark of a place (property, seeded)", () => {
+  it("refuses what CONTEXT_SHAPES finds, unless the value starts with the mark of a place (property, seeded)", async () => {
     const places = [..."$<%{@/~."];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom("--password ", "--token=", "GITHUB_TOKEN=", "curl -u admin:", "https://user:"),
         fc.stringMatching(/^[A-Za-z0-9_+][A-Za-z0-9_+=-]{0,19}$/),

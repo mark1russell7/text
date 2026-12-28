@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { base64Size, decodeBase64, decodeBase64Url, encodeBase64, encodeBase64Url } from "./base64.ts";
 
@@ -19,8 +19,8 @@ describe("base64", () => {
     }
   });
 
-  it("agrees with Buffer of Node.js on each list of bytes, and the decode gives the bytes", () => {
-    fc.assert(
+  it("agrees with Buffer of Node.js on each list of bytes, and the decode gives the bytes", async () => {
+    await fc.assert(
       fc.property(bytesArb, (bytes) => {
         const text = encodeBase64(bytes);
         const url = encodeBase64Url(bytes);
@@ -34,11 +34,11 @@ describe("base64", () => {
     );
   });
 
-  it("accepts a text only when it is the text of its bytes", () => {
+  it("accepts a text only when it is the text of its bytes", async () => {
     // Buffer decodes almost each text. A text is canonical when Buffer encodes the decoded bytes to the same text.
     const near = fc.string({ unit: fc.constantFrom(..."ABQgwZz019+/-_= \n"), maxLength: 9 });
     let accepted = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(near, (text) => {
         const standard = Buffer.from(text, "base64");
         const url = Buffer.from(text, "base64url");

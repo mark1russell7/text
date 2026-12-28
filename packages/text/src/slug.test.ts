@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { slugOf } from "./slug.ts";
 
@@ -28,8 +28,8 @@ describe("slugOf", () => {
     for (const max of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => slugOf("a", { max })).toThrow(RangeError);
   });
 
-  it("gives words of small ASCII letters and digits, and the slug of a slug is the same (property, seeded)", () => {
-    fc.assert(
+  it("gives words of small ASCII letters and digits, and the slug of a slug is the same (property, seeded)", async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: "grapheme" }), fc.integer({ min: 1, max: 12 }), (title, max) => {
         const slug = slugOf(title, { max });
         expect(slug).toMatch(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/);

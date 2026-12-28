@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { searchWords } from "./search.ts";
 import { NO_PAIR_SCORE, wordPairs } from "./word-pairs.ts";
@@ -41,9 +41,9 @@ describe("wordPairs: score", () => {
     }
   });
 
-  it("stays from 0 to 1, is the same in the two orders, and is 1 for a text with itself", () => {
+  it("stays from 0 to 1, is the same in the two orders, and is 1 for a text with itself", async () => {
     const words = fc.array(fc.constantFrom("a", "b", "c", "d", "e1", "f2"), { maxLength: 8 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(words, { minLength: 1, maxLength: 6 }), (lists) => {
         const pairs = wordPairs(new Map(lists.map((list, i) => [String(i), list])));
         for (let i = 0; i < lists.length; i += 1) {

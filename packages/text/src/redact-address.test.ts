@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ANONYMOUS_HOME_NAMES, redactAddressUsers } from "./redact.ts";
 
@@ -37,17 +37,17 @@ describe("redactAddressUsers", () => {
     expect(redactAddressUsers("ssh alex@host and https://a:b@host", { mark: "$&" })).toBe("ssh $&@host and https://$&@host");
   });
 
-  it("keeps the host and the rest of the text, and a second redaction changes nothing", () => {
+  it("keeps the host and the rest of the text, and a second redaction changes nothing", async () => {
     const user = fc.stringMatching(/^[a-z][a-z0-9._+-]{0,8}$/).filter((name) => name !== "git" && !ANONYMOUS_HOME_NAMES.includes(name));
     const host = fc.stringMatching(/^[a-z0-9][a-z0-9.-]{0,8}$/);
-    fc.assert(
+    await fc.assert(
       fc.property(user, host, (name, at) => {
         const once = redactAddressUsers(`run "${name}@${at}" now`);
         expect(once).toBe(`run "<user>@${at}" now`);
         expect(redactAddressUsers(once)).toBe(once);
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string({ unit: fc.constantFrom("a", "@", "/", ":", ".", " ", "<", ">", "é") }), (text) => {
         const once = redactAddressUsers(text);
         expect(redactAddressUsers(once)).toBe(once);
