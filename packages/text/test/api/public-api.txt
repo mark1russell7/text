@@ -6,304 +6,334 @@
 
 ## . (build/index.d.ts): names
 
-countOf: build/english.d.ts#countOf
-errorMessage: build/index.d.ts#errorMessage
-escapeAttribute: build/index.d.ts#escapeAttribute
-escapeHtml: build/index.d.ts#escapeHtml
-escapeMarkdown: build/index.d.ts#escapeMarkdown
-escapeRegExp: build/index.d.ts#escapeRegExp
-escapeWorkflowData: build/index.d.ts#escapeWorkflowData
-escapeWorkflowProperty: build/index.d.ts#escapeWorkflowProperty
-searchKey: build/search.d.ts#searchKey
-wordSearch: build/search.d.ts#wordSearch
+countOf: .#countOf
+errorMessage: .#errorMessage
+escapeAttribute: .#escapeAttribute
+escapeHtml: .#escapeHtml
+escapeMarkdown: .#escapeMarkdown
+escapeRegExp: .#escapeRegExp
+escapeWorkflowData: .#escapeWorkflowData
+escapeWorkflowProperty: .#escapeWorkflowProperty
+searchKey: .#searchKey
+wordSearch: .#wordSearch
 
 ## ./redact (build/redact.d.ts): names
 
-ANONYMOUS_HOME_NAMES: build/redact.d.ts#ANONYMOUS_HOME_NAMES
-CONTEXT_SHAPES: build/redact.d.ts#CONTEXT_SHAPES
-HomeFolderMatch: build/redact.d.ts#HomeFolderMatch
-HomeFolderOptions: build/redact.d.ts#HomeFolderOptions
-REFUSE_SHAPES: build/redact.d.ts#REFUSE_SHAPES
-RedactHomeOptions: build/redact.d.ts#RedactHomeOptions
-RedactOptions: build/redact.d.ts#RedactOptions
-RedactShapeOptions: build/redact.d.ts#RedactShapeOptions
-SECRET_SHAPES: build/redact.d.ts#SECRET_SHAPES
-Secret: build/redact.d.ts#Secret
-SecretShape: build/redact.d.ts#SecretShape
-SecretShapeMatch: build/redact.d.ts#SecretShapeMatch
-ValueScanOptions: build/redact.d.ts#ValueScanOptions
-ValueShapeMatch: build/redact.d.ts#ValueShapeMatch
-findHomeFolders: build/redact.d.ts#findHomeFolders
-findSecretShapes: build/redact.d.ts#findSecretShapes
-findSecretShapesInValue: build/redact.d.ts#findSecretShapesInValue
-isSecretName: build/redact.d.ts#isSecretName
-redactAddressUsers: build/redact.d.ts#redactAddressUsers
-redactHomeFolders: build/redact.d.ts#redactHomeFolders
-redactSecretShapes: build/redact.d.ts#redactSecretShapes
-redactSecrets: build/redact.d.ts#redactSecrets
+ANONYMOUS_HOME_NAMES: ./redact#ANONYMOUS_HOME_NAMES
+CONTEXT_SHAPES: ./redact#CONTEXT_SHAPES
+HomeFolderMatch: ./redact#HomeFolderMatch
+HomeFolderOptions: ./redact#HomeFolderOptions
+REFUSE_SHAPES: ./redact#REFUSE_SHAPES
+RedactHomeOptions: ./redact#RedactHomeOptions
+RedactOptions: ./redact#RedactOptions
+RedactShapeOptions: ./redact#RedactShapeOptions
+SECRET_SHAPES: ./redact#SECRET_SHAPES
+Secret: ./redact#Secret
+SecretShape: ./redact#SecretShape
+SecretShapeMatch: ./redact#SecretShapeMatch
+ValueScanOptions: ./redact#ValueScanOptions
+ValueShapeMatch: ./redact#ValueShapeMatch
+findHomeFolders: ./redact#findHomeFolders
+findSecretShapes: ./redact#findSecretShapes
+findSecretShapesInValue: ./redact#findSecretShapesInValue
+isSecretName: ./redact#isSecretName
+redactAddressUsers: ./redact#redactAddressUsers
+redactHomeFolders: ./redact#redactHomeFolders
+redactSecretShapes: ./redact#redactSecretShapes
+redactSecrets: ./redact#redactSecrets
 
 ## ./length (build/length.d.ts): names
 
-PadOptions: build/length.d.ts#PadOptions
-TextBoundary: build/length.d.ts#TextBoundary
-TextUnit: build/length.d.ts#TextUnit
-TruncateOptions: build/length.d.ts#TruncateOptions
-pad: build/length.d.ts#pad
-textLength: build/length.d.ts#textLength
-truncate: build/length.d.ts#truncate
+PadOptions: ./length#PadOptions
+TextBoundary: ./length#TextBoundary
+TextUnit: ./length#TextUnit
+TruncateOptions: ./length#TruncateOptions
+pad: ./length#pad
+textLength: ./length#textLength
+truncate: ./length#truncate
 
 ## ./parts (build/parts.d.ts): names
 
-TextPart: build/parts.d.ts#TextPart
-partsAt: build/parts.d.ts#partsAt
-partsOf: build/parts.d.ts#partsOf
+TextPart: ./parts#TextPart
+partsAt: ./parts#partsAt
+partsOf: ./parts#partsOf
 
 ## ./order (build/order.d.ts): names
 
-compareCodePoints: build/order.d.ts#compareCodePoints
-compareCodeUnits: build/order.d.ts#compareCodeUnits
+compareCodePoints: ./order#compareCodePoints
+compareCodeUnits: ./order#compareCodeUnits
 
 ## ./html (build/html.d.ts): names
 
-HTML_SKIP: build/html.d.ts#HTML_SKIP
-HtmlElement: build/html.d.ts#HtmlElement
-HtmlScan: build/html.d.ts#HtmlScan
-HtmlScanOptions: build/html.d.ts#HtmlScanOptions
-scanHtml: build/html.d.ts#scanHtml
+HTML_SKIP: ./html#HTML_SKIP
+HtmlElement: ./html#HtmlElement
+HtmlScan: ./html#HtmlScan
+HtmlScanOptions: ./html#HtmlScanOptions
+scanHtml: ./html#scanHtml
 
 ## ./references (build/references.d.ts): names
 
-decodeReferences: build/references.d.ts#decodeReferences
+decodeReferences: ./references#decodeReferences
 
 ## ./plain-text (build/plain-text.d.ts): names
 
-plainText: build/plain-text.d.ts#plainText
+plainText: ./plain-text#plainText
 
 ## ./english (build/english.d.ts): names
 
-ListOptions: build/english.d.ts#ListOptions
-agoOf: build/english.d.ts#agoOf
-countOf: build/english.d.ts#countOf
-durationOf: build/english.d.ts#durationOf
-listOf: build/english.d.ts#listOf
+ListOptions: ./english#ListOptions
+agoOf: ./english#agoOf
+countOf: .#countOf
+durationOf: ./english#durationOf
+listOf: ./english#listOf
 
 ## ./passage (build/passage.d.ts): names
 
-PassageSpan: build/passage.d.ts#PassageSpan
-SplitOptions: build/passage.d.ts#SplitOptions
-TextPassage: build/passage.d.ts#TextPassage
-findPassage: build/passage.d.ts#findPassage
-passageKey: build/passage.d.ts#passageKey
-splitPassages: build/passage.d.ts#splitPassages
+PassageSpan: ./passage#PassageSpan
+SplitOptions: ./passage#SplitOptions
+TextPassage: ./passage#TextPassage
+findPassage: ./passage#findPassage
+passageKey: ./passage#passageKey
+splitPassages: ./passage#splitPassages
 
 ## ./search (build/search.d.ts): names
 
-DocumentScore: build/search.d.ts#DocumentScore
-IdfForm: build/search.d.ts#IdfForm
-WordOptions: build/search.d.ts#WordOptions
-cosineSimilarity: build/search.d.ts#cosineSimilarity
-inverseDocumentFrequency: build/search.d.ts#inverseDocumentFrequency
-matchKey: build/search.d.ts#matchKey
-rankDocuments: build/search.d.ts#rankDocuments
-rankerOf: build/search.d.ts#rankerOf
-searchKey: build/search.d.ts#searchKey
-searchWords: build/search.d.ts#searchWords
-termVector: build/search.d.ts#termVector
-wordSearch: build/search.d.ts#wordSearch
+DocumentScore: ./search#DocumentScore
+IdfForm: ./search#IdfForm
+WordOptions: ./search#WordOptions
+cosineSimilarity: ./search#cosineSimilarity
+inverseDocumentFrequency: ./search#inverseDocumentFrequency
+matchKey: ./search#matchKey
+rankDocuments: ./search#rankDocuments
+rankerOf: ./search#rankerOf
+searchKey: .#searchKey
+searchWords: ./search#searchWords
+termVector: ./search#termVector
+wordSearch: .#wordSearch
 
 ## ./typo (build/typo.d.ts): names
 
-TypoOptions: build/typo.d.ts#TypoOptions
-editDistance: build/typo.d.ts#editDistance
-typoEdits: build/typo.d.ts#typoEdits
-typoSearch: build/typo.d.ts#typoSearch
+TypoOptions: ./typo#TypoOptions
+editDistance: ./typo#editDistance
+typoEdits: ./typo#typoEdits
+typoSearch: ./typo#typoSearch
 
 ## ./english-search (build/english-search.d.ts): names
 
-ENGLISH_STOP_WORDS: build/english-search.d.ts#ENGLISH_STOP_WORDS
-sStem: build/english-search.d.ts#sStem
+ENGLISH_STOP_WORDS: ./english-search#ENGLISH_STOP_WORDS
+sStem: ./english-search#sStem
 
 ## ./bm25 (build/bm25.d.ts): names
 
-BM25_FORMAT: build/bm25.d.ts#BM25_FORMAT
-Bm25Form: build/bm25.d.ts#Bm25Form
-Bm25Index: build/bm25.d.ts#Bm25Index
-Bm25Options: build/bm25.d.ts#Bm25Options
-Bm25Prefix: build/bm25.d.ts#Bm25Prefix
-Bm25Score: build/bm25.d.ts#Bm25Score
-Bm25Term: build/bm25.d.ts#Bm25Term
-Bm25TermOptions: build/bm25.d.ts#Bm25TermOptions
-bm25Index: build/bm25.d.ts#bm25Index
-bm25Rank: build/bm25.d.ts#bm25Rank
-bm25RankTerms: build/bm25.d.ts#bm25RankTerms
+BM25_FORMAT: ./bm25#BM25_FORMAT
+Bm25Form: ./bm25#Bm25Form
+Bm25Index: ./bm25#Bm25Index
+Bm25Options: ./bm25#Bm25Options
+Bm25Prefix: ./bm25#Bm25Prefix
+Bm25Score: ./bm25#Bm25Score
+Bm25Term: ./bm25#Bm25Term
+Bm25TermOptions: ./bm25#Bm25TermOptions
+bm25Index: ./bm25#bm25Index
+bm25Rank: ./bm25#bm25Rank
+bm25RankTerms: ./bm25#bm25RankTerms
 
 ## ./word-index (build/word-index.d.ts): names
 
-SNIPPET_LEAD: build/word-index.d.ts#SNIPPET_LEAD
-SNIPPET_MAX: build/word-index.d.ts#SNIPPET_MAX
-Snippet: build/word-index.d.ts#Snippet
-SnippetOptions: build/word-index.d.ts#SnippetOptions
-TextMark: build/word-index.d.ts#TextMark
-WeightedText: build/word-index.d.ts#WeightedText
-WordHit: build/word-index.d.ts#WordHit
-WordIndex: build/word-index.d.ts#WordIndex
-WordSearchOptions: build/word-index.d.ts#WordSearchOptions
-markRanges: build/word-index.d.ts#markRanges
-searchTerms: build/word-index.d.ts#searchTerms
-snippetOf: build/word-index.d.ts#snippetOf
-termsIn: build/word-index.d.ts#termsIn
-textWords: build/word-index.d.ts#textWords
-wordAgrees: build/word-index.d.ts#wordAgrees
-wordCounts: build/word-index.d.ts#wordCounts
+SNIPPET_LEAD: ./word-index#SNIPPET_LEAD
+SNIPPET_MAX: ./word-index#SNIPPET_MAX
+Snippet: ./word-index#Snippet
+SnippetOptions: ./word-index#SnippetOptions
+TextMark: ./word-index#TextMark
+WeightedText: ./word-index#WeightedText
+WordHit: ./word-index#WordHit
+WordIndex: ./word-index#WordIndex
+WordSearchOptions: ./word-index#WordSearchOptions
+markRanges: ./word-index#markRanges
+searchTerms: ./word-index#searchTerms
+snippetOf: ./word-index#snippetOf
+termsIn: ./word-index#termsIn
+textWords: ./word-index#textWords
+wordAgrees: ./word-index#wordAgrees
+wordCounts: ./word-index#wordCounts
 
 ## ./word-pairs (build/word-pairs.d.ts): names
 
-NO_PAIR_SCORE: build/word-pairs.d.ts#NO_PAIR_SCORE
-PairScore: build/word-pairs.d.ts#PairScore
-WordPairs: build/word-pairs.d.ts#WordPairs
-wordPairs: build/word-pairs.d.ts#wordPairs
+NO_PAIR_SCORE: ./word-pairs#NO_PAIR_SCORE
+PairScore: ./word-pairs#PairScore
+WordPairs: ./word-pairs#WordPairs
+wordPairs: ./word-pairs#wordPairs
 
 ## ./vector (build/vector.d.ts): names
 
-FuseOptions: build/vector.d.ts#FuseOptions
-RankScore: build/vector.d.ts#RankScore
-VECTOR_FORMAT: build/vector.d.ts#VECTOR_FORMAT
-VectorIndex: build/vector.d.ts#VectorIndex
-fuseRanks: build/vector.d.ts#fuseRanks
-unitVector: build/vector.d.ts#unitVector
-vectorIndex: build/vector.d.ts#vectorIndex
-vectorIndexBytes: build/vector.d.ts#vectorIndexBytes
-vectorIndexOf: build/vector.d.ts#vectorIndexOf
-vectorRank: build/vector.d.ts#vectorRank
+FuseOptions: ./vector#FuseOptions
+RankScore: ./vector#RankScore
+VECTOR_FORMAT: ./vector#VECTOR_FORMAT
+VectorIndex: ./vector#VectorIndex
+fuseRanks: ./vector#fuseRanks
+unitVector: ./vector#unitVector
+vectorIndex: ./vector#vectorIndex
+vectorIndexBytes: ./vector#vectorIndexBytes
+vectorIndexOf: ./vector#vectorIndexOf
+vectorRank: ./vector#vectorRank
 
 ## ./shell (build/shell.d.ts): names
 
-escapeShell: build/shell.d.ts#escapeShell
+escapeShell: ./shell#escapeShell
 
 ## ./space (build/space.d.ts): names
 
-FoldSpaceOptions: build/space.d.ts#FoldSpaceOptions
-foldSpace: build/space.d.ts#foldSpace
+FoldSpaceOptions: ./space#FoldSpaceOptions
+foldSpace: ./space#foldSpace
 
 ## ./class-names (build/class-names.d.ts): names
 
-classNames: build/class-names.d.ts#classNames
+classNames: ./class-names#classNames
 
 ## ./join (build/join.d.ts): names
 
-JoinPart: build/join.d.ts#JoinPart
-joinPresent: build/join.d.ts#joinPresent
+JoinPart: ./join#JoinPart
+joinPresent: ./join#joinPresent
 
 ## ./css (build/css.d.ts): names
 
-cssColor: build/css.d.ts#cssColor
-cssPropertyName: build/css.d.ts#cssPropertyName
+cssColor: ./css#cssColor
+cssPropertyName: ./css#cssPropertyName
 
 ## ./links (build/links.d.ts): names
 
-TextLink: build/links.d.ts#TextLink
-textLinks: build/links.d.ts#textLinks
+TextLink: ./links#TextLink
+textLinks: ./links#textLinks
 
 ## ./base64 (build/base64.d.ts): names
 
-base64Size: build/base64.d.ts#base64Size
-decodeBase64: build/base64.d.ts#decodeBase64
-decodeBase64Url: build/base64.d.ts#decodeBase64Url
-encodeBase64: build/base64.d.ts#encodeBase64
-encodeBase64Url: build/base64.d.ts#encodeBase64Url
+base64Size: ./base64#base64Size
+decodeBase64: ./base64#decodeBase64
+decodeBase64Url: ./base64#decodeBase64Url
+encodeBase64: ./base64#encodeBase64
+encodeBase64Url: ./base64#encodeBase64Url
 
 ## ./template (build/template.d.ts): names
 
-TemplateValues: build/template.d.ts#TemplateValues
-TemplateVariable: build/template.d.ts#TemplateVariable
-fillTemplate: build/template.d.ts#fillTemplate
-templateVariables: build/template.d.ts#templateVariables
+TemplateValues: ./template#TemplateValues
+TemplateVariable: ./template#TemplateVariable
+fillTemplate: ./template#fillTemplate
+templateVariables: ./template#templateVariables
 
 ## ./lines (build/lines.d.ts): names
 
-DEFAULT_MAX_LINE_LENGTH: build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
-LineOptions: build/lines.d.ts#LineOptions
-TextPlace: build/lines.d.ts#TextPlace
-placeAt: build/lines.d.ts#placeAt
-textLines: build/lines.d.ts#textLines
+DEFAULT_MAX_LINE_LENGTH: ./lines#DEFAULT_MAX_LINE_LENGTH
+LineOptions: ./lines#LineOptions
+TextPlace: ./lines#TextPlace
+placeAt: ./lines#placeAt
+textLines: ./lines#textLines
 
 ## ./chain (build/chain.d.ts): names
 
-ERROR_CHAIN_DEPTH: build/chain.d.ts#ERROR_CHAIN_DEPTH
-errorChain: build/chain.d.ts#errorChain
+ERROR_CHAIN_DEPTH: ./chain#ERROR_CHAIN_DEPTH
+errorChain: ./chain#errorChain
 
 ## ./print (build/print.d.ts): names
 
-ColumnAlign: build/print.d.ts#ColumnAlign
-Printer: build/print.d.ts#Printer
-PrinterOptions: build/print.d.ts#PrinterOptions
-StatusState: build/print.d.ts#StatusState
-TableOptions: build/print.d.ts#TableOptions
-TextSink: build/print.d.ts#TextSink
-createPrinter: build/print.d.ts#createPrinter
+ColumnAlign: ./print#ColumnAlign
+Printer: ./print#Printer
+PrinterOptions: ./print#PrinterOptions
+StatusState: ./print#StatusState
+TableOptions: ./print#TableOptions
+TextSink: ./print#TextSink
+createPrinter: ./print#createPrinter
 
 ## ./case (build/case.d.ts): names
 
-camelCase: build/case.d.ts#camelCase
-caseWords: build/case.d.ts#caseWords
-kebabCase: build/case.d.ts#kebabCase
-lowerFirst: build/case.d.ts#lowerFirst
-pascalCase: build/case.d.ts#pascalCase
-sentenceCase: build/case.d.ts#sentenceCase
-snakeCase: build/case.d.ts#snakeCase
-titleCase: build/case.d.ts#titleCase
-upperFirst: build/case.d.ts#upperFirst
+camelCase: ./case#camelCase
+caseWords: ./case#caseWords
+kebabCase: ./case#kebabCase
+lowerFirst: ./case#lowerFirst
+pascalCase: ./case#pascalCase
+sentenceCase: ./case#sentenceCase
+snakeCase: ./case#snakeCase
+titleCase: ./case#titleCase
+upperFirst: ./case#upperFirst
 
 ## ./slug (build/slug.d.ts): names
 
-SlugOptions: build/slug.d.ts#SlugOptions
-slugOf: build/slug.d.ts#slugOf
+SlugOptions: ./slug#SlugOptions
+slugOf: ./slug#slugOf
 
 ## ./memo (build/memo.d.ts): names
 
-TEXT_MEMO_MAX: build/memo.d.ts#TEXT_MEMO_MAX
-TextMemo: build/memo.d.ts#TextMemo
-TextMemoOptions: build/memo.d.ts#TextMemoOptions
-graphemeCut: build/memo.d.ts#graphemeCut
-textMemo: build/memo.d.ts#textMemo
+TEXT_MEMO_MAX: ./memo#TEXT_MEMO_MAX
+TextMemo: ./memo#TextMemo
+TextMemoOptions: ./memo#TextMemoOptions
+graphemeCut: ./memo#graphemeCut
+textMemo: ./memo#textMemo
 
 ## ./plural (build/plural.d.ts): names
 
-pluralOf: build/plural.d.ts#pluralOf
+pluralOf: ./plural#pluralOf
 
 ## ./unicode (build/unicode.d.ts): names
 
-CLOUDEVENTS_STRING_PATTERN: build/unicode.d.ts#CLOUDEVENTS_STRING_PATTERN
-EXACT_TEXT_PATTERN: build/unicode.d.ts#EXACT_TEXT_PATTERN
-utf8Size: build/unicode.d.ts#utf8Size
+CLOUDEVENTS_STRING_PATTERN: ./unicode#CLOUDEVENTS_STRING_PATTERN
+EXACT_TEXT_PATTERN: ./unicode#EXACT_TEXT_PATTERN
+utf8Size: ./unicode#utf8Size
 
 ## Declarations
 
-### build/base64.d.ts#base64Size
+### .#countOf
+export declare function countOf(count: number, noun: string, plural?: string): string;
+
+### .#errorMessage
+export declare function errorMessage(error: unknown): string;
+
+### .#escapeAttribute
+export declare function escapeAttribute(text: string): string;
+
+### .#escapeHtml
+export declare function escapeHtml(text: string): string;
+
+### .#escapeMarkdown
+export declare function escapeMarkdown(text: string): string;
+
+### .#escapeRegExp
+export declare function escapeRegExp(text: string): string;
+
+### .#escapeWorkflowData
+export declare function escapeWorkflowData(text: string): string;
+
+### .#escapeWorkflowProperty
+export declare function escapeWorkflowProperty(text: string): string;
+
+### .#searchKey
+export declare function searchKey(text: string): string;
+
+### .#wordSearch
+export declare function wordSearch(query: string): (text: string) => boolean;
+
+### ./base64#base64Size
 export declare function base64Size(text: string): number;
 
-### build/base64.d.ts#decodeBase64
+### ./base64#decodeBase64
 export declare function decodeBase64(text: string): Uint8Array<ArrayBuffer> | undefined;
 
-### build/base64.d.ts#decodeBase64Url
+### ./base64#decodeBase64Url
 export declare function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> | undefined;
 
-### build/base64.d.ts#encodeBase64
+### ./base64#encodeBase64
 export declare function encodeBase64(bytes: Uint8Array): string;
 
-### build/base64.d.ts#encodeBase64Url
+### ./base64#encodeBase64Url
 export declare function encodeBase64Url(bytes: Uint8Array): string;
 
-### build/bm25.d.ts#BM25_FORMAT
+### ./bm25#BM25_FORMAT
 export declare const BM25_FORMAT = "bm25/1";
 
-### build/bm25.d.ts#Bm25Form
+### ./bm25#Bm25Form
 export interface Bm25Form {
   readonly word: string;
   readonly weight?: number | undefined;
 }
 
-### build/bm25.d.ts#Bm25Index
+### ./bm25#Bm25Index
 export interface Bm25Index {
   readonly format: typeof BM25_FORMAT;
   readonly k1: number;
@@ -313,159 +343,135 @@ export interface Bm25Index {
   readonly postings: Readonly<Record<string, readonly (readonly [document: number, count: number])[]>>;
 }
 
-### build/bm25.d.ts#Bm25Options
+### ./bm25#Bm25Options
 export interface Bm25Options {
   readonly k1?: number;
   readonly b?: number;
 }
 
-### build/bm25.d.ts#Bm25Prefix
+### ./bm25#Bm25Prefix
 export interface Bm25Prefix {
   readonly weight?: number | undefined;
   readonly min?: number | undefined;
 }
 
-### build/bm25.d.ts#Bm25Score
+### ./bm25#Bm25Score
 export interface Bm25Score {
   readonly index: number;
   readonly score: number;
 }
 
-### build/bm25.d.ts#Bm25Term
+### ./bm25#Bm25Term
 export type Bm25Term = readonly Bm25Form[];
 
-### build/bm25.d.ts#Bm25TermOptions
+### ./bm25#Bm25TermOptions
 export interface Bm25TermOptions {
   readonly prefix?: Bm25Prefix | undefined;
 }
 
-### build/bm25.d.ts#bm25Index
+### ./bm25#bm25Index
 export declare function bm25Index(corpus: readonly (readonly string[])[], options?: Bm25Options): Bm25Index;
 
-### build/bm25.d.ts#bm25Rank
+### ./bm25#bm25Rank
 export declare function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[];
 
-### build/bm25.d.ts#bm25RankTerms
+### ./bm25#bm25RankTerms
 export declare function bm25RankTerms(index: Bm25Index, terms: readonly Bm25Term[], options?: Bm25TermOptions): Bm25Score[];
 
-### build/case.d.ts#camelCase
+### ./case#camelCase
 export declare function camelCase(name: string): string;
 
-### build/case.d.ts#caseWords
+### ./case#caseWords
 export declare function caseWords(name: string): string[];
 
-### build/case.d.ts#kebabCase
+### ./case#kebabCase
 export declare function kebabCase(name: string): string;
 
-### build/case.d.ts#lowerFirst
+### ./case#lowerFirst
 export declare function lowerFirst(text: string): string;
 
-### build/case.d.ts#pascalCase
+### ./case#pascalCase
 export declare function pascalCase(name: string): string;
 
-### build/case.d.ts#sentenceCase
+### ./case#sentenceCase
 export declare function sentenceCase(name: string): string;
 
-### build/case.d.ts#snakeCase
+### ./case#snakeCase
 export declare function snakeCase(name: string): string;
 
-### build/case.d.ts#titleCase
+### ./case#titleCase
 export declare function titleCase(name: string): string;
 
-### build/case.d.ts#upperFirst
+### ./case#upperFirst
 export declare function upperFirst(text: string): string;
 
-### build/chain.d.ts#ERROR_CHAIN_DEPTH
+### ./chain#ERROR_CHAIN_DEPTH
 export declare const ERROR_CHAIN_DEPTH = 5;
 
-### build/chain.d.ts#errorChain
+### ./chain#errorChain
 export declare function errorChain(error: unknown): string;
 
-### build/class-names.d.ts#classNames
+### ./class-names#classNames
 export declare function classNames(...parts: readonly (string | false | null | undefined)[]): string;
 
-### build/css.d.ts#cssColor
+### ./css#cssColor
 export declare function cssColor(value: string): string;
 
-### build/css.d.ts#cssPropertyName
+### ./css#cssPropertyName
 export declare function cssPropertyName(key: string): string;
 
-### build/english-search.d.ts#ENGLISH_STOP_WORDS
-export declare const ENGLISH_STOP_WORDS: ReadonlySet<string>;
-
-### build/english-search.d.ts#sStem
-export declare function sStem(word: string): string;
-
-### build/english.d.ts#ListOptions
+### ./english#ListOptions
 export interface ListOptions {
   readonly conjunction?: string;
   readonly serialComma?: boolean;
 }
 
-### build/english.d.ts#agoOf
+### ./english#agoOf
 export declare function agoOf(then: number, now: number): string;
 
-### build/english.d.ts#countOf
-export declare function countOf(count: number, noun: string, plural?: string): string;
-
-### build/english.d.ts#durationOf
+### ./english#durationOf
 export declare function durationOf(ms: number): string;
 
-### build/english.d.ts#listOf
+### ./english#listOf
 export declare function listOf(parts: readonly string[], options?: ListOptions): string;
 
-### build/html.d.ts#HTML_SKIP
+### ./english-search#ENGLISH_STOP_WORDS
+export declare const ENGLISH_STOP_WORDS: ReadonlySet<string>;
+
+### ./english-search#sStem
+export declare function sStem(word: string): string;
+
+### ./html#HTML_SKIP
 export declare const HTML_SKIP: readonly string[];
 
-### build/html.d.ts#HtmlElement
+### ./html#HtmlElement
 export interface HtmlElement {
   readonly name: string;
   readonly attributes: Readonly<Record<string, string>>;
   readonly start: number;
 }
 
-### build/html.d.ts#HtmlScan
+### ./html#HtmlScan
 export interface HtmlScan {
   readonly text: string;
   readonly elements: readonly HtmlElement[];
 }
 
-### build/html.d.ts#HtmlScanOptions
+### ./html#HtmlScanOptions
 export interface HtmlScanOptions {
   readonly skip?: readonly string[];
 }
 
-### build/html.d.ts#scanHtml
+### ./html#scanHtml
 export declare function scanHtml(html: string, options?: HtmlScanOptions): HtmlScan;
 
-### build/index.d.ts#errorMessage
-export declare function errorMessage(error: unknown): string;
-
-### build/index.d.ts#escapeAttribute
-export declare function escapeAttribute(text: string): string;
-
-### build/index.d.ts#escapeHtml
-export declare function escapeHtml(text: string): string;
-
-### build/index.d.ts#escapeMarkdown
-export declare function escapeMarkdown(text: string): string;
-
-### build/index.d.ts#escapeRegExp
-export declare function escapeRegExp(text: string): string;
-
-### build/index.d.ts#escapeWorkflowData
-export declare function escapeWorkflowData(text: string): string;
-
-### build/index.d.ts#escapeWorkflowProperty
-export declare function escapeWorkflowProperty(text: string): string;
-
-### build/join.d.ts#JoinPart
+### ./join#JoinPart
 export type JoinPart = string | false | null | undefined;
 
-### build/join.d.ts#joinPresent
+### ./join#joinPresent
 export declare function joinPresent(parts: Iterable<JoinPart>, separator: string): string;
 
-### build/length.d.ts#PadOptions
+### ./length#PadOptions
 export interface PadOptions {
   readonly unit?: TextUnit;
   readonly boundary?: TextBoundary;
@@ -473,110 +479,110 @@ export interface PadOptions {
   readonly side?: "start" | "end" | "both";
 }
 
-### build/length.d.ts#TextBoundary
+### ./length#TextBoundary
 export type TextBoundary = "code-point" | "grapheme" | "word";
 
-### build/length.d.ts#TextUnit
+### ./length#TextUnit
 export type TextUnit = "code-unit" | "code-point" | "grapheme";
 
-### build/length.d.ts#TruncateOptions
+### ./length#TruncateOptions
 export interface TruncateOptions {
   readonly unit?: TextUnit;
   readonly boundary?: TextBoundary;
   readonly mark?: string;
 }
 
-### build/length.d.ts#pad
+### ./length#pad
 export declare function pad(text: string, width: number, options?: PadOptions): string;
 
-### build/length.d.ts#textLength
+### ./length#textLength
 export declare function textLength(text: string, unit?: TextUnit): number;
 
-### build/length.d.ts#truncate
+### ./length#truncate
 export declare function truncate(text: string, max: number, options?: TruncateOptions): string;
 
-### build/lines.d.ts#DEFAULT_MAX_LINE_LENGTH
+### ./lines#DEFAULT_MAX_LINE_LENGTH
 export declare const DEFAULT_MAX_LINE_LENGTH = 1048576;
 
-### build/lines.d.ts#LineOptions
+### ./lines#LineOptions
 export interface LineOptions {
   readonly maxLineLength?: number;
   readonly fatal?: boolean;
 }
 
-### build/lines.d.ts#TextPlace
+### ./lines#TextPlace
 export interface TextPlace {
   readonly line: number;
   readonly column: number;
 }
 
-### build/lines.d.ts#placeAt
+### ./lines#placeAt
 export declare function placeAt(text: string, index: number): TextPlace;
 
-### build/lines.d.ts#textLines
+### ./lines#textLines
 export declare function textLines(chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>, options?: LineOptions): AsyncGenerator<string, void, undefined>;
 
-### build/links.d.ts#TextLink
+### ./links#TextLink
 export interface TextLink {
   readonly url: string;
   readonly start: number;
   readonly end: number;
 }
 
-### build/links.d.ts#textLinks
+### ./links#textLinks
 export declare function textLinks(text: string): TextLink[];
 
-### build/memo.d.ts#TEXT_MEMO_MAX
+### ./memo#TEXT_MEMO_MAX
 export declare const TEXT_MEMO_MAX = 2e4;
 
-### build/memo.d.ts#TextMemo
+### ./memo#TextMemo
 export interface TextMemo<T> {
   (text: string): T;
   readonly size: () => number;
 }
 
-### build/memo.d.ts#TextMemoOptions
+### ./memo#TextMemoOptions
 export interface TextMemoOptions {
   readonly max?: number;
 }
 
-### build/memo.d.ts#graphemeCut
+### ./memo#graphemeCut
 export declare function graphemeCut(length: number, options?: TextMemoOptions): (text: string) => string;
 
-### build/memo.d.ts#textMemo
+### ./memo#textMemo
 export declare function textMemo<T>(make: (text: string) => T, options?: TextMemoOptions): TextMemo<T>;
 
-### build/order.d.ts#compareCodePoints
+### ./order#compareCodePoints
 export declare function compareCodePoints(a: string, b: string): number;
 
-### build/order.d.ts#compareCodeUnits
+### ./order#compareCodeUnits
 export declare function compareCodeUnits(a: string, b: string): number;
 
-### build/parts.d.ts#TextPart
+### ./parts#TextPart
 export interface TextPart {
   readonly text: string;
   readonly hit: boolean;
 }
 
-### build/parts.d.ts#partsAt
+### ./parts#partsAt
 export declare function partsAt(text: string, ranges: readonly (readonly [start: number, end: number])[]): TextPart[];
 
-### build/parts.d.ts#partsOf
+### ./parts#partsOf
 export declare function partsOf(text: string, find: string): TextPart[];
 
-### build/passage.d.ts#PassageSpan
+### ./passage#PassageSpan
 export interface PassageSpan {
   readonly start: number;
   readonly end: number;
 }
 
-### build/passage.d.ts#SplitOptions
+### ./passage#SplitOptions
 export interface SplitOptions {
   readonly maxWords?: number;
   readonly overlapWords?: number;
 }
 
-### build/passage.d.ts#TextPassage
+### ./passage#TextPassage
 export interface TextPassage {
   readonly index: number;
   readonly start: number;
@@ -585,25 +591,25 @@ export interface TextPassage {
   readonly words: number;
 }
 
-### build/passage.d.ts#findPassage
+### ./passage#findPassage
 export declare function findPassage(text: string, passage: string): PassageSpan | undefined;
 
-### build/passage.d.ts#passageKey
+### ./passage#passageKey
 export declare function passageKey(text: string): string;
 
-### build/passage.d.ts#splitPassages
+### ./passage#splitPassages
 export declare function splitPassages(text: string, options?: SplitOptions): TextPassage[];
 
-### build/plain-text.d.ts#plainText
+### ./plain-text#plainText
 export declare function plainText(html: string | undefined): string | undefined;
 
-### build/plural.d.ts#pluralOf
+### ./plural#pluralOf
 export declare function pluralOf(noun: string): string;
 
-### build/print.d.ts#ColumnAlign
+### ./print#ColumnAlign
 export type ColumnAlign = "start" | "end";
 
-### build/print.d.ts#Printer
+### ./print#Printer
 export interface Printer {
   line(text?: string): void;
   table(rows: readonly (readonly unknown[])[], options?: TableOptions): void;
@@ -613,38 +619,38 @@ export interface Printer {
   json(value: unknown): void;
 }
 
-### build/print.d.ts#PrinterOptions
+### ./print#PrinterOptions
 export interface PrinterOptions {
   readonly out: TextSink;
   readonly err?: TextSink;
   readonly secrets?: readonly Secret[];
 }
 
-### build/print.d.ts#StatusState
+### ./print#StatusState
 export type StatusState = "ok" | "fail" | "warn" | "info";
 
-### build/print.d.ts#TableOptions
+### ./print#TableOptions
 export interface TableOptions {
   readonly head?: readonly string[];
   readonly align?: readonly ColumnAlign[];
   readonly gap?: string;
 }
 
-### build/print.d.ts#TextSink
+### ./print#TextSink
 export interface TextSink {
   write(text: string): unknown;
 }
 
-### build/print.d.ts#createPrinter
+### ./print#createPrinter
 export declare function createPrinter(options: PrinterOptions): Printer;
 
-### build/redact.d.ts#ANONYMOUS_HOME_NAMES
+### ./redact#ANONYMOUS_HOME_NAMES
 export declare const ANONYMOUS_HOME_NAMES: readonly string[];
 
-### build/redact.d.ts#CONTEXT_SHAPES
+### ./redact#CONTEXT_SHAPES
 export declare const CONTEXT_SHAPES: readonly SecretShape[];
 
-### build/redact.d.ts#HomeFolderMatch
+### ./redact#HomeFolderMatch
 export interface HomeFolderMatch {
   readonly start: number;
   readonly nameStart: number;
@@ -652,39 +658,39 @@ export interface HomeFolderMatch {
   readonly name: string;
 }
 
-### build/redact.d.ts#HomeFolderOptions
+### ./redact#HomeFolderOptions
 export interface HomeFolderOptions {
   readonly anonymous?: readonly string[];
 }
 
-### build/redact.d.ts#REFUSE_SHAPES
+### ./redact#REFUSE_SHAPES
 export declare const REFUSE_SHAPES: readonly SecretShape[];
 
-### build/redact.d.ts#RedactHomeOptions
+### ./redact#RedactHomeOptions
 export interface RedactHomeOptions extends HomeFolderOptions {
   readonly mark?: string;
 }
 
-### build/redact.d.ts#RedactOptions
+### ./redact#RedactOptions
 export interface RedactOptions {
   readonly mark?: string;
 }
 
-### build/redact.d.ts#RedactShapeOptions
+### ./redact#RedactShapeOptions
 export interface RedactShapeOptions extends RedactOptions {
   readonly shapes?: readonly SecretShape[];
 }
 
-### build/redact.d.ts#SECRET_SHAPES
+### ./redact#SECRET_SHAPES
 export declare const SECRET_SHAPES: readonly SecretShape[];
 
-### build/redact.d.ts#Secret
+### ./redact#Secret
 export type Secret = string | {
   readonly user: string;
   readonly password: string;
 };
 
-### build/redact.d.ts#SecretShape
+### ./redact#SecretShape
 export interface SecretShape {
   readonly id: string;
   readonly label: string;
@@ -692,117 +698,111 @@ export interface SecretShape {
   readonly anchors?: readonly string[];
 }
 
-### build/redact.d.ts#SecretShapeMatch
+### ./redact#SecretShapeMatch
 export interface SecretShapeMatch {
   readonly shape: string;
   readonly start: number;
   readonly end: number;
 }
 
-### build/redact.d.ts#ValueScanOptions
+### ./redact#ValueScanOptions
 export interface ValueScanOptions {
   readonly skipKeys?: readonly string[];
 }
 
-### build/redact.d.ts#ValueShapeMatch
+### ./redact#ValueShapeMatch
 export interface ValueShapeMatch extends SecretShapeMatch {
   readonly path: readonly (string | number)[];
   readonly inKey: boolean;
 }
 
-### build/redact.d.ts#findHomeFolders
+### ./redact#findHomeFolders
 export declare function findHomeFolders(text: string, options?: HomeFolderOptions): HomeFolderMatch[];
 
-### build/redact.d.ts#findSecretShapes
+### ./redact#findSecretShapes
 export declare function findSecretShapes(text: string, shapes?: readonly SecretShape[]): SecretShapeMatch[];
 
-### build/redact.d.ts#findSecretShapesInValue
+### ./redact#findSecretShapesInValue
 export declare function findSecretShapesInValue(value: unknown, shapes?: readonly SecretShape[], options?: ValueScanOptions): ValueShapeMatch[];
 
-### build/redact.d.ts#isSecretName
+### ./redact#isSecretName
 export declare function isSecretName(name: string): boolean;
 
-### build/redact.d.ts#redactAddressUsers
+### ./redact#redactAddressUsers
 export declare function redactAddressUsers(text: string, options?: RedactHomeOptions): string;
 
-### build/redact.d.ts#redactHomeFolders
+### ./redact#redactHomeFolders
 export declare function redactHomeFolders(text: string, options?: RedactHomeOptions): string;
 
-### build/redact.d.ts#redactSecretShapes
+### ./redact#redactSecretShapes
 export declare function redactSecretShapes(text: string, options?: RedactShapeOptions): string;
 
-### build/redact.d.ts#redactSecrets
+### ./redact#redactSecrets
 export declare function redactSecrets(text: string, secrets: readonly Secret[], options?: RedactOptions): string;
 
-### build/references.d.ts#decodeReferences
+### ./references#decodeReferences
 export declare function decodeReferences(text: string): string;
 
-### build/search.d.ts#DocumentScore
+### ./search#DocumentScore
 export interface DocumentScore {
   readonly index: number;
   readonly score: number;
 }
 
-### build/search.d.ts#IdfForm
+### ./search#IdfForm
 export type IdfForm = "plain" | "smooth";
 
-### build/search.d.ts#WordOptions
+### ./search#WordOptions
 export interface WordOptions {
   readonly stop?: ReadonlySet<string>;
   readonly keep?: (word: string) => boolean;
   readonly stem?: (word: string) => string;
 }
 
-### build/search.d.ts#cosineSimilarity
+### ./search#cosineSimilarity
 export declare function cosineSimilarity(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): number;
 
-### build/search.d.ts#inverseDocumentFrequency
+### ./search#inverseDocumentFrequency
 export declare function inverseDocumentFrequency(documents: readonly (readonly string[])[], form?: IdfForm): Map<string, number>;
 
-### build/search.d.ts#matchKey
+### ./search#matchKey
 export declare function matchKey(text: string, separator?: string): string;
 
-### build/search.d.ts#rankDocuments
+### ./search#rankDocuments
 export declare function rankDocuments(corpus: readonly (readonly string[])[], query: readonly string[], form?: IdfForm): DocumentScore[];
 
-### build/search.d.ts#rankerOf
+### ./search#rankerOf
 export declare function rankerOf(corpus: readonly (readonly string[])[], form?: IdfForm): (query: readonly string[]) => DocumentScore[];
 
-### build/search.d.ts#searchKey
-export declare function searchKey(text: string): string;
-
-### build/search.d.ts#searchWords
+### ./search#searchWords
 export declare function searchWords(text: string, options?: WordOptions): string[];
 
-### build/search.d.ts#termVector
+### ./search#termVector
 export declare function termVector(words: readonly string[], idf: ReadonlyMap<string, number>): Map<string, number>;
 
-### build/search.d.ts#wordSearch
-export declare function wordSearch(query: string): (text: string) => boolean;
-
-### build/shell.d.ts#escapeShell
+### ./shell#escapeShell
 export declare function escapeShell(text: string): string;
 
-### build/slug.d.ts#SlugOptions
+### ./slug#SlugOptions
 export interface SlugOptions {
   readonly max?: number;
 }
 
-### build/slug.d.ts#slugOf
+### ./slug#slugOf
 export declare function slugOf(title: string, options?: SlugOptions): string;
 
-### build/space.d.ts#FoldSpaceOptions
+### ./space#FoldSpaceOptions
 export interface FoldSpaceOptions {
   readonly controls?: boolean;
 }
 
-### build/space.d.ts#foldSpace
+### ./space#foldSpace
 export declare function foldSpace(text: string, options?: FoldSpaceOptions): string;
 
-### build/template.d.ts#TemplateValues
+### ./template#TemplateValues
 export type TemplateValues = Readonly<Record<string, string>> | ((variable: TemplateVariable) => string | undefined);
 
-### build/template.d.ts#TemplateVariable
+### ./template#TemplateVariable
 export interface TemplateVariable {
   readonly name: string;
   readonly format: string | undefined;
@@ -811,52 +811,52 @@ export interface TemplateVariable {
   readonly end: number;
 }
 
-### build/template.d.ts#fillTemplate
+### ./template#fillTemplate
 export declare function fillTemplate(template: string, values: TemplateValues): string;
 
-### build/template.d.ts#templateVariables
+### ./template#templateVariables
 export declare function templateVariables(template: string): TemplateVariable[];
 
-### build/typo.d.ts#TypoOptions
+### ./typo#TypoOptions
 export interface TypoOptions {
   readonly one?: number;
   readonly two?: number;
 }
 
-### build/typo.d.ts#editDistance
+### ./typo#editDistance
 export declare function editDistance(a: string, b: string, limit?: number): number;
 
-### build/typo.d.ts#typoEdits
+### ./typo#typoEdits
 export declare function typoEdits(word: string, options?: TypoOptions): number;
 
-### build/typo.d.ts#typoSearch
+### ./typo#typoSearch
 export declare function typoSearch(query: string, options?: TypoOptions): (text: string, words?: readonly string[]) => boolean;
 
-### build/unicode.d.ts#CLOUDEVENTS_STRING_PATTERN
+### ./unicode#CLOUDEVENTS_STRING_PATTERN
 export declare const CLOUDEVENTS_STRING_PATTERN: string;
 
-### build/unicode.d.ts#EXACT_TEXT_PATTERN
+### ./unicode#EXACT_TEXT_PATTERN
 export declare const EXACT_TEXT_PATTERN: string;
 
-### build/unicode.d.ts#utf8Size
+### ./unicode#utf8Size
 export declare function utf8Size(text: string): number;
 
-### build/vector.d.ts#FuseOptions
+### ./vector#FuseOptions
 export interface FuseOptions {
   readonly k?: number;
   readonly depth?: number;
 }
 
-### build/vector.d.ts#RankScore
+### ./vector#RankScore
 export interface RankScore {
   readonly index: number;
   readonly score: number;
 }
 
-### build/vector.d.ts#VECTOR_FORMAT
+### ./vector#VECTOR_FORMAT
 export declare const VECTOR_FORMAT = "vectors/1";
 
-### build/vector.d.ts#VectorIndex
+### ./vector#VectorIndex
 export interface VectorIndex {
   readonly format: typeof VECTOR_FORMAT;
   readonly dims: number;
@@ -864,61 +864,61 @@ export interface VectorIndex {
   readonly codes: Int8Array;
 }
 
-### build/vector.d.ts#fuseRanks
+### ./vector#fuseRanks
 export declare function fuseRanks(ranks: readonly (readonly {
   readonly index: number;
 }[])[], options?: FuseOptions): RankScore[];
 
-### build/vector.d.ts#unitVector
+### ./vector#unitVector
 export declare function unitVector(vector: ArrayLike<number>): Float32Array;
 
-### build/vector.d.ts#vectorIndex
+### ./vector#vectorIndex
 export declare function vectorIndex(vectors: readonly ArrayLike<number>[]): VectorIndex;
 
-### build/vector.d.ts#vectorIndexBytes
+### ./vector#vectorIndexBytes
 export declare function vectorIndexBytes(index: VectorIndex): Uint8Array;
 
-### build/vector.d.ts#vectorIndexOf
+### ./vector#vectorIndexOf
 export declare function vectorIndexOf(bytes: Uint8Array): VectorIndex;
 
-### build/vector.d.ts#vectorRank
+### ./vector#vectorRank
 export declare function vectorRank(index: VectorIndex, query: ArrayLike<number>): RankScore[];
 
-### build/word-index.d.ts#SNIPPET_LEAD
+### ./word-index#SNIPPET_LEAD
 export declare const SNIPPET_LEAD = 50;
 
-### build/word-index.d.ts#SNIPPET_MAX
+### ./word-index#SNIPPET_MAX
 export declare const SNIPPET_MAX = 180;
 
-### build/word-index.d.ts#Snippet
+### ./word-index#Snippet
 export interface Snippet {
   readonly text: string;
   readonly marks: TextMark[];
 }
 
-### build/word-index.d.ts#SnippetOptions
+### ./word-index#SnippetOptions
 export interface SnippetOptions {
   readonly max?: number;
   readonly lead?: number;
 }
 
-### build/word-index.d.ts#TextMark
+### ./word-index#TextMark
 export type TextMark = readonly [start: number, end: number];
 
-### build/word-index.d.ts#WeightedText
+### ./word-index#WeightedText
 export interface WeightedText {
   readonly text: string;
   readonly weight: number;
 }
 
-### build/word-index.d.ts#WordHit
+### ./word-index#WordHit
 export interface WordHit {
   readonly id: string;
   readonly group: string;
   readonly score: number;
 }
 
-### build/word-index.d.ts#WordIndex
+### ./word-index#WordIndex
 export declare class WordIndex {
   get size(): number;
   get words(): number;
@@ -932,7 +932,7 @@ export declare class WordIndex {
   };
 }
 
-### build/word-index.d.ts#WordSearchOptions
+### ./word-index#WordSearchOptions
 export interface WordSearchOptions {
   readonly groups?: ((group: string) => boolean) | undefined;
   readonly ids?: {
@@ -941,31 +941,31 @@ export interface WordSearchOptions {
   readonly near?: boolean | undefined;
 }
 
-### build/word-index.d.ts#markRanges
+### ./word-index#markRanges
 export declare function markRanges(text: string, terms: readonly string[]): TextMark[];
 
-### build/word-index.d.ts#searchTerms
+### ./word-index#searchTerms
 export declare function searchTerms(query: string, max: number): string[];
 
-### build/word-index.d.ts#snippetOf
+### ./word-index#snippetOf
 export declare function snippetOf(field: string, terms: readonly string[], options?: SnippetOptions): Snippet;
 
-### build/word-index.d.ts#termsIn
+### ./word-index#termsIn
 export declare function termsIn(text: string, terms: readonly string[]): number;
 
-### build/word-index.d.ts#textWords
+### ./word-index#textWords
 export declare function textWords(text: string): string[];
 
-### build/word-index.d.ts#wordAgrees
+### ./word-index#wordAgrees
 export declare function wordAgrees(word: string, term: string): boolean;
 
-### build/word-index.d.ts#wordCounts
+### ./word-index#wordCounts
 export declare function wordCounts(texts: Iterable<WeightedText>): Map<string, number>;
 
-### build/word-pairs.d.ts#NO_PAIR_SCORE
+### ./word-pairs#NO_PAIR_SCORE
 export declare const NO_PAIR_SCORE: PairScore;
 
-### build/word-pairs.d.ts#PairScore
+### ./word-pairs#PairScore
 export interface PairScore {
   readonly both: number;
   readonly either: number;
@@ -973,12 +973,12 @@ export interface PairScore {
   readonly sameNumbers: boolean;
 }
 
-### build/word-pairs.d.ts#WordPairs
+### ./word-pairs#WordPairs
 export interface WordPairs {
   readonly score: (a: string, b: string) => PairScore;
   readonly near: (id: string, count: number) => readonly string[];
   readonly shared: (a: string, b: string, count: number) => readonly string[];
 }
 
-### build/word-pairs.d.ts#wordPairs
+### ./word-pairs#wordPairs
 export declare function wordPairs(texts: ReadonlyMap<string, readonly string[]>): WordPairs;
