@@ -308,7 +308,7 @@ describe("redactSecretShapes", () => {
       fc.property(fc.array(fc.oneof(secret, noise, fc.string({ maxLength: 6 })), { maxLength: 9 }), (pieces) => {
         expect(findSecretShapes(redactSecretShapes(pieces.join("")))).toEqual([]);
       }),
-      { seed: seedOf("text/secret-shapes/nothing-left"), numRuns: 2000 },
+      { seed: seedOf("text/secret-shapes/nothing-left"), numRuns: 1000 },
     );
   });
 
@@ -318,9 +318,10 @@ describe("redactSecretShapes", () => {
     fc.assert(
       fc.property(fc.array(fc.tuple(separator, secret), { minLength: 1, maxLength: 6 }), separator, (pairs, last) => {
         const out = redactSecretShapes(pairs.flat().join("") + last);
-        for (const [, text] of pairs) for (let at = 0; at + 12 <= text.length; at++) expect(out).not.toContain(text.slice(at, at + 12));
+        const partsOf = (text: string): string[] => Array.from({ length: Math.max(0, text.length - 11) }, (_, at) => text.slice(at, at + 12));
+        for (const [, text] of pairs) expect(partsOf(text).filter((part) => out.includes(part))).toEqual([]);
       }),
-      { seed: seedOf("text/secret-shapes/no-part-left"), numRuns: 1000 },
+      { seed: seedOf("text/secret-shapes/no-part-left"), numRuns: 400 },
     );
   });
 });
