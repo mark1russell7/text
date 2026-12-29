@@ -1,3 +1,4 @@
+import { canonicalJson, sha256Hex } from "@mark1russell7/rigor-generators";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CASES, logOf, markupOf, PACKAGE_CASES } from "../bench/speed-cases.ts";
@@ -13,6 +14,8 @@ describe("the cases of the speed gate", () => {
     const [first, second] = [await PACKAGE_CASES[id]?.(FOLDER), await PACKAGE_CASES[id]?.(FOLDER)];
     expect(first?.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(second?.hash).toBe(first?.hash);
+    // A second call in the same process gives the same result too.
+    expect(sha256Hex(canonicalJson(first?.run()))).toBe(first?.hash);
     expect(Object.keys(CASES)).toContain(id);
   });
 
