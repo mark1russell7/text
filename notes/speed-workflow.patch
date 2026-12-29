@@ -1,14 +1,27 @@
 This patch adds the workflow .github/workflows/speed.yml. It starts the speed gate packages/text/bench/speed-gate.ts on each pull
-request that changes the code of the package, with the base commit in its own worktree. Start it with `git apply <this file>`.
+request that changes the code of the package, with the base commit in its own worktree. The summary check "Speed OK" has the
+marker `gate: speed`. The patch also tells the gate of mutation.json in the comment of mutation.yml. Start it with `git apply <this file>`.
 
+diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
+index 5a5955e..3580ac6 100644
+--- a/.github/workflows/mutation.yml
++++ b/.github/workflows/mutation.yml
+@@ -1,5 +1,6 @@
+ # The mutation tests of text (reusable-mutation.yml, CI.md). The lane file mutation.json cuts the package into 2 parts,
+-# and each part has its own runner. The lane has no gate yet: the first full run gives the baseline. A run with no score fails.
++# and each part has its own runner. The gate reads the two parts together: a full run under the gate fails, and a run with
++# no score fails.
+ # A pull request that changes the lane or the test config starts a dry run: the tests of each part under Stryker, with
+ # no mutant. Each other pull request starts the plan only. A person starts a full run on a branch with:
+ # gh workflow run mutation.yml --ref <branch>
 diff --git a/.github/workflows/speed.yml b/.github/workflows/speed.yml
 new file mode 100644
-index 0000000..4d69a4a
+index 0000000..dcd7a7d
 --- /dev/null
 +++ b/.github/workflows/speed.yml
-@@ -0,0 +1,94 @@
-+# The speed gate of the package (packages/text/bench). It times the redaction of a log and the rank of a set of texts on the
-+# branch and on the base commit. A time on a shared computer tells nothing, thus the gate runs in CI only.
+@@ -0,0 +1,95 @@
++# The speed gate of the package (packages/text/bench). It times the escapes, the redaction of a log and the rank of a set of
++# texts on the branch and on the base commit. A time on a shared computer tells nothing, thus the gate runs in CI only.
 +#
 +# The gate: the branch takes at most 1.5 times the time of the base commit in each case. Each arm of each pair is a fresh
 +# process. Each run also times a base that is 2 times slower. When the gate does not block that arm, the run is a no read,
@@ -80,7 +93,7 @@ index 0000000..4d69a4a
 +      - uses: mark1russell7/template/.github/actions/gate-record@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
 +        with:
 +          mode: start
-+      - name: Time the redaction and the rank against the base commit
++      - name: Time the escapes, the redaction and the rank against the base commit
 +        env:
 +          BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
 +        run: node packages/text/bench/speed-gate.ts --base "$BASE" --dir "$RUNNER_TEMP/speed-base"
@@ -101,3 +114,4 @@ index 0000000..4d69a4a
 +      - uses: mark1russell7/template/.github/actions/gate-summary@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
 +        with:
 +          needs: ${{ toJSON(needs) }}
++          gate: speed

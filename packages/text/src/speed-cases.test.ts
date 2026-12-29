@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CASES, logOf, PACKAGE_CASES } from "../bench/speed-cases.ts";
+import { CASES, logOf, markupOf, PACKAGE_CASES } from "../bench/speed-cases.ts";
+import { escapeAttribute, escapeHtml, escapeMarkdown, escapeRegExp } from "./escape.ts";
 import { redactSecretShapes, redactSecrets } from "./redact.ts";
 
 // The test uses only the folder of the package, because a mutation run copies only that folder.
@@ -20,5 +21,15 @@ describe("the cases of the speed gate", () => {
     const lines = logOf(100);
     expect(lines.filter((line) => redactSecretShapes(line) !== line)).toHaveLength(6);
     expect(lines.filter((line) => redactSecrets(line, ["correct horse/battery"]) !== line)).toHaveLength(4);
+  });
+
+  it("have lines with characters to escape, and lines with none", () => {
+    // Each third line has markup, and each escape has work in some of these lines.
+    const lines = markupOf(90);
+    for (const escape of [escapeHtml, escapeAttribute, escapeMarkdown, escapeRegExp]) {
+      const changed = lines.map((line, at) => ({ at, changed: escape(line) !== line })).filter((line) => line.changed);
+      expect(changed.length).toBeGreaterThanOrEqual(10);
+      expect(changed.every((line) => line.at % 3 === 0)).toBe(true);
+    }
   });
 });

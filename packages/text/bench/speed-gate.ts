@@ -11,7 +11,7 @@ import { CASES } from "./speed-cases.ts";
 
 process.exitCode = await speedGateCli(process.argv.slice(2), {
   gate: "text-speed",
-  title: "The speed of the redaction and of the rank",
+  title: "The speed of the escapes, of the redaction and of the rank",
   cases: Object.keys(CASES),
   command: [process.execPath, fileURLToPath(new URL("speed-child.ts", import.meta.url))],
 });
