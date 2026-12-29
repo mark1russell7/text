@@ -66,7 +66,7 @@ describe("wordPairs: score", () => {
   });
 
   it("gives a direction as the BM25 score of the pair divided by the score of the text with itself, with the same words (property, seeded)", async () => {
-    // Capital letters, an accent, a hyphen and a full-width digit: words that a second split or a second fold changes.
+    // The pairs get the words of the search, so a second split of the words in `wordPairs` gives another score and a red test.
     const word = fc.constantFrom("Pump", "pump", "café", "well-known", "v2", "２", "the");
     const texts = fc.array(fc.array(word, { minLength: 1, maxLength: 8 }).map((words) => words.join(" ")), { minLength: 2, maxLength: 6 });
     await fc.assert(
