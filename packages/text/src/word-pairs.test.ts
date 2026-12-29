@@ -1,5 +1,7 @@
+import { seedOf } from "@mark1russell7/rigor-generators";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { bm25Index, bm25Rank } from "./bm25.ts";
 import { searchWords } from "./search.ts";
 import { NO_PAIR_SCORE, wordPairs } from "./word-pairs.ts";
 
@@ -41,7 +43,7 @@ describe("wordPairs: score", () => {
     }
   });
 
-  it("stays from 0 to 1, is the same in the two orders, and is 1 for a text with itself", async () => {
+  it("stays from 0 to 1, is the same in the two orders, and is 1 for a text with itself (property, seeded)", async () => {
     const words = fc.array(fc.constantFrom("a", "b", "c", "d", "e1", "f2"), { maxLength: 8 });
     await fc.assert(
       fc.property(fc.array(words, { minLength: 1, maxLength: 6 }), (lists) => {
@@ -59,6 +61,26 @@ describe("wordPairs: score", () => {
           }
         }
       }),
+      { seed: seedOf("text/word-pairs"), numRuns: 500 },
+    );
+  });
+
+  it("gives a direction as the BM25 score of the pair divided by the score of the text with itself, with the same words (property, seeded)", async () => {
+    // Capital letters, an accent, a hyphen and a full-width digit: words that a second split or a second fold changes.
+    const word = fc.constantFrom("Pump", "pump", "café", "well-known", "v2", "２", "the");
+    const texts = fc.array(fc.array(word, { minLength: 1, maxLength: 8 }).map((words) => words.join(" ")), { minLength: 2, maxLength: 6 });
+    await fc.assert(
+      fc.property(texts, (list) => {
+        const words = list.map((text) => searchWords(text));
+        const index = bm25Index(words);
+        const scoreOf = (query: number, text: number): number => bm25Rank(index, [...new Set(words[query])]).find((rank) => rank.index === text)?.score ?? 0;
+        const pairs = wordPairs(new Map(words.map((one, id) => [String(id), one])));
+        const there = Math.min(1, scoreOf(0, 1) / scoreOf(0, 0));
+        const back = Math.min(1, scoreOf(1, 0) / scoreOf(1, 1));
+        const { both, either } = pairs.score("0", "1");
+        expect([both, either]).toEqual([Math.min(there, back), Math.max(there, back)]);
+      }),
+      { seed: seedOf("text/word-pairs/bm25"), numRuns: 500 },
     );
   });
 });
