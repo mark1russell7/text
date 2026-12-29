@@ -7,7 +7,8 @@
       "gateOver": "package",
       "vitestConfig": "vitest.mutation.config.ts",
       "notRead": {
-        "src/bytes.test.ts": "it measures the bytes of each entry, and Stryker adds code to each mutated file"
+        "src/bytes.test.ts": "it measures the bytes of each entry, and Stryker adds code to each mutated file",
+        "src/property-awaits.test.ts": "it reads the source of all the packages as text, and it loads no mutated file"
       },
       "cuts": { "all": { "files": ["src/**/*.ts"], "count": 2 } }
     }

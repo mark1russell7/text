@@ -4,7 +4,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
-    exclude: [...configDefaults.exclude, "src/bytes.test.ts"],
+    exclude: [...configDefaults.exclude, "src/bytes.test.ts", "src/property-awaits.test.ts"],
     // The clock of the lane (`timeoutMS` and `dryRunTimeoutMinutes`) stops a mutant. The added code of Stryker makes each test slower.
     testTimeout: 120_000,
   },
