@@ -3,6 +3,8 @@
     "text": {
       "dir": "packages/text",
       "mutate": ["src/**/*.ts", "!src/**/*.test.ts", "!src/index.ts", "!src/html-references.ts"],
+      "gate": 86,
+      "gateOver": "package",
       "vitestConfig": "vitest.mutation.config.ts",
       "notRead": {
         "src/bytes.test.ts": "it measures the bytes of each entry, and Stryker adds code to each mutated file"

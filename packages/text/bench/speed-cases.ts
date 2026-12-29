@@ -1,5 +1,5 @@
 /**
- * The cases of the speed gate of this package: the redaction of a log and the rank of a set of texts. Each case loads the code from a
+ * The cases of the speed gate of this package: the escapes, the redaction of a log and the rank of a set of texts. Each case loads the code from a
  * checkout, so one script times the base commit and the head. The inputs have seeds, so each child gets the same texts.
  */
 import { join } from "node:path";
@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import type { SpeedArm, SpeedCase } from "@mark1russell7/rigor-bench/speed-gate";
 import { canonicalJson, random, sha256Hex } from "@mark1russell7/rigor-generators";
 
+type Escape = typeof import("../src/escape.ts");
 type Redact = typeof import("../src/redact.ts");
 type Bm25 = typeof import("../src/bm25.ts");
 type Search = typeof import("../src/search.ts");
@@ -38,8 +39,30 @@ export function logOf(count: number): string[] {
   return textsOf("text/speed/log", count, 12).map((words, at) => `${words.join(" ")}${at % 10 === 0 ? ` ${secrets[(at / 10) % secrets.length] ?? ""}` : ""}`);
 }
 
+/**
+ * This function gives `count` lines for the escapes. Each third line has a tag, a link or a pattern, so it has characters to escape.
+ * The other lines have none, as most of the texts of a page.
+ */
+export function markupOf(count: number): string[] {
+  const marked = ['<a href="/x?a=1&b=2">it\'s *new*</a>', "| [a_b](c) | `d` |", "(a|b)+[^c]{2}\\.$"];
+  return textsOf("text/speed/markup", count, 8).map((words, at) => (at % 3 === 0 ? `${words.join(" ")} ${marked[(at / 3) % marked.length] ?? ""}` : words.join(" ")));
+}
+
+/** This function gives the case of one escape: each of 1000 lines, one call for each line. */
+const escapeCase =
+  (name: "escapeHtml" | "escapeAttribute" | "escapeRegExp" | "escapeMarkdown"): SpeedCase =>
+  async (folder) => {
+    const escape = (await load<Escape>(folder, "escape.ts"))[name];
+    const lines = markupOf(1000);
+    return armOf(() => lines.map((line) => escape(line)));
+  };
+
 /** The cases by id. Each case takes the folder of the package, so the test of the cases stays in that folder. */
 export const PACKAGE_CASES: Readonly<Record<string, SpeedCase>> = {
+  "escape 1000 lines for HTML": escapeCase("escapeHtml"),
+  "escape 1000 lines for an attribute": escapeCase("escapeAttribute"),
+  "escape 1000 lines for a pattern": escapeCase("escapeRegExp"),
+  "escape 1000 lines for Markdown": escapeCase("escapeMarkdown"),
   "redact the token shapes of 500 lines": async (folder) => {
     const { redactSecretShapes } = await load<Redact>(folder, "redact.ts");
     const lines = logOf(500);
