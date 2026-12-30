@@ -1,7 +1,8 @@
 /**
  * This module removes secrets from a text, for an error message or a log line. A secret goes into a text in more than
- * one form. The forms are the raw form, the forms of a URL and the form of an HTTP Basic credential. The module removes
- * each form. It also finds the shapes of the tokens of known services, for a token that you do not know. It also
+ * one form. The forms are the raw form and the forms of a URL, of a JSON string and of Base64, for example an HTTP
+ * Basic credential. The module removes each form. It also finds the shapes of the tokens of known
+ * services, for a token that you do not know. The module also
  * removes the name of the user from each home folder of a text.
  */
 import { encodeBase64 } from "./base64.ts";
@@ -19,40 +20,136 @@ export interface RedactOptions {
   readonly mark?: string;
 }
 
+/** The span of a part of a text to remove. */
+interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** This function puts the mark in place of each span. The spans are in the order of their start. Spans that overlap give one mark. */
+function maskSpans(text: string, spans: readonly Span[], mark: string): string {
+  let out = "";
+  let at = 0;
+  for (const { start, end } of spans) {
+    if (end <= at) continue;
+    if (start >= at) out += `${text.slice(at, start)}${mark}`;
+    at = end;
+  }
+  return out + text.slice(at);
+}
+
 // The encoder of each host. The package has no type library of a browser or of Node.js. It gives the bytes of U+FFFD for a
 // lone surrogate.
 const { TextEncoder } = globalThis as unknown as { readonly TextEncoder: new () => { readonly encode: (text: string) => Uint8Array } };
 
-/**
- * The forms of a text in a URL: the raw form, the form of `encodeURIComponent` and the form of `URLSearchParams`. The
- * last form goes into a query or the body of an HTML form. It also encodes `!'()~`, and it gives `+` for a space. A
- * lone surrogate is not in a URL, so the URL forms have U+FFFD in its place, as `URLSearchParams` does.
- */
-function urlForms(text: string): string[] {
-  const encoded = encodeURIComponent(text.toWellFormed());
-  const form = encoded.replace(/[!'()~]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`).replace(/%20/g, "+");
-  return [text, encoded, form];
+/** This function gives the pattern of a percent escape, for example of `%2F`. The case is free, and `%252F` is an escape of the escape. */
+function escapePattern(escape: string): string {
+  return escape.replace(/[A-Fa-f]/g, (digit) => `[${digit.toUpperCase()}${digit.toLowerCase()}]`).replaceAll("%", "%(?:25)*");
 }
 
-/** Each form of a secret. */
-function formsOf(secret: Secret): string[] {
-  if (typeof secret === "string") return urlForms(secret);
-  const credential = encodeBase64(new TextEncoder().encode(`${secret.user}:${secret.password}`));
-  return [...urlForms(secret.password), ...urlForms(credential)];
+/**
+ * This function gives the pattern of a text in a URL. Each character is raw or a percent escape, and a space can be `+`.
+ * Thus the pattern agrees with the raw text, `encodeURIComponent`, `URLSearchParams` and each part of the `href` of a
+ * `URL`. No encoder changes a letter, a digit, `_`, `-` or `.`. A lone surrogate is not in a URL, so its escape is U+FFFD.
+ */
+function urlPattern(text: string): string {
+  return text.replace(/[^\w-]/gu, (char) => {
+    const raw = escapeRegExp(char);
+    if (char === ".") return raw;
+    const encoded = encodeURIComponent(char.toWellFormed());
+    const escape = encoded.startsWith("%") ? encoded : `%${char.charCodeAt(0).toString(16)}`;
+    return `(?:${escapePattern(escape)}|${raw}${char === " " ? "|\\+" : ""})`;
+  });
+}
+
+/** This function gives the pattern of a Base64 text with no padding, in the standard alphabet or the alphabet of a URL. */
+function base64Pattern(text: string): string {
+  return text.replaceAll("+", `(?:[+-]|${escapePattern("%2B")})`).replaceAll("/", `(?:[/_]|${escapePattern("%2F")})`);
+}
+
+/** The padding of a Base64 text. */
+const PADDING = `(?:=|${escapePattern("%3D")}){0,2}`;
+
+/** The fewest bytes of a secret that the module finds in the Base64 form of a longer text. A shorter one agrees with other texts. */
+const INNER_BYTES = 8;
+
+/**
+ * This function gives the patterns of a text in the Base64 form of a longer text, for example of `x-access-token:<token>`.
+ * The text starts at one of three places in a group of three bytes. Each place gives other characters. The pattern has the
+ * characters that hold only bits of the text. The last one, with some of its bits, is optional.
+ */
+function innerPatterns(bytes: Uint8Array): string[] {
+  if (bytes.length < INNER_BYTES) return [];
+  return [0, 1, 2].map((offset) => {
+    const moved = new Uint8Array(offset + bytes.length);
+    moved.set(bytes, offset);
+    const bits = moved.length * 8;
+    const whole = encodeBase64(moved).slice(Math.ceil((offset * 8) / 6), Math.floor(bits / 6));
+    return base64Pattern(whole) + (bits % 6 === 0 ? "" : `(?:[\\w+/-]${PADDING})?`);
+  });
+}
+
+/** The patterns of the forms of a secret. */
+interface SecretPatterns {
+  /** The user of a pair. */
+  readonly user: string | undefined;
+  readonly password: string;
+  readonly forms: RegExp;
+  /** The secret in the Base64 form of a longer text. One more character before a match has some bits of the secret. */
+  readonly inner: RegExp | undefined;
+}
+
+/** This function makes the patterns of a password, and of the Base64 form of its pair when there is a user. */
+function patternsOf(user: string | undefined, password: string): SecretPatterns {
+  const encoder = new TextEncoder();
+  // A JSON string has other escapes. JSON in JSON has the escapes of the escapes. The longest form comes first.
+  const json = JSON.stringify(password).slice(1, -1);
+  const escaped = json === password ? [] : [JSON.stringify(json).slice(1, -1), json].map(escapeRegExp);
+  const pair = user === undefined ? [] : [base64Pattern(encodeBase64(encoder.encode(`${user}:${password}`)).replace(/=+$/, "")) + PADDING];
+  const inner = innerPatterns(encoder.encode(password));
+  return {
+    user,
+    password,
+    forms: new RegExp([...pair, ...escaped, urlPattern(password)].join("|"), "g"),
+    inner: inner.length === 0 ? undefined : new RegExp(inner.join("|"), "g"),
+  };
+}
+
+/** The patterns of the last list of secrets. The reference is weak, so the module does not keep a secret after a garbage collection. */
+let lastPatterns: WeakRef<SecretPatterns[]> | undefined;
+
+/** This function gives the patterns of each secret of a list. It makes only the patterns of the secrets that the last call did not have at the same place. */
+function patternsOfList(secrets: readonly Secret[]): readonly SecretPatterns[] {
+  const last = lastPatterns?.deref();
+  let isSame = last?.length === secrets.length;
+  const patterns = secrets.map((secret, index) => {
+    const { user, password } = typeof secret === "string" ? { user: undefined, password: secret } : secret;
+    const old = last?.[index];
+    if (old?.user === user && old?.password === password) return old;
+    isSame = false;
+    return patternsOf(user, password);
+  });
+  if (!isSame) lastPatterns = new WeakRef(patterns);
+  return patterns;
 }
 
 /**
  * This function removes each secret from a text, and puts a mark in its place. It removes these forms of each secret:
  *
  * - The raw form.
- * - The form of `encodeURIComponent`, for a secret in the path or the query of a URL.
- * - The form of `URLSearchParams`, for a secret in a query or in the body of an HTML form.
+ * - The forms of a URL. `encodeURIComponent` and `URLSearchParams` write two of them. `URL` writes others for the user,
+ *   the path and the query. The case of a percent escape is free, and an escape of an escape agrees too.
+ * - The form in a JSON string, and the form in JSON inside JSON.
  * - For a pair of a user and a password, the forms of the password and of the Base64 form of `user:password`. This
- *   form is the value of an HTTP `Authorization: Basic` header.
+ *   form is the value of an HTTP `Authorization: Basic` header. The alphabet of Base64url agrees too.
+ * - For a secret of 8 bytes or more, its part of the Base64 form of a longer text, for example of `x-access-token:<token>`.
  *
- * The function examines the text one time, from the start. At each position, it removes the longest form that agrees.
- * Thus a secret that contains a second secret goes as one mark. The function ignores an empty secret and an empty
- * password. The user of a pair stays, because a user name is not a secret. To remove the user, give it as a string also.
+ * At each position, the function removes the longest form that agrees. Forms that overlap go as one mark. Thus a secret
+ * that contains a second secret goes as one mark. The function ignores an empty secret and an empty password. The user
+ * of a pair stays, because a user name is not a secret. To remove the user, give it as a string also.
+ *
+ * A second call with the same secrets is fast, because the module keeps the patterns of the last call. It keeps them only
+ * until the next garbage collection.
  *
  * @param text - The text, for example an error message.
  * @param secrets - The secrets to remove.
@@ -60,18 +157,18 @@ function formsOf(secret: Secret): string[] {
  * @returns The text with a mark in place of each form of each secret.
  */
 export function redactSecrets(text: string, secrets: readonly Secret[], options: RedactOptions = {}): string {
-  const mark = options.mark ?? "[secret]";
-  const forms = new Set<string>();
-  for (const secret of secrets) {
-    if ((typeof secret === "string" ? secret : secret.password) === "") continue;
-    for (const form of formsOf(secret)) forms.add(form);
+  const spans: Span[] = [];
+  for (const { password, forms, inner } of patternsOfList(secrets)) {
+    if (password === "") continue;
+    for (const { index, 0: form } of text.matchAll(forms)) spans.push({ start: index, end: index + form.length });
+    if (inner === undefined) continue;
+    for (const { index, 0: form } of text.matchAll(inner)) {
+      const start = /[\w+/-]/.test(text.charAt(index - 1)) ? index - 1 : index;
+      spans.push({ start, end: index + form.length });
+    }
   }
-  if (forms.size === 0) return text;
-  const pattern = [...forms]
-    .sort((left, right) => right.length - left.length)
-    .map(escapeRegExp)
-    .join("|");
-  return text.replace(new RegExp(pattern, "g"), () => mark);
+  if (spans.length === 0) return text;
+  return maskSpans(text, spans.sort((left, right) => left.start - right.start || right.end - left.end), options.mark ?? "[secret]");
 }
 
 /**
@@ -114,8 +211,15 @@ export interface RedactShapeOptions extends RedactOptions {
   readonly shapes?: readonly SecretShape[];
 }
 
-/** A token starts at the start of the text, or after a character that is not a letter or a digit. */
-const START = "(?<![A-Za-z0-9])";
+/**
+ * The end of an escape that has a letter or a digit as its last character. A token or a name can start directly after it.
+ * The escapes are a percent escape of a URL (`%3D`, also `%253D`) and an escape of a JSON string or a program (`\n`,
+ * `\u001b`, `\x1b`). A color code of a terminal is one too (`ESC[33m`, also with a written `ESC`).
+ */
+const ESCAPE_END = String.raw`%(?:25){0,4}[\dA-Fa-f]{2}|\\(?:[abefnrtv]|x[\dA-Fa-f]{2}|u[\dA-Fa-f]{4}|[0-7]{1,3})|[[\x9b][\d;:?]*[A-Za-z]|\(B`;
+
+/** A token starts at the start of the text, after a character that is not a letter or a digit, or after an escape. */
+const START = `(?<![A-Za-z0-9](?<!${ESCAPE_END}))`;
 
 /** This function makes a frozen shape. The pattern is `start` and then `body`, with the flags of `body`. */
 function shapeOf(id: string, label: string, anchors: readonly string[], body: RegExp, start: string = START): SecretShape {
@@ -125,19 +229,34 @@ function shapeOf(id: string, label: string, anchors: readonly string[], body: Re
 /**
  * The shapes of the tokens that `findSecretShapes` knows. Each pattern needs the full length of a token, so a prefix
  * alone in a sentence is not a match. A private key block goes to its end line, or to the end of the text.
+ *
+ * The comment at each shape names the source of the prefix and the date of the read. Most sources give no length, so the
+ * least length is a rule of this package.
  */
 export const SECRET_SHAPES: readonly SecretShape[] = Object.freeze([
+  // The prefixes of GitHub: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github (read 2026-12-30)
   shapeOf("github-fine-grained", "a fine-grained personal access token of GitHub", ["github_pat_"], /github_pat_[A-Za-z0-9_]{82,}/),
   shapeOf("github-classic", "a classic personal access token of GitHub", ["ghp_"], /ghp_[A-Za-z0-9]{36,}/),
   shapeOf("github-oauth", "an OAuth access token of GitHub", ["gho_"], /gho_[A-Za-z0-9]{36,}/),
   shapeOf("github-app-user", "a user access token of a GitHub App", ["ghu_"], /ghu_[A-Za-z0-9]{36,}/),
-  shapeOf("github-app-installation", "an installation access token of a GitHub App", ["ghs_"], /ghs_[A-Za-z0-9]{36,}/),
+  // The form `ghs_APPID_JWT` of about 520 characters, and the old form of 40 characters. The last character is not a dot.
+  // Source: https://github.blog/changelog/2026-10-02-stateless-github-app-installation-tokens-rolled-out/ (read 2026-12-30)
+  shapeOf("github-app-installation", "an installation access token of a GitHub App", ["ghs_"], /ghs_[A-Za-z0-9._-]{35,}[A-Za-z0-9_-]/),
   shapeOf("github-app-refresh", "a refresh token of a GitHub App", ["ghr_"], /ghr_[A-Za-z0-9]{36,}/),
+  // Source: https://github.blog/changelog/2021-09-23-npm-has-a-new-access-token-format/ (read 2026-12-30)
   shapeOf("npm", "an access token of npm", ["npm_"], /npm_[A-Za-z0-9]{36,}/),
+  // Anthropic publishes no format. Source: https://openrouter.ai/docs/guides/features/guardrails/secret-formats (read 2026-12-30)
   shapeOf("anthropic", "an API key of Anthropic", ["sk-ant-"], /sk-ant-[A-Za-z0-9_-]{32,}/),
+  // Source: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html (read 2026-12-30)
   shapeOf("aws-access-key", "an access key ID of AWS", ["AKIA", "ASIA"], /(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])/),
-  shapeOf("slack", "a token of Slack", ["xox"], /xox[abposr]-[A-Za-z0-9-]{10,}/),
-  shapeOf("bearer", "the value of an HTTP Bearer credential", ["Bearer"], /Bearer[ \t]+[A-Za-z0-9_.~+/-]{20,}=*/i),
+  // The prefixes `xoxb-`, `xoxp-`, `xapp-`, `xoxe.xapp-` and `xwfp-`: https://docs.slack.dev/authentication/tokens/ (read 2026-12-30)
+  // The prefixes `xoxe-`, `xoxe.xoxb-` and `xoxe.xoxp-`: https://docs.slack.dev/authentication/using-token-rotation/ (read 2026-12-30)
+  // Slack does not document the token `xoxc-` of a browser and its cookie `xoxd-`, which has percent escapes.
+  // Source: https://securityboulevard.com/2023/11/abusing-slack-for-offensive-operations-part-2/ (read 2026-12-30)
+  shapeOf("slack", "a token of Slack", ["xox", "xapp-", "xwfp-"], /(?:xoxd-[A-Za-z0-9%+/=_-]{10,}|(?:xoxe\.)?(?:xox[a-z]|xapp|xwfp)-[A-Za-z0-9-]{10,})/),
+  // The syntax is `b64token` of RFC 6750: https://www.rfc-editor.org/info/rfc6750/ (read 2026-12-30). In a URL it has percent escapes.
+  shapeOf("bearer", "the value of an HTTP Bearer credential", ["Bearer"], /Bearer(?:[ \t]|%20)+(?:[A-Za-z0-9_.~+/-]|%2[BF]){20,}(?:=|%3D)*/i),
+  // Source: https://www.rfc-editor.org/info/rfc7468/ (read 2026-12-30). OpenPGP adds the word `BLOCK`.
   shapeOf(
     "private-key",
     "a private key block",
@@ -148,47 +267,144 @@ export const SECRET_SHAPES: readonly SecretShape[] = Object.freeze([
   ),
 ]);
 
-/**
- * The last words of a name that holds a secret, for `isSecretName` and `CONTEXT_SHAPES`. The words are not case
- * sensitive. Any letters, digits, `_`, `.` or `-` can come before a word. Thus `GITHUB_TOKEN`, `PGPASSWORD`,
- * `accessToken`, `X-Api-Key` and `client_secret` are names of secrets. The word `pwd` needs one character before it,
- * because the variable `PWD` holds a folder. The word `key` needs a word that names a secret key before it, or nothing.
- */
-const NAME =
-  "(?:[\\w.-]*(?:token|secret|password|passwd|passphrase|credentials?|signature|sig|auth|(?:api|access|secret|private|signing|encryption|master|license|ssh|client)[_.-]?key)|[\\w.-]+pwd|(?<![\\w.-])key)";
+/** A name starts at the start of the text, after a character that is not in a name, or after an escape. */
+const NAME_START = `(?<![\\w.-](?<!${ESCAPE_END}))`;
 
-/** A name of a context shape starts at the start of the text, or after a character that is not in a name. */
-const NAME_START = "(?<![\\w.-])";
+/** The words before `key` that make the name of a secret key. */
+const KEY_WORDS = "api|access|account|admin|auth|client|decryption|deploy|encryption|hmac|license|master|private|secret|service|session|shared|signing|ssh|storage|webhook";
 
-/**
- * A value is a text in double quotes or in single quotes on one line. Else it is the characters up to a space, a quote,
- * `&` or `#`. A value with an open quote and no end quote ends at a space. The group `secret` holds the value.
- */
-const VALUE = `(?<secret>(?<=")[^"\\n]*(?=")|(?<=')[^'\\n]*(?=')|[^\\s"'&#]+)`;
+/** The words before `tokens` that make the name of secrets. The name `max_tokens` is a count. */
+const TOKENS_WORDS = "access|api|app|auth|bearer|bot|refresh|secret|session";
 
-/** The words of the schemes of the HTTP `Authorization` header. */
-const SCHEMES = "(?:Basic|Bearer|Token|Digest|Negotiate|NTLM)";
-
-/** This function makes a frozen context shape. The pattern is `NAME_START` and then `body`, with no case. */
-function contextShapeOf(id: string, label: string, body: string): SecretShape {
-  return Object.freeze({ id, label, pattern: new RegExp(`${NAME_START}${body}`, "i") });
+/** The options of `contextShapes` and of `isSecretName`. */
+export interface SecretNameOptions {
+  /**
+   * More names of secrets, for example `["widget_key"]`. They add to the names that the module knows. Case is not
+   * significant, `_`, `-` and `.` are the same, and any letters can come before a name. An empty name has no effect.
+   */
+  readonly names?: readonly string[];
 }
 
 /**
- * This function makes the five shapes of a secret by its context. `place` is a pattern of no width directly before each
+ * This function gives the pattern of a name that holds a secret, for `isSecretName` and `CONTEXT_SHAPES`. The rule reads the
+ * last words of a name, with no case. A number can follow them.
+ *
+ * - Any letters, digits, `_`, `.` or `-` can come before most of the words. Thus `GITHUB_TOKEN`, `PGPASSWORD`,
+ *   `accessToken`, `X-Api-Key` and `client_secret` are names of secrets.
+ * - The words `pass`, `pat`, `pin` and `session` are short, so they need a separator or nothing before them. Thus
+ *   `bypass` is not a name of a secret.
+ * - The word `key` needs a word that names a secret key before it, or nothing. The same is true for `tokens`.
+ * - The name `tokens` before a number is a count, for example `tokens: 1200`, so that number is not a match.
+ * - The word `pwd` needs one character before it, because the variable `PWD` holds a folder.
+ */
+function nameOf({ names = [] }: SecretNameOptions = {}): string {
+  const more = names.filter((name) => name !== "").map((name) => `|${name.split(/[_.-]/).map(escapeRegExp).join("[_.-]?")}`);
+  const words = `(?:token|secret|password)[_.-]?values?|token|secrets?|pass(?:words?|wd|phrase|code)|(?:db|smtp|user)pass|credentials?|signature|sig|auth|cookie|jwt|bearer|(?:${KEY_WORDS})[_.-]?keys?|(?:${TOKENS_WORDS})[_.-]?tokens${more.join("")}`;
+  return `(?:[\\w.-]*(?:${words}|${START}(?:pass|pat|pin|session)|(?<=[\\w.-](?<!${ESCAPE_END}))pwd)(?:[_.-]?\\d+)?|${NAME_START}(?:key|tokens(?!(?:\\\\*["'])?${SEPARATOR}\\d+(?![\\w.-]))))`;
+}
+
+/** The space between a name, its separator and its value. It can hold color codes, as in the output of `jq -C`. */
+const SPACE = String.raw`(?:\s|(?:\x1b|\\u001b)\[[\d;:]*m)`;
+
+/** The separator between a name and its value: `:`, `=`, `:=`, `==` or `=>`, or the percent escape of `:` or `=` in a URL. No space stays after it. */
+const SEPARATOR = `${SPACE}*(?:[:=]{1,3}>?|%(?:25)*3[AD])${SPACE}*(?!${SPACE})`;
+
+/** The open quote of a value. In JSON inside JSON, it has one or more backslashes before it. */
+const QUOTE = String.raw`(?:(?<esc>\\*)(?<quote>["']))?`;
+
+/**
+ * This function gives the pattern of the text up to the end quote on the line. `esc` and `quote` are the groups of the open quote.
+ * The end quote has the same count of backslashes. A quote with more of them is a part of the value, unless they are
+ * escaped backslashes. With no such quote, the value goes to the last quote of the line.
+ */
+function quotedOf(esc: string, quote: string): string {
+  // With no open quote the two groups are empty. Then this pattern does not agree with an empty text.
+  const end = `(?=\\k<${esc}>\\k<${quote}>(?<=["']))`;
+  return `(?:[^\\n]*?(?<!\\\\)(?:\\k<${esc}>\\\\\\k<${esc}>\\\\)*${end}|[^\\n]*${end})`;
+}
+
+/** A value directly after its open quote. With no end quote, for example in a text that a limit cut, it goes to the end of the line. */
+const QUOTED = `(?<=["'])(?:${quotedOf("esc", "quote")}|(?=[^\\s"'\\\\])[^\\n]+)`;
+
+/** This function gives the pattern of a value with no quotes. It ends at a space, a quote or a character of `stops`. */
+const bareOf = (stops: string): string => `(?:[^\\s"'\\\\${stops}]|\\\\+(?!["'\\\\]))+`;
+
+/** A value of a flag: a text in quotes on one line, or the characters up to a space, a quote, `&` or `#`. */
+const VALUE = `(?<secret>${QUOTED}|${bareOf("&#")})`;
+
+/**
+ * This function gives the pattern of a list or an object with its brackets, for `depth` more levels in it. A bracket in a
+ * string is not an end. Each alternative starts with other characters, so a text with no end bracket costs one pass.
+ */
+function blockOf(depth: number): string {
+  const items = String.raw`[^[\]{}"'\\]+(?=[[\]{}"'\\]|$)|\\+(?!["'\\])|\\+["'](?:[^\\]|\\+(?!["'\\]))*\\+["']|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'`;
+  return `[[{](?:${items}${depth > 0 ? `|${blockOf(depth - 1)}` : ""})*[\\]}]`;
+}
+
+/** A list or an object. With no end bracket, or with more than four levels, it goes to the end of the line. */
+const BLOCK = `(?:${blockOf(3)}|[[{][^\\n]*)`;
+
+/** The head of a YAML block (`|` or `>`) and its lines. In a JSON text, the block goes to the end of the text line. */
+const YAML_BLOCK = String.raw`[|>][\d+-]*[ \t]*(?:\r?\n(?<pad>[ \t]+)[^\r\n]*(?:\r?\n(?:\k<pad>[^\r\n]*|[ \t]*(?=\r?\n|$)))*|(?:\\+r)?\\+n[^\n]*)`;
+
+/** The place directly after a name in quotes and its separator, as in JSON. There, a bare value also ends at `,`, `}` or `]`. */
+const JSON_PLACE = `["']${SEPARATOR}`;
+
+/** A value of a parameter or a field: a text in quotes, a YAML block, a list, an object or a bare value. */
+const FIELD_VALUE = `(?<secret>${QUOTED}|${YAML_BLOCK}|(?<=${JSON_PLACE})(?:${BLOCK}|${bareOf("&#,}\\]")})|(?<!${JSON_PLACE})(?![|>][\\d+-]*(?:\\s|$))(?:(?=[[{])${BLOCK}[^\\s"'&#]*|${bareOf("&#")}))`;
+
+/** The schemes of the HTTP `Authorization` header with one text as the credential. */
+const TOKEN_SCHEMES = "Basic|Bearer|Token|Negotiate|NTLM|Api-?Key|Key|GenieKey|Bot|SSWS|Splunk|DPoP";
+
+/** The words of the schemes of the header. The other schemes have parameters. With an unknown word, the full value is the secret. */
+const SCHEMES = `(?:${TOKEN_SCHEMES}|Digest|OAuth|Hawk|AWS4-HMAC-SHA256)`;
+
+/** One text after a scheme, up to a space, a quote or a comma. A parameter with a quoted value is not one text. */
+const ONE_CREDENTIAL = String.raw`(?<=(?:${TOKEN_SCHEMES})[ \t]+)(?!\w+=\\*["'][\w.~+/-])[^\s"',\\]+(?=[\s"',]|\\+[nrt"']|$)`;
+
+/** This function makes a frozen context shape. The pattern is `NAME_START` and then `body`, with no case as the default. */
+function contextShapeOf(id: string, label: string, body: string, flags = "i"): SecretShape {
+  return Object.freeze({ id, label, pattern: new RegExp(`${NAME_START}${body}`, flags) });
+}
+
+/**
+ * This function makes the shape of an HTTP header. The value goes to the end of its quotes, to the end of the quotes around the
+ * header, or to the end of the line. `scheme` is the pattern of the words that stay, and `rest` is a value with no quotes.
+ */
+function headerShapeOf(id: string, label: string, header: string, scheme: string, place: string, rest: string): SecretShape {
+  const around = String.raw`(?<=(?<outerEsc>\\*)(?<outer>["'])|)`;
+  const inQuotes = `(?<=["']${scheme})${quotedOf("esc", "quote")}`;
+  const inOuter = `(?<=["']${header}${SEPARATOR}${scheme})${quotedOf("outerEsc", "outer")}`;
+  return contextShapeOf(id, label, `${around}${header}(?:\\\\*["'])?${SEPARATOR}${QUOTE}${scheme}(?![ \\t]|${SCHEMES}(?![\\w=:.~+/-]))${place}(?<secret>${inQuotes}|${inOuter}|${rest})`);
+}
+
+/**
+ * This function makes the shapes of a secret by its context. `place` is a pattern of no width directly before each
  * value: a value that it refuses is not a match. `CONTEXT_SHAPES` gives no pattern, and `REFUSE_SHAPES` gives `PLACE`.
  */
-function contextShapes(place: string): SecretShape[] {
+function shapesAt(place: string, options?: SecretNameOptions): SecretShape[] {
+  const name = nameOf(options);
+  // The words of a command before an option. A pipe, `;` or `&` ends the command. The limit keeps the time of a long line small.
+  const words = `(?:[^\\n"'|;&]|"[^"\\n]*"|'[^'\\n]*'){0,1000}`;
   return [
-    contextShapeOf("secret-parameter", "the value of a parameter, a variable or a field with the name of a secret", `(?<!//)${NAME}["']?\\s*[:=]\\s*["']?${place}${VALUE}`),
-    contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${NAME}\\s+(?![-<>|])["']?${place}${VALUE}`),
+    contextShapeOf("secret-parameter", "the value of a parameter, a variable or a field with the name of a secret", `(?<!//)${name}(?:\\\\*["'])?${SEPARATOR}${QUOTE}${place}${FIELD_VALUE}`),
+    contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${name}${SPACE}+(?![-<>|])${QUOTE}${place}${VALUE}`),
     contextShapeOf("url-password", "the password in the user part of a URL", `[A-Za-z][A-Za-z0-9+.-]*://[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`),
+    headerShapeOf("authorization", "the credential of an HTTP Authorization header", "(?:Proxy-)?Authorization", `(?:${SCHEMES}[ \\t]+)?`, place, `${ONE_CREDENTIAL}|[^\\n]+`),
+    headerShapeOf("cookie", "the cookies of an HTTP Cookie or Set-Cookie header", "(?:Set-)?Cookie", "", place, "[^\\s=;,]+=[^\\n]*"),
     contextShapeOf(
-      "authorization",
-      "the credential of an HTTP Authorization header",
-      `(?:Proxy-)?Authorization["']?\\s*[:=]\\s*["']?(?:${SCHEMES}\\s+)?(?!${SCHEMES}(?![A-Za-z0-9]))${place}(?<secret>[^\\s"',]+)`,
+      "user-password",
+      "the password of the user option of curl",
+      `(?:(?:-u|--user|--proxy-user)(?:\\s+|=)|-[\\da-z#]*u\\s*(?<=curl\\s${words}))${QUOTE}(?:(?<=["'])[^:"'\\n]*|[^\\s:"']*):${place}(?<secret>(?<=-[\\w#-]*(?:\\s+|=)?\\\\*["'][^:"'\\n]*:)${quotedOf("esc", "quote")}|(?:"[^"\\n]*"|'[^'\\n]*')(?=\\s|$)|${bareOf("")})`,
     ),
-    contextShapeOf("user-password", "the password of the user option of curl", `(?:-u|--user|--proxy-user)(?:\\s+|=)["']?[^\\s:"']*:${place}(?<secret>[^\\s"']+)`),
+    contextShapeOf("sshpass-password", "the password of the option -p of sshpass", `sshpass(?:\\s+-[A-Za-z]+)*?\\s+-p\\s*${QUOTE}${place}${VALUE}`),
+    // The case is significant: `-P` is the port of `mysql`. After `-p` and a space, `mysql` asks for the password.
+    contextShapeOf(
+      "client-password",
+      "the password of the option -p of mysql or of the option -a of redis-cli",
+      `(?:(?:mysql|mariadb)[\\w-]*(?=\\s)${words}?\\s-p(?!\\d+:\\d)|redis-cli(?=\\s)${words}?\\s-a\\s+)${QUOTE}${place}${VALUE}`,
+      "",
+    ),
   ];
 }
 
@@ -196,38 +412,60 @@ function contextShapes(place: string): SecretShape[] {
  * The shapes of a secret by its context. The context is the name of a parameter, a flag, a field or a header, or the
  * user part of a URL. A match is the value only, so the name stays: `--password [secret]`. These shapes find a secret that has no
  * known form, for example a password. They can also match a text with no secret, for example `token: none`. Thus use
- * them to redact a log line or a command line, together with `SECRET_SHAPES`, and not to refuse a text.
+ * them to redact a log line or a command line, together with `SECRET_SHAPES`, and not to refuse a text. `LOG_SHAPES` is
+ * the two lists together. To add names of secrets, use `contextShapes`.
  *
  * To refuse a text, use `REFUSE_SHAPES`.
  *
  * - `secret-parameter`: a name of a secret, then `=` or `:`, then the value. Examples are `?access_token=v`,
  *   `GITHUB_TOKEN=v`, `--password=v`, `"apiKey": "v"` and `X-Api-Key: v`. A name directly after `//` is the user
- *   of a URL, so it is not a match.
+ *   of a URL, so it is not a match. The value can be in JSON inside JSON. A list, an object or a YAML block goes as one value.
  * - `secret-flag`: a flag with a name of a secret, a space and the value, for example `--token v`. A value can start
  *   with `-`, `<`, `>` or `|`. Then it is the next flag or a part of the shell, so it is not a match.
  * - `url-password`: the password of the user part of a URL, for example `https://user:v@host`.
  * - `authorization`: the value of an `Authorization` or `Proxy-Authorization` header, after its scheme. An example is
- *   `Authorization: Basic v`.
- * - `user-password`: the password of a `user:password` after the flag `-u`, `--user` or `--proxy-user` of curl.
+ *   `Authorization: Basic v`. An unknown scheme goes with the value, and a value with parameters goes to its end.
+ * - `cookie`: the full value of a `Cookie` or `Set-Cookie` header.
+ * - `user-password`: the password of a `user:password` after the flag `-u`, `--user` or `--proxy-user` of curl. After the
+ *   word `curl`, the forms `-uuser:v` and `-su user:v` agree too.
+ * - `sshpass-password`: the password after the option `-p` of `sshpass`.
+ * - `client-password`: the password in `mysql -pv` and in `redis-cli -a v`.
  */
-export const CONTEXT_SHAPES: readonly SecretShape[] = Object.freeze(contextShapes(""));
+export const CONTEXT_SHAPES: readonly SecretShape[] = Object.freeze(shapesAt(""));
+
+/**
+ * This function gives the shapes of `CONTEXT_SHAPES` with more names of secrets. Call it one time, and keep the list.
+ *
+ * @example
+ * ```ts
+ * const shapes = [...SECRET_SHAPES, ...contextShapes({ names: ["widget_key"] })];
+ * redactSecretShapes("ACME_WIDGET_KEY=v1", { shapes }); // "ACME_WIDGET_KEY=[secret]"
+ * ```
+ *
+ * @param options - The names to add.
+ * @returns The shapes, in a frozen list.
+ */
+export function contextShapes(options: SecretNameOptions = {}): readonly SecretShape[] {
+  return Object.freeze(shapesAt("", options));
+}
+
+/** The shapes to redact a log line or a command line: `SECRET_SHAPES` and then `CONTEXT_SHAPES`. */
+export const LOG_SHAPES: readonly SecretShape[] = Object.freeze([...SECRET_SHAPES, ...CONTEXT_SHAPES]);
 
 /**
  * The first character of a value that names the place of a secret, not the secret. Examples are a variable (`$TOKEN`,
  * `${TOKEN}`, `%TOKEN%`), a placeholder (`<token>`, `{{token}}`), a file for curl (`@file`) and a path (`/run/t`,
- * `~/t`, `./t`).
+ * `~/t`, `./t`). A quote can come before it.
  */
-const PLACE = "(?![$<%{@/~.])";
+const PLACE = "(?![\"']?[$<%{@/~.])";
 
 /**
  * The shapes of a check that refuses a text with a secret, for example a command that a person saves to copy later.
  * Use them together with `SECRET_SHAPES`. A report gives `id` and `label`, and not the secret.
  *
- * - The shapes `secret-parameter`, `secret-flag`, `url-password`, `authorization` and `user-password` are the shapes of
- *   `CONTEXT_SHAPES`. But a value that names the place of a secret is not a match: `--password "$PASS"` and
- *   `--token <token>` pass, and `--password hunter2` is a match.
- * - `sshpass-password`: the password after the option `-p` of `sshpass`. The options `-f` and `-e` name a file and a
- *   variable, so they pass.
+ * - The first shapes are the shapes of `CONTEXT_SHAPES`. But a value that names the place of a secret is not a match:
+ *   `--password "$PASS"` and `--token <token>` pass, and `--password hunter2` is a match. The options `-f` and `-e`
+ *   of `sshpass` name a file and a variable, so they pass.
  * - `opaque-token`: a string of 32 or more letters, digits, `_` and `-`, with an upper-case letter, a lower-case letter
  *   and a digit. It finds a token of a service that `SECRET_SHAPES` does not know. A hexadecimal hash has no upper-case
  *   letter, so it passes.
@@ -236,8 +474,7 @@ const PLACE = "(?![$<%{@/~.])";
  * cost. To redact a log line, use `CONTEXT_SHAPES`.
  */
 export const REFUSE_SHAPES: readonly SecretShape[] = Object.freeze([
-  ...contextShapes(PLACE),
-  contextShapeOf("sshpass-password", "the password of the option -p of sshpass", `sshpass(?:\\s+-[A-Za-z]+)*?\\s+-p\\s*["']?${PLACE}${VALUE}`),
+  ...shapesAt(PLACE),
   Object.freeze({
     id: "opaque-token",
     label: "a long string with the form of a token",
@@ -245,17 +482,21 @@ export const REFUSE_SHAPES: readonly SecretShape[] = Object.freeze([
   }),
 ]);
 
-const SECRET_NAME = new RegExp(`^${NAME}$`, "i");
+/** This function gives the pattern of a full name of a secret. The header `Authorization` has its own shape, so it is a name here. */
+const fullNameOf = (options?: SecretNameOptions): RegExp => new RegExp(`^(?:${nameOf(options)}|(?:proxy-)?authorization)$`, "i");
+
+const SECRET_NAME = fullNameOf();
 
 /**
  * This function tells if a name is the name of a secret, by the rule of `CONTEXT_SHAPES`. Use it on the key of a field
  * of a document or on the name of a variable. Then you can redact the value of each field with such a name.
  *
  * @param name - The name, for example `GITHUB_TOKEN` or `client_secret`.
+ * @param options - More names of secrets.
  * @returns `true` if the last word of the name is the name of a secret.
  */
-export function isSecretName(name: string): boolean {
-  return SECRET_NAME.test(name);
+export function isSecretName(name: string, options?: SecretNameOptions): boolean {
+  return (options === undefined ? SECRET_NAME : fullNameOf(options)).test(name);
 }
 
 /**
@@ -322,15 +563,7 @@ export function findSecretShapes(text: string, shapes: readonly SecretShape[] = 
  * @returns The text with a mark in place of each match.
  */
 export function redactSecretShapes(text: string, options: RedactShapeOptions = {}): string {
-  const mark = options.mark ?? "[secret]";
-  let out = "";
-  let at = 0;
-  for (const match of findSecretShapes(text, options.shapes)) {
-    if (match.end <= at) continue;
-    if (match.start >= at) out += `${text.slice(at, match.start)}${mark}`;
-    at = match.end;
-  }
-  return out + text.slice(at);
+  return maskSpans(text, findSecretShapes(text, options.shapes), options.mark ?? "[secret]");
 }
 
 /** A match of a shape in a string of a value. It does not hold the token. */

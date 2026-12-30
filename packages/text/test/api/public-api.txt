@@ -23,16 +23,19 @@ ANONYMOUS_HOME_NAMES: ./redact#ANONYMOUS_HOME_NAMES
 CONTEXT_SHAPES: ./redact#CONTEXT_SHAPES
 HomeFolderMatch: ./redact#HomeFolderMatch
 HomeFolderOptions: ./redact#HomeFolderOptions
+LOG_SHAPES: ./redact#LOG_SHAPES
 REFUSE_SHAPES: ./redact#REFUSE_SHAPES
 RedactHomeOptions: ./redact#RedactHomeOptions
 RedactOptions: ./redact#RedactOptions
 RedactShapeOptions: ./redact#RedactShapeOptions
 SECRET_SHAPES: ./redact#SECRET_SHAPES
 Secret: ./redact#Secret
+SecretNameOptions: ./redact#SecretNameOptions
 SecretShape: ./redact#SecretShape
 SecretShapeMatch: ./redact#SecretShapeMatch
 ValueScanOptions: ./redact#ValueScanOptions
 ValueShapeMatch: ./redact#ValueShapeMatch
+contextShapes: ./redact#contextShapes
 findHomeFolders: ./redact#findHomeFolders
 findSecretShapes: ./redact#findSecretShapes
 findSecretShapesInValue: ./redact#findSecretShapesInValue
@@ -663,6 +666,9 @@ export interface HomeFolderOptions {
   readonly anonymous?: readonly string[];
 }
 
+### ./redact#LOG_SHAPES
+export declare const LOG_SHAPES: readonly SecretShape[];
+
 ### ./redact#REFUSE_SHAPES
 export declare const REFUSE_SHAPES: readonly SecretShape[];
 
@@ -690,6 +696,11 @@ export type Secret = string | {
   readonly password: string;
 };
 
+### ./redact#SecretNameOptions
+export interface SecretNameOptions {
+  readonly names?: readonly string[];
+}
+
 ### ./redact#SecretShape
 export interface SecretShape {
   readonly id: string;
@@ -716,6 +727,9 @@ export interface ValueShapeMatch extends SecretShapeMatch {
   readonly inKey: boolean;
 }
 
+### ./redact#contextShapes
+export declare function contextShapes(options?: SecretNameOptions): readonly SecretShape[];
+
 ### ./redact#findHomeFolders
 export declare function findHomeFolders(text: string, options?: HomeFolderOptions): HomeFolderMatch[];
 
@@ -726,7 +740,7 @@ export declare function findSecretShapes(text: string, shapes?: readonly SecretS
 export declare function findSecretShapesInValue(value: unknown, shapes?: readonly SecretShape[], options?: ValueScanOptions): ValueShapeMatch[];
 
 ### ./redact#isSecretName
-export declare function isSecretName(name: string): boolean;
+export declare function isSecretName(name: string, options?: SecretNameOptions): boolean;
 
 ### ./redact#redactAddressUsers
 export declare function redactAddressUsers(text: string, options?: RedactHomeOptions): string;
