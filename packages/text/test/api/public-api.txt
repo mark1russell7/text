@@ -73,6 +73,7 @@ scanHtml: ./html#scanHtml
 
 ## ./references (build/references.d.ts): names
 
+ReferenceOptions: ./references#ReferenceOptions
 decodeReferences: ./references#decodeReferences
 
 ## ./plain-text (build/plain-text.d.ts): names
@@ -461,6 +462,7 @@ export interface HtmlScan {
 ### ./html#HtmlScanOptions
 export interface HtmlScanOptions {
   readonly skip?: readonly string[];
+  readonly decodeAttribute?: (value: string) => string;
 }
 
 ### ./html#scanHtml
@@ -744,8 +746,13 @@ export declare function redactSecretShapes(text: string, options?: RedactShapeOp
 ### ./redact#redactSecrets
 export declare function redactSecrets(text: string, secrets: readonly Secret[], options?: RedactOptions): string;
 
+### ./references#ReferenceOptions
+export interface ReferenceOptions {
+  readonly in?: "content" | "attribute";
+}
+
 ### ./references#decodeReferences
-export declare function decodeReferences(text: string): string;
+export declare function decodeReferences(text: string, options?: ReferenceOptions): string;
 
 ### ./search#DocumentScore
 export interface DocumentScore {

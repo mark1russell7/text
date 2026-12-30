@@ -7,6 +7,7 @@
  * It also times the code of the base commit and prints its powers. They decide nothing: they show what the base commit does.
  * Start the gate in CI only: a time from a shared computer tells nothing.
  */
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { budgetRecordCases, gateLine, gateOf, gateRecord, gateRunPlace, jobModels, type SlopeRound, writeGateLine, writeGateRecord, writeGateVerdict } from "@mark1russell7/rigor-bench";
@@ -71,7 +72,7 @@ export async function growthGate(options: { readonly base: string; readonly dir:
   return outcome === "pass" ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const { base, dir } = parseArgs({ options: { base: { type: "string" }, dir: { type: "string" } }, strict: true }).values;
   if (!base || !dir) throw new RangeError("give --base <commit> and --dir <new folder>");
   process.exitCode = await growthGate({ base, dir });

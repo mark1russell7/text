@@ -9,16 +9,29 @@
 
 /** The small final sigma. Unicode case folding changes it to the small sigma, so a word agrees in each position. */
 const FINAL_SIGMA = /ς/gu;
+/** The characters with no width: the soft hyphen, the zero-width space, the joiners and the byte order mark. */
+const NO_WIDTH = /[\u00AD\u200B-\u200D\u2060\uFEFF]/gu;
+/** The single quotes, the low and the reversed single quotes, the prime and the modifier apostrophe. */
+const SINGLE_QUOTES = /[\u2018-\u201B\u2032\u02BC]/gu;
+/** The double quotes, the low and the reversed double quotes and the guillemets. NFKC changes a double prime to two primes. */
+const DOUBLE_QUOTES = /[\u201C-\u201F\u00AB\u00BB]/gu;
+/** The hyphen, the non-breaking hyphen, the figure dash, the en dash, the em dash, the bar and the minus sign. */
+const DASHES = /[\u2010-\u2015\u2212]/gu;
+/** The fraction slash. NFKC puts it into a fraction, for example "½". */
+const FRACTION_SLASH = /\u2044/gu;
 
 /**
  * This function gives the search key of a text. `wordSearch` compares the keys of texts. The function does these steps:
  *
  * 1. It applies the Unicode normalization NFKC. Thus the ligature "ﬁ" agrees with "fi", and full-width letters agree
  *    with ASCII letters.
- * 2. It applies the full lower case, then the full upper case, then the full lower case. Thus "ß", "ẞ" and "SS" give
+ * 2. It removes the characters with no width. It changes each curly or low quote mark and each prime to the apostrophe or to
+ *    the double quote. It changes each dash and the minus sign to the hyphen-minus. It changes the fraction slash to "/", so
+ *    "½" agrees with "1/2".
+ * 3. It applies the full lower case, then the full upper case, then the full lower case. Thus "ß", "ẞ" and "SS" give
  *    "ss".
- * 3. It changes the small final sigma "ς" to "σ", as Unicode case folding does.
- * 4. It applies NFKC again.
+ * 4. It changes the small final sigma "ς" to "σ", as Unicode case folding does.
+ * 5. It applies NFKC again.
  *
  * The steps use no rules of a locale. Thus the Turkish "İ" gives "i" with a combining dot above (U+0307), and the
  * Turkish "ı" gives "i". The key of a key is the same key. Accents stay, so "é" does not agree with "e".
@@ -27,7 +40,8 @@ const FINAL_SIGMA = /ς/gu;
  * @returns The search key of the text.
  */
 export function searchKey(text: string): string {
-  return text.normalize("NFKC").toLowerCase().toUpperCase().toLowerCase().replace(FINAL_SIGMA, "σ").normalize("NFKC");
+  const plain = text.normalize("NFKC").replace(NO_WIDTH, "").replace(SINGLE_QUOTES, "'").replace(DOUBLE_QUOTES, '"').replace(DASHES, "-").replace(FRACTION_SLASH, "/");
+  return plain.toLowerCase().toUpperCase().toLowerCase().replace(FINAL_SIGMA, "σ").normalize("NFKC");
 }
 
 /** A run of characters that are not letters, marks or digits. */

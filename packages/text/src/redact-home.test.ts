@@ -10,7 +10,9 @@ const WINDOWS = "C:\\Users\\";
 const WINDOWS_JSON = "D:\\\\Users\\\\";
 const WINDOWS_SLASH = "c:/users/";
 const WINDOWS_MIXED = "e:\\USERS/";
-const FOLDERS = [LINUX, MAC, WINDOWS, WINDOWS_JSON, WINDOWS_SLASH, WINDOWS_MIXED];
+const DRIVES = ["/mnt/c/Users/", "/c/Users/", "/D/Users/", "/cygdrive/c/Users/"];
+const VAR = "/var/home/";
+const FOLDERS = [LINUX, MAC, WINDOWS, WINDOWS_JSON, WINDOWS_SLASH, WINDOWS_MIXED, ...DRIVES, VAR];
 
 describe("redactHomeFolders", () => {
   it("puts <user> in place of the name in each form of a home folder", () => {
@@ -70,8 +72,34 @@ describe("redactHomeFolders", () => {
     expect(findHomeFolders(`${"C:/Users/"}tess`)).toHaveLength(1);
   });
 
+  it("finds a Windows folder in WSL, Git Bash and Cygwin, and a folder below /var", () => {
+    for (const home of [...DRIVES, VAR]) {
+      expect(redactHomeFolders(`${home}alex/src`)).toBe(`${home}<user>/src`);
+      expect(redactHomeFolders(`cd "${home}alex" && ls ${home}runner`)).toBe(`cd "${home}<user>" && ls ${home}runner`);
+      // The span starts at the first folder of the path.
+      expect(findHomeFolders(`ls ${home}alex`)).toEqual([{ start: 3, nameStart: 3 + home.length, end: 7 + home.length, name: "alex" }]);
+      expect(redactHomeFolders(`${LINUX}blair${home}alex`)).toBe(`/home/<user>${home}<user>`);
+    }
+    // The name `mnt` is a user here, so the folder after it is a drive folder in the two passes.
+    const twice = `${LINUX}mnt/c${MAC}alex`;
+    expect(redactHomeFolders(twice)).toBe("/home/<user>/c/Users/<user>");
+    expect(redactHomeFolders(redactHomeFolders(twice))).toBe(redactHomeFolders(twice));
+  });
+
   it("changes no text that only looks like a home folder", () => {
     for (const text of [
+      `~/c${MAC}uma`,
+      `docs/mnt/c${MAC}uma`,
+      `x/cygdrive/c${MAC}uma`,
+      `/data/c${MAC}uma`,
+      `/cd${MAC}uma`,
+      `/mnt/cd${MAC}uma`,
+      `/mnt/1${MAC}uma`,
+      `/mnt/c${LINUX}uma`,
+      `/c${LINUX}uma`,
+      `/var${MAC}uma`,
+      `my/var${LINUX}uma`,
+      `/srv${LINUX}uma`,
       `~${LINUX}uma`,
       `a.b${LINUX}uma`,
       `x${MAC}uma`,
@@ -122,7 +150,7 @@ describe("findHomeFolders", () => {
 const anonymous = new Set(ANONYMOUS_HOME_NAMES);
 const personName = fc.stringMatching(/^[A-Za-z][A-Za-z0-9._-]{1,11}$/).filter((name) => !anonymous.has(name.toLowerCase()));
 const folder = fc.constantFrom(...FOLDERS);
-const piece = fc.oneof(fc.string({ maxLength: 6 }), fc.constantFrom(...FOLDERS, "/", "\\", " ", ":", "~", ".", "<user>", "runner"), personName);
+const piece = fc.oneof(fc.string({ maxLength: 6 }), fc.constantFrom(...FOLDERS, "/mnt", "/c", "/cygdrive", "/var", "/", "\\", " ", ":", "~", ".", "<user>", "runner"), personName);
 const text = fc.array(piece, { maxLength: 14 }).map((pieces) => pieces.join(""));
 
 describe("the properties of redactHomeFolders", () => {

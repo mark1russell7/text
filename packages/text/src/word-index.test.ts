@@ -89,6 +89,15 @@ describe("the marks and the snippet", () => {
   });
 });
 
+describe("the marks of a word with a character of no width", () => {
+  it("are the marks of the full word", () => {
+    const text = "The pro\u00ADcess\u200B time";
+    expect(textWords(text)).toEqual(["the", "process", "time"]);
+    expect(markRanges(text, ["process"])).toEqual([[4, 12]]);
+    expect(markRanges(text, ["time"])).toEqual([[14, 18]]);
+  });
+});
+
 describe("the word index", () => {
   it("puts the exact word before a longer word, and a title before a body", () => {
     const index = new WordIndex();

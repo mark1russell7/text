@@ -7,25 +7,16 @@
 
 import { searchKey } from "./search.ts";
 
-/** The quote marks that `passageKey` changes to the apostrophe: the single quotes, the low and the reversed single quotes, and the prime. */
-const SINGLE_QUOTES = /[\u2018\u2019\u201A\u201B\u2032\u02BC]/gu;
-/** The quote marks that `passageKey` changes to the double quote: the double quotes, the low and the reversed double quotes and the guillemets. NFKC changes a double prime to two primes. */
-const DOUBLE_QUOTES = /[\u201C\u201D\u201E\u201F\u00AB\u00BB]/gu;
-/** The dashes that `passageKey` changes to the hyphen-minus. They are the hyphen, the non-breaking hyphen, the figure dash, the en dash and the em dash, the bar and the minus sign. */
-const DASHES = /[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/gu;
-/** The characters with no width that `passageKey` removes: the soft hyphen, the zero-width space, the joiners and the byte order mark. */
-const NO_WIDTH = /[\u00AD\u200B\u200C\u200D\u2060\uFEFF]/gu;
-/** A grapheme of white space only. */
+/** The key of a grapheme of white space only. */
 const SPACE = /^\s+$/u;
 
 /** The grapheme segmenter of `passageKey` and `findPassage`. The module makes it one time, at the first use. */
 let graphemeSegmenter: Intl.Segmenter | undefined;
 
-/** This function gives the key of one grapheme. A grapheme of white space gives one space. */
+/** This function gives the key of one grapheme. A grapheme of white space gives one space, also with a joiner in it. */
 function graphemeKey(segment: string): string {
-  // A joiner is a part of the grapheme before it, so the test of white space comes after the removal.
-  const clean = segment.replace(NO_WIDTH, "");
-  return SPACE.test(clean) ? " " : searchKey(clean).replace(SINGLE_QUOTES, "'").replace(DOUBLE_QUOTES, '"').replace(DASHES, "-");
+  const key = searchKey(segment);
+  return SPACE.test(key) ? " " : key;
 }
 
 /** The keys of the code units that `isPlain` accepts, by code unit. The function `graphemeKey` is slow. */
@@ -102,10 +93,9 @@ function keyOf(text: string, mark?: (unit: number, place: number) => void): stri
  * This function gives the key of a text for a passage search. `findPassage` compares the keys of two texts. The function
  * does these steps on each grapheme of the text:
  *
- * 1. It removes the characters with no width: the soft hyphen, the zero-width space, the joiners and the byte order mark.
- * 2. It applies `searchKey`. Thus the case of the letters and the NFKC forms are not significant.
- * 3. It changes each curly or low quote mark and each prime to the apostrophe or to the double quote. It changes each dash and the minus sign to the hyphen-minus.
- * 4. It changes each run of white space to one space, and it removes the white space at the start and at the end.
+ * 1. It applies `searchKey`. Thus the case of the letters and the NFKC forms are not significant. The form of a quote mark or a
+ *    dash and the characters with no width are not significant too.
+ * 2. It changes each run of white space to one space, and it removes the white space at the start and at the end.
  *
  * Accents and punctuation stay. A hyphen at the end of a line stays, because the function cannot tell it from a real hyphen.
  *
