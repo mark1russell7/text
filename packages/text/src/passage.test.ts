@@ -1,6 +1,7 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { findPassage, passageKey, splitPassages } from "./passage.ts";
+import { findPassage, passageFinder, passageKey, splitPassages } from "./passage.ts";
+import { searchKey } from "./search.ts";
 
 describe("passageKey", () => {
   it("folds the case, the quote marks, the dashes and the white space", () => {
@@ -68,6 +69,83 @@ describe("findPassage", () => {
       // The span holds the passage again, so the span is a real place of the key in the text.
       expect(passageKey(text.slice(span!.start, span!.end)).includes(passageKey(passage)), JSON.stringify([text, passage])).toBe(true);
     }
+  });
+});
+
+describe("the short way of the plain code units", () => {
+  // The model reads each grapheme of the full text with the segmenter, and it keeps the place of each unit of the key.
+  const model = (text: string): { key: string; starts: number[]; ends: number[] } => {
+    const out = { key: "", starts: [] as number[], ends: [] as number[] };
+    for (const { segment, index } of new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text)) {
+      const clean = segment.replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/gu, "");
+      const key = /^\s*$/u.test(clean)
+        ? clean.slice(0, 1).replace(/\s/u, " ")
+        : searchKey(clean)
+            .replace(/[\u2018-\u201B\u2032\u02BC]/gu, "'")
+            .replace(/[\u201C-\u201F\u00AB\u00BB]/gu, '"')
+            .replace(/[\u2010-\u2015\u2212]/gu, "-");
+      if (key === " " && (out.key === "" || out.key.endsWith(" "))) continue;
+      out.key += key;
+      for (let unit = 0; unit < key.length; unit++) {
+        out.starts.push(index);
+        out.ends.push(index + segment.length);
+      }
+    }
+    out.key = out.key.replace(/ $/u, "");
+    return out;
+  };
+  const PARTS = ["a", "B", " ", "\r", "\n", "\r\n", "\u2019", "\u201C", "\u2014", "\u00AD", "\u200D", "\u0301", "\u00E9", "\u00DF", "\u00A9", "\u00A8", "\u{1F469}", "\u4E2D", "\u2028", "\uD800", "\uFEFF", "\u0600", "\uFDFA", "-"];
+
+  it("gives the key and the span of the segmenter, on 2000 seeded texts", () => {
+    const r = random("text/plain-units");
+    for (let run = 0; run < 2000; run++) {
+      const text = Array.from({ length: r.int(1, 16) }, () => r.pick(PARTS)).join("");
+      const { key, starts, ends } = model(text);
+      expect(passageKey(text), JSON.stringify(text)).toBe(key);
+      const from = r.int(0, text.length - 1);
+      const passage = text.slice(from, r.int(from + 1, text.length));
+      const needle = model(passage).key;
+      const at = needle === "" ? -1 : key.indexOf(needle);
+      expect(findPassage(text, passage), JSON.stringify([text, passage])).toEqual(at < 0 ? undefined : { start: starts[at], end: ends[at + needle.length - 1] });
+    }
+  });
+
+  it("gives the key and the span of the segmenter in long runs of common characters", () => {
+    const r = random("text/common-runs");
+    const words = ["Boil", " ", " ", "\r\n", "\n", "\t", "water", "\u2019s", "\u201C", "\u2026", "Stra\u00DFe", "\u00E9", "\u00A0", "\u2014"];
+    for (const odd of ["e\u0301", "\u4E2D", "\u00AD", "\u00A8", "\u2017", "\u200D", "\u0600", "\r"]) {
+      const text = Array.from({ length: 6000 }, (_, at) => (at % 1500 === 1499 ? odd : r.pick(words))).join("");
+      const { key, starts, ends } = model(text);
+      expect(passageKey(text)).toBe(key);
+      const find = passageFinder(text);
+      for (let run = 0; run < 100; run++) {
+        const place = r.int(0, key.length - 40);
+        const passage = text.slice(starts[place], ends[place + 39]);
+        const needle = model(passage).key;
+        const at = key.indexOf(needle);
+        expect(find(passage), JSON.stringify([odd, passage])).toEqual({ start: starts[at], end: ends[at + needle.length - 1] });
+      }
+    }
+  });
+
+  it("finds many passages at each place of a long text with one finder", () => {
+    const r = random("text/passage-finder");
+    const text = Array.from({ length: 30_000 }, () => r.pick(PARTS)).join("");
+    const { key, starts, ends } = model(text);
+    const find = passageFinder(text);
+    // The places around each step of 4096 units, and seeded places.
+    const places = [0, 1, 4095, 4096, 4097, 8191, 8192, 8193, key.length - 30, ...Array.from({ length: 200 }, () => r.int(0, key.length - 30))];
+    for (const place of places) {
+      const passage = text.slice(starts[place], ends[place + 29]);
+      const needle = passageKey(passage);
+      const at = key.indexOf(needle);
+      expect(at, String(place)).toBeGreaterThanOrEqual(0);
+      expect(find(passage), String(place)).toEqual({ start: starts[at], end: ends[at + needle.length - 1] });
+    }
+    // A passage that goes across some steps.
+    expect(find(text)).toEqual({ start: starts[0], end: ends[key.length - 1] });
+    expect(find("not in the text")).toBeUndefined();
+    expect(find(" ")).toBeUndefined();
   });
 });
 

@@ -13,7 +13,8 @@ import { searchKey, searchWords } from "./search.ts";
  *   a swap moved is not edited again.
  * - The function counts code points, so a character outside the Basic Multilingual Plane counts as one.
  * - The function compares the texts as they are. For a search that ignores case, give the keys of `searchKey`.
- * - With `limit`, the function stops when the distance is above `limit`, and gives `limit + 1`.
+ * - With `limit`, the function stops when the distance is above `limit`, and gives `limit + 1`. It reads only the part
+ *   of the table near the diagonal, so its time is the length of the texts times `limit`.
  *
  * @param a - The first text.
  * @param b - The second text.
@@ -49,9 +50,14 @@ export function editDistance(a: string, b: string, limit: number = Number.POSITI
   let last: number[] = Array.from({ length: y.length + 1 }, (_, j) => j);
   let row: number[] = new Array<number>(y.length + 1).fill(0);
   for (let i = 1; i <= x.length; i++) {
-    row[0] = i;
-    let least = i;
-    for (let j = 1; j <= y.length; j++) {
+    // A cell more than `limit` columns from the diagonal has a distance above the limit. The loop does not read it, and
+    // the cell on each side of the band gets a value above the limit.
+    const from = Math.max(1, i - limit);
+    const to = Math.min(y.length, i + limit);
+    let least = from === 1 ? i : above;
+    row[from - 1] = least;
+    if (to < y.length) row[to + 1] = above;
+    for (let j = from; j <= to; j++) {
       let cell = Math.min(last[j]! + 1, row[j - 1]! + 1, last[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
       if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) cell = Math.min(cell, before[j - 2]! + 1);
       row[j] = cell;

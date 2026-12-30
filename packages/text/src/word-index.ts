@@ -91,7 +91,8 @@ export function wordCounts(texts: Iterable<WeightedText>): Map<string, number> {
   return counts;
 }
 
-const WORD_RUN = /[\p{L}\p{M}\p{N}]+/gu;
+/** A word of a text. A character with no width in a word, for example a soft hyphen, is a part of it, because `searchKey` removes it. */
+const WORD_RUN = /[\p{L}\p{M}\p{N}]+(?:[\u00AD\u200B-\u200D\u2060\uFEFF]+[\p{L}\p{M}\p{N}]+)*/gu;
 const segmenter = new Intl.Segmenter("en", { granularity: "word" });
 
 /** This function gives the ranges of the words of a text that agree with a word of a search (`wordAgrees`), in their order. */

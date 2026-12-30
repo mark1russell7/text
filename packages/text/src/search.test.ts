@@ -2,6 +2,7 @@ import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
 import { searchKey, wordSearch } from "./index.ts";
+import { passageKey } from "./passage.ts";
 import { cosineSimilarity, matchKey, inverseDocumentFrequency, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
 
 describe("searchKey", () => {
@@ -30,6 +31,24 @@ describe("searchKey", () => {
     expect(searchKey("café")).toBe(searchKey("café"));
   });
 
+  it("has one form for each quote mark, dash and slash of a fraction, and for a text with a character of no width", () => {
+    const forms: Readonly<Record<string, string>> = {
+      "'": "\u2018\u2019\u201A\u201B\u2032\u02BC\uFF07",
+      '"': "\u201C\u201D\u201E\u201F\u00AB\u00BB\uFF02",
+      "-": "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFF0D",
+      "/": "\u2044\uFF0F",
+      "": "\u00AD\u200B\u200C\u200D\u2060\uFEFF",
+    };
+    for (const [form, marks] of Object.entries(forms)) {
+      for (const mark of marks) expect(searchKey(`a${mark}b`), mark.charCodeAt(0).toString(16)).toBe(`a${form}b`);
+      // A passage search uses the same forms.
+      for (const mark of marks) expect(passageKey(`a${mark}b`), mark.charCodeAt(0).toString(16)).toBe(`a${form}b`);
+    }
+    expect(searchKey("\u00BD")).toBe("1/2");
+    // An accent after a removed character goes to its letter.
+    expect(searchKey("e\u00AD\u0301")).toBe("\u00E9");
+  });
+
   it("keeps accents", () => {
     expect(searchKey("café")).not.toBe(searchKey("cafe"));
   });
@@ -46,6 +65,15 @@ describe("searchKey", () => {
 });
 
 describe("wordSearch", () => {
+  it("finds a word with a different quote mark or dash, a fraction, and a word with a soft hyphen", () => {
+    expect(wordSearch("don't")("They don\u2019t boil it")).toBe(true);
+    expect(wordSearch("\u201Cboil\u201D")('Then "boil" it')).toBe(true);
+    expect(wordSearch("1-2")("in 1\u20132 hours")).toBe(true);
+    expect(wordSearch("1/2")("Add \u00BD cup")).toBe(true);
+    expect(wordSearch("process")("the pro\u00ADcess time")).toBe(true);
+    expect(searchWords("Don\u2019t pro\u00ADcess")).toEqual(searchWords("don't process"));
+  });
+
   it("finds a text that has each word, in any order and in any case", () => {
     const test = wordSearch("news WORLD");
     expect(test("World News Today")).toBe(true);

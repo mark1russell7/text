@@ -1,6 +1,7 @@
 /**
- * The cases of the speed gate of this package: the escapes, the redaction of a log and the rank of a set of texts. Each case loads the code from a
- * checkout, so one script times the base commit and the head. The inputs have seeds, so each child gets the same texts.
+ * The cases of the speed gate of this package: the escapes, the redaction of a log, the rank of a set of texts and the word index.
+ * Each case loads the code from a checkout, so one script times the base commit and the head. The inputs have seeds, so each
+ * child gets the same texts. The growth gate has the cases that need more than one size (`growth-cases.ts`).
  */
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -11,6 +12,7 @@ type Escape = typeof import("../src/escape.ts");
 type Redact = typeof import("../src/redact.ts");
 type Bm25 = typeof import("../src/bm25.ts");
 type Search = typeof import("../src/search.ts");
+type Index = typeof import("../src/word-index.ts");
 
 /** This function loads a module of the package from the folder of the package. */
 async function load<T>(folder: string, file: string): Promise<T> {
@@ -80,6 +82,11 @@ export const PACKAGE_CASES: Readonly<Record<string, SpeedCase>> = {
     const lines = logOf(500);
     return armOf(() => lines.map((line) => redactSecretShapes(line, { shapes })));
   },
+  "redact the context shapes of 500 lines": async (folder) => {
+    const { CONTEXT_SHAPES, redactSecretShapes } = await load<Redact>(folder, "redact.ts");
+    const lines = logOf(500);
+    return armOf(() => lines.map((line) => redactSecretShapes(line, { shapes: CONTEXT_SHAPES })));
+  },
   "redact two known secrets in 500 lines": async (folder) => {
     const { redactSecrets } = await load<Redact>(folder, "redact.ts");
     const lines = logOf(500);
@@ -95,6 +102,22 @@ export const PACKAGE_CASES: Readonly<Record<string, SpeedCase>> = {
     const { rankDocuments } = await load<Search>(folder, "search.ts");
     const texts = textsOf("text/speed/rank", 1000, 30);
     return armOf(() => rankDocuments(texts, ["ba", "gami", "lone", "sutane"], "smooth"));
+  },
+  "put 1000 texts into a word index": async (folder) => {
+    const { WordIndex, wordCounts } = await load<Index>(folder, "word-index.ts");
+    const counts = textsOf("text/speed/index", 1000, 30).map((words) => wordCounts([{ text: words.join(" "), weight: 1 }]));
+    return armOf(() => {
+      const index = new WordIndex();
+      for (const [at, words] of counts.entries()) index.set(String(at), "all", words);
+      return [index.size, index.words];
+    });
+  },
+  "search a word index of 1000 texts, also with typos": async (folder) => {
+    const { WordIndex, searchTerms, wordCounts } = await load<Index>(folder, "word-index.ts");
+    const index = new WordIndex();
+    for (const [at, words] of textsOf("text/speed/index", 1000, 30).entries()) index.set(String(at), "all", wordCounts([{ text: words.join(" "), weight: 1 }]));
+    const terms = searchTerms("bacodi gami lone", 8);
+    return armOf(() => [index.search(terms), index.search(terms, { near: true })]);
   },
 };
 

@@ -143,7 +143,8 @@ export function truncate(text: string, max: number, options: TruncateOptions = {
   const start = text.slice(0, endOf(text, room, unit, boundary));
   // A grapheme of the text can join a grapheme of the mark. A join gives fewer graphemes, never more (UAX #29).
   if (boundary !== "word") return start + end;
-  return (start.replace(/[\s\p{P}]+$/u, "") || text.slice(0, endOf(text, room, unit, "grapheme"))) + end;
+  // The lookbehind lets a match start only at the start of a run. Without it, a long run inside the text takes quadratic time.
+  return (start.replace(/(?<![\s\p{P}])[\s\p{P}]+$/u, "") || text.slice(0, endOf(text, room, unit, "grapheme"))) + end;
 }
 
 /**

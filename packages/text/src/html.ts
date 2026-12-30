@@ -10,7 +10,7 @@ export interface HtmlElement {
   readonly name: string;
   /**
    * The attributes of the start tag. Each name is in lower case. A value has no quotes, and its character references stay
-   * as in the HTML. An attribute with no value has an empty value. When a tag has a name two times, the first value counts.
+   * as in the HTML, unless the scan has the option `decodeAttribute`. An attribute with no value has an empty value. When a tag has a name two times, the first value counts.
    */
   readonly attributes: Readonly<Record<string, string>>;
   /** The index of the "<" of the start tag in the HTML, in UTF-16 code units. */
@@ -33,6 +33,12 @@ export interface HtmlScan {
 export interface HtmlScanOptions {
   /** The names of the elements whose content gives no text and no element. The default is `HTML_SKIP`. */
   readonly skip?: readonly string[];
+  /**
+   * This function gives the value of an attribute from its text in the HTML. The default is the text with no change.
+   * Give `decodeReferences(value, { in: "attribute" })` of the entry `./references` for the values that a browser gives.
+   * The scan does not import that function, because its table of names is larger than the scan.
+   */
+  readonly decodeAttribute?: (value: string) => string;
 }
 
 /** The elements that the scan skips by default. A script and a style hold code, not text, and a template is not on the page. */
@@ -69,7 +75,7 @@ function searchIn(source: string): Search {
 }
 
 /** This function reads the start tag at `lt`. It gives undefined for a tag with no ">" after it. */
-function readTag(html: string, lower: string, lt: number): { element: HtmlElement; end: number } | undefined {
+function readTag(html: string, lower: string, lt: number, decode: (value: string) => string): { element: HtmlElement; end: number } | undefined {
   let at = lt + 1;
   while (!endsName(lower.charAt(at))) at += 1;
   const name = lower.slice(lt + 1, at);
@@ -104,7 +110,7 @@ function readTag(html: string, lower: string, lt: number): { element: HtmlElemen
         value = html.slice(next, at);
       }
     }
-    if (!attributes.has(key)) attributes.set(key, value);
+    if (!attributes.has(key)) attributes.set(key, decode(value));
   }
   return undefined;
 }
@@ -127,17 +133,20 @@ function endTagOf(lower: string, name: string, from: number, search: Search): { 
  * This function scans HTML for its text and its start tags, from the left to the right, in one pass.
  *
  * - A comment, a tag, a doctype and a processing instruction give no text. Each gives one space.
- * - The content of an element of `skip`, to its end tag, gives no text and no element.
+ * - The content of an element of `skip`, to its end tag, gives no text and no element. An element of the same name in it has
+ *   its own end tag. Thus the scan skips a template in a template as a whole.
  * - The content of a script, a style, a title or a text area that the scan does not skip is text with no tags.
  * - A "<" starts a tag only before a letter, "/", "!" or "?", as in HTML. Each other "<" is text, as in `1 < 2`.
  * - A comment or a skipped element with no end is text, and the scan continues in it. A tag with no ">" ends the scan,
- *   and the rest of the HTML is text.
+ *   and the rest of the HTML is text. In an element of `skip`, the scan then continues after the end tag of that element.
+ * - The scan does not close an element that has no end tag. Thus the first item of `<li>a<li>b</li>` is text when `skip` has `li`.
  *
  * @param html - The HTML, a document or a part of one.
- * @param options - The elements to skip. The default is `HTML_SKIP`.
+ * @param options - The elements to skip, with `HTML_SKIP` as the default, and the decoder of an attribute value.
  * @returns The text and the start tags.
  */
 export function scanHtml(html: string, options: HtmlScanOptions = {}): HtmlScan {
+  const decode = options.decodeAttribute ?? ((value) => value);
   const skip = new Set((options.skip ?? HTML_SKIP).map((name) => name.toLowerCase()));
   // Only A to Z go to lower case, so each index of the copy is an index of the HTML.
   const lower = html.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
@@ -145,33 +154,71 @@ export function scanHtml(html: string, options: HtmlScanOptions = {}): HtmlScan 
   const unclosed = new Set<string>();
   const parts: string[] = [];
   const elements: HtmlElement[] = [];
+  // The open elements to skip, each with the parts and the elements before its content, and the count of each name in the list.
+  const open: { name: string; parts: number; elements: number }[] = [];
+  const depth = new Map<string, number>();
+  const count = (name: string, step: number): void => void depth.set(name, (depth.get(name) ?? 0) + step);
+  /** This function closes the last open element of a name and each open element in it. Their content goes away. */
+  const close = (name: string): void => {
+    let last;
+    do {
+      last = open.pop()!;
+      count(last.name, -1);
+    } while (last.name !== name);
+    parts.length = last.parts;
+    elements.length = last.elements;
+  };
   let at = 0;
   for (let lt = search("<", 0); lt !== -1; lt = search("<", Math.max(at, lt + 1))) {
     const next = lower.charAt(lt + 1);
     let end: number;
     if (lower.startsWith("<!--", lt)) {
       // A comment can end at once: `<!-->` and `<!--->` are comments.
-      const close = search("-->", lt + 2);
-      if (close === -1) continue;
-      end = close + 3;
+      const dashes = search("-->", lt + 2);
+      if (dashes === -1) continue;
+      end = dashes + 3;
     } else if (next === "/" || next === "!" || next === "?") {
       const gt = search(">", lt + 2);
       if (gt === -1) break;
       end = gt + 1;
+      if (next === "/") {
+        let stop = lt + 2;
+        while (!endsName(lower.charAt(stop))) stop += 1;
+        const name = lower.slice(lt + 2, stop);
+        if (depth.get(name)) {
+          close(name);
+          at = end;
+          continue;
+        }
+      }
     } else if (next >= "a" && next <= "z") {
-      const tag = readTag(html, lower, lt);
-      if (tag === undefined) break;
+      const tag = readTag(html, lower, lt, decode);
+      if (tag === undefined) {
+        // A tag with no end in an element to skip does not end the scan: the scan looks only for the end tag of that element.
+        const ends = [...new Set(open.map(({ name }) => name).reverse())].map((name) => ({ name, tag: endTagOf(lower, name, lt, search) }));
+        const first = ends.find((item) => item.tag !== undefined);
+        if (first?.tag === undefined) break;
+        close(first.name);
+        at = first.tag.end;
+        continue;
+      }
       elements.push(tag.element);
       end = tag.end;
       const { name } = tag.element;
       const skipped = skip.has(name);
-      if ((skipped || RAW_TEXT.includes(name)) && !unclosed.has(name)) {
-        const close = endTagOf(lower, name, end, search);
-        if (close === undefined) unclosed.add(name);
+      if (!RAW_TEXT.includes(name)) {
+        if (skipped) {
+          // The space of the start tag is the space of the full element.
+          open.push({ name, parts: parts.length + 2, elements: elements.length });
+          count(name, 1);
+        }
+      } else if (!unclosed.has(name)) {
+        const endTag = endTagOf(lower, name, end, search);
+        if (endTag === undefined) unclosed.add(name);
         else {
           parts.push(html.slice(at, lt), " ");
-          if (!skipped) parts.push(html.slice(end, close.start), " ");
-          at = close.end;
+          if (!skipped) parts.push(html.slice(end, endTag.start), " ");
+          at = endTag.end;
           continue;
         }
       }

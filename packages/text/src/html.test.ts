@@ -80,6 +80,59 @@ describe("scanHtml", () => {
     expect(words(scanHtml("<p>a</p><!-- b"))).toBe("a <!-- b");
   });
 
+  it("skips an element with an element of the same name in it as a whole", () => {
+    expect(scanHtml("<template><template>a</template>b</template>c")).toEqual({ text: " c", elements: [{ name: "template", attributes: {}, start: 0 }] });
+    const divs = scanHtml("x<div>a<p>1</p><DIV>b</DIV >c</div>d<div>e</div>f", { skip: ["div"] });
+    expect(divs.text).toBe("x d f");
+    expect(divs.elements.map(({ name, start }) => [name, start])).toEqual([["div", 1], ["div", 36]]);
+    // An end tag of a skipped element closes the elements in it that have no end tag. A script in it hides an end tag.
+    expect(words(scanHtml("<nav>a<aside>b</nav>c</aside>d", { skip: ["nav", "aside"] }))).toBe("c d");
+    expect(words(scanHtml('<template><script>"</template>"</script>a</template>b'))).toBe("b");
+  });
+
+  it("ends a skipped element at its end tag also after a tag with no closing quote", () => {
+    expect(words(scanHtml('<template><a title="x></template><p>Body</p>'))).toBe("Body");
+    expect(words(scanHtml('<nav><aside><a title="x></aside>a</nav>b', { skip: ["nav", "aside"] }))).toBe("b");
+    expect(words(scanHtml('<nav><aside><a title="x></nav>b', { skip: ["nav", "aside"] }))).toBe("b");
+    expect(scanHtml('<template>a<a title="x>b').text).toBe(' a<a title="x>b');
+    expect(scanHtml(`${"<nav>".repeat(50_000)}<a title="x>${"</navx>".repeat(50_000)}`, { skip: ["nav"] }).elements).toHaveLength(50_000);
+  });
+
+  it("keeps the content of a skipped element with no end tag, and skips the complete element in it", () => {
+    expect(words(scanHtml("<div>a<div>b</div>c", { skip: ["div"] }))).toBe("a c");
+    expect(words(scanHtml("a</div>b", { skip: ["div"] }))).toBe("a b");
+    expect(words(scanHtml("<li>a<li>b</li>c", { skip: ["li"] }))).toBe("a c");
+  });
+
+  it("gives the text outside the skipped elements of 1000 seeded trees", () => {
+    const r = random("text/scan-html/trees");
+    const tree = (depth: number, hidden: boolean): { html: string; seen: string } => {
+      let [html, seen] = ["", ""];
+      for (let part = r.int(0, 3); part >= 0; part--) {
+        const word = `w${String(r.int(0, 999))} `;
+        html += word;
+        if (!hidden) seen += word;
+        if (depth === 0) continue;
+        const name = r.pick(["div", "p", "template", "nav"]);
+        const inner = tree(depth - 1, hidden || name === "template" || name === "nav");
+        html += `<${name}>${inner.html}</${name}>`;
+        seen += inner.seen;
+      }
+      return { html, seen };
+    };
+    for (let run = 0; run < 1000; run++) {
+      const { html, seen } = tree(r.int(0, 4), false);
+      expect(words(scanHtml(html, { skip: ["template", "nav"] })), html).toBe(seen.trim());
+    }
+  });
+
+  it("gives each attribute value to the decoder of the option", () => {
+    const html = '<a href="?a=1&copy=2&amp;b=&#51;" title=&lt;b&gt; hidden title="&amp;">t</a>';
+    const decodeAttribute = (value: string): string => decodeReferences(value, { in: "attribute" });
+    expect(scanHtml(html, { decodeAttribute }).elements[0]?.attributes).toEqual({ href: "?a=1&copy=2&b=3", title: "<b>", hidden: "" });
+    expect(scanHtml(html).elements[0]?.attributes).toEqual({ href: "?a=1&copy=2&amp;b=&#51;", title: "&lt;b&gt;", hidden: "" });
+  });
+
   it("reads the short comments of HTML", () => {
     expect(words(scanHtml("a<!-->b<!--->c<!---->d"))).toBe("a b c d");
   });
@@ -106,6 +159,8 @@ describe("scanHtml", () => {
     expect(words(scanHtml("<script>x</scriptx>".repeat(n)))).toBe(Array.from({ length: n }, () => "x").join(" "));
     expect(scanHtml(`a${"<".repeat(n)}`).text).toBe(`a${"<".repeat(n)}`);
     expect(scanHtml(`<p>a</p>${'<a title="'.repeat(n)}`).elements).toHaveLength(1);
+    expect(scanHtml(`${"<template>".repeat(n)}a${"</template>".repeat(n)}b`).text).toBe(" b");
+    expect(names(scanHtml("<nav><aside></nav>".repeat(n), { skip: ["nav", "aside"] }))).toHaveLength(n);
   });
 
   it("gives a start at a \"<\" in order, and the text itself for a text with no tag, on 2000 seeded strings", () => {
@@ -140,9 +195,10 @@ const IDENTIFIERS = TABLE.flatMap(({ name, value, legacy }) => [{ id: `${name};`
 
 /**
  * This function is a second decoder, for the tests: it tries each identifier of the table at each "&" and keeps the
- * longest match. It is slow, but it has no limit on a run of letters and no index of the names.
+ * longest match. It is slow, but it has no limit on a run of letters and no index of the names. With `inAttribute`, a match with
+ * no ";" before "=", a letter or a digit stays as text.
  */
-function slowDecode(text: string): string {
+function slowDecode(text: string, inAttribute = false): string {
   let out = "";
   let at = 0;
   while (at < text.length) {
@@ -168,6 +224,7 @@ function slowDecode(text: string): string {
     for (const candidate of IDENTIFIERS) {
       if (text.startsWith(candidate.id, at + 1) && candidate.id.length > (best?.id.length ?? 0)) best = candidate;
     }
+    if (inAttribute && best?.id.endsWith(";") === false && /^[=0-9A-Za-z]/.test(text.slice(at + 1 + best.id.length))) best = undefined;
     out += best?.value ?? "&";
     at += 1 + (best?.id.length ?? 0);
   }
@@ -226,6 +283,17 @@ describe("decodeReferences", () => {
     expect(decodeReferences("I'm &notit; I tell you")).toBe("I'm ¬it; I tell you");
     expect(decodeReferences("I'm &notin; I tell you")).toBe("I'm ∉ I tell you");
     expect(decodeReferences("&amp;&ampx&amp &AMP;&AMP&lt3 &copy2026 &not")).toBe("&&x& &&<3 ©2026 ¬");
+  });
+
+  it("keeps a legacy name with no semicolon before =, a letter or a digit in an attribute value", () => {
+    const decode = (text: string): string => decodeReferences(text, { in: "attribute" });
+    expect(decode("?a=1&copy=2&copy2&copyx&copy;=&copy")).toBe("?a=1&copy=2&copy2&copyx©=©");
+    // The longest name counts first: `&notit;` has the name `not`, and a letter follows it.
+    expect(decode("I'm &notit; I tell you &notin; &not-in &amp &lt\"")).toBe("I'm &notit; I tell you ∉ ¬-in & <\"");
+    // A numeric reference has the same rule in the two places.
+    expect(decode("&#65=&#x42g")).toBe("A=Bg");
+    expect(decodeReferences("?a=1&copy=2", { in: "content" })).toBe("?a=1©=2");
+    for (const text of referenceTexts("text/decode-references/attribute", 3000)) expect(decode(text)).toBe(slowDecode(text, true));
   });
 
   it("keeps a name with no semicolon that is not a legacy name, and a name with the wrong case", () => {

@@ -788,6 +788,22 @@ describe("CONTEXT_SHAPES", () => {
   });
 });
 
+describe("the shape url-password", () => {
+  const spans = (text: string): string[] =>
+    findSecretShapes(
+      text,
+      CONTEXT_SHAPES.filter((shape) => shape.id === "url-password"),
+    ).map((match) => text.slice(match.start, match.end));
+
+  it("reads the scheme before the password, as a match from the start of the scheme does", () => {
+    expect(spans("git+https://u:pw1@h and HTTPS://:pw2@h")).toEqual(["pw1", "pw2"]);
+    expect(spans(`${"a+".repeat(50)}https://u:pw@h`)).toEqual(["pw"]);
+    // A letter after a "+" starts a scheme too, and a digit does not.
+    expect(spans("1+https://u:pw@h")).toEqual(["pw"]);
+    for (const text of ["://u:pw@h", "1://u:pw@h", "_https://u:pw@h", "1https://u:pw@h", ".https://u:pw@h"]) expect(spans(text), text).toEqual([]);
+  });
+});
+
 describe("REFUSE_SHAPES", () => {
   const refuse = [...SECRET_SHAPES, ...REFUSE_SHAPES];
   const kinds = (text: string): string[] => findSecretShapes(text, refuse).map((match) => match.shape);

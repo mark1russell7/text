@@ -76,7 +76,7 @@ describe("the entries", () => {
     expect(Object.keys(links)).toEqual(["textLinks"]);
     expect(Object.keys(base64).sort()).toEqual(["base64Size", "decodeBase64", "decodeBase64Url", "encodeBase64", "encodeBase64Url"]);
     expect(Object.keys(template).sort()).toEqual(["fillTemplate", "templateVariables"]);
-    expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageKey", "splitPassages"]);
+    expect(Object.keys(passage).sort()).toEqual(["findPassage", "passageFinder", "passageKey", "splitPassages"]);
     expect(Object.keys(search).sort()).toEqual(["cosineSimilarity", "inverseDocumentFrequency", "matchKey", "rankDocuments", "rankerOf", "searchKey", "searchWords", "termVector", "wordSearch"]);
     expect(Object.keys(typo).sort()).toEqual(["editDistance", "typoEdits", "typoSearch"]);
     expect(Object.keys(lines).sort()).toEqual(["DEFAULT_MAX_LINE_LENGTH", "placeAt", "textLines"]);

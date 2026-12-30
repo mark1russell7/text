@@ -402,7 +402,8 @@ function shapesAt(place: string, options?: SecretNameOptions): SecretShape[] {
       RUN_START,
     ),
     contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${name}${SPACE}+(?![-<>|])${QUOTE}${place}${VALUE}`, "i", OPTION_START),
-    contextShapeOf("url-password", "the password in the user part of a URL", `\\w[\\w+.-]*://[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`, "i", RUN_START),
+    // The match starts at "://", and the pattern reads the scheme before it. A match from the scheme takes quadratic time on "a+a+a+".
+    contextShapeOf("url-password", "the password in the user part of a URL", `://(?<=${NAME_START}[a-z][a-z0-9+.-]*://)[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`, "i", ""),
     headerShapeOf("authorization", "the credential of an HTTP Authorization header", "(?:Proxy-)?Authorization", `(?:${SCHEMES}[ \\t]+)?`, place, `${ONE_CREDENTIAL}|[^\\n]+`),
     headerShapeOf("cookie", "the cookies of an HTTP Cookie or Set-Cookie header", "(?:Set-)?Cookie", "", place, "[^\\s=;,]+=[^\\n]*"),
     contextShapeOf(
@@ -800,9 +801,21 @@ const UNIX_HOME = /\/(?:Users|home)\/(?<name>[^\\/\s"'`<>|:*?%$(){}[\],;]+)/dy;
 const PATH_CHARACTER = /[\w.~-]/;
 
 /**
+ * The folders that hold the home folders of a Windows computer in WSL, Git Bash and Cygwin. They end directly before `/Users/`.
+ * The longest one has 11 characters.
+ */
+const DRIVE_FOLDERS = [/\/[A-Za-z]$/, /\/(?:mnt|cygdrive)\/[A-Za-z]$/];
+/** The folder that holds `/home/` on a Linux system with a read-only root, for example Fedora Silverblue. */
+const VAR_FOLDERS = [/\/var$/];
+
+/**
  * This function finds the home folders of the users of a text: Windows `C:\Users\<name>`, macOS `/Users/<name>` and
  * Linux `/home/<name>`. A Windows folder can have `\`, `\\` or `/` and a drive letter in either case. The function
- * skips a name that names no person. The forms are the forms of the rule `no-local-paths` of `@mark1russell7/conventions`.
+ * skips a name that names no person. The forms are the forms of the rule `no-local-paths` of `@mark1russell7/conventions`,
+ * and the forms of the next list.
+ *
+ * - A Windows home folder in WSL (`/mnt/c/Users/<name>`), Git Bash (`/c/Users/<name>`) and Cygwin (`/cygdrive/c/Users/<name>`).
+ * - A Linux home folder below `/var`, as on Fedora Silverblue (`/var/home/<name>`).
  *
  * Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a
  * digit, `_`, `.`, `~` and `-`. A name that the function finds ends a path for this test. Thus in `/home/<a>/home/<b>`, the two names
@@ -830,15 +843,23 @@ export function findHomeFolders(text: string, options: HomeFolderOptions = {}): 
   // The end of each name that the function found. The redaction puts a mark there, so the next folder starts a new path
   const nameEnds = new Set<number>();
   const nameStarts = new Set<number>();
+  const isPathStart = (at: number): boolean => at === 0 || nameEnds.has(at) || !PATH_CHARACTER.test(text.charAt(at - 1));
+  /** This function gives the start of the folder with its drive folder or `/var`, or undefined for a part of a different path. */
+  const startOf = (at: number): number | undefined => {
+    if (isPathStart(at)) return at;
+    const before = text.slice(Math.max(0, at - 11), at);
+    const starts = (text.startsWith("/h", at) ? VAR_FOLDERS : DRIVE_FOLDERS).map((folder) => at - (folder.exec(before)?.[0].length ?? 0));
+    return starts.find((start) => start < at && isPathStart(start));
+  };
   for (const candidate of candidates) {
     // A Windows folder `C:/Users/<name>` holds the macOS form `/Users/<name>` of the same name
     if (nameStarts.has(candidate.nameStart)) continue;
-    const isUnix = text.charAt(candidate.start) === "/";
-    if (isUnix && candidate.start > 0 && !nameEnds.has(candidate.start) && PATH_CHARACTER.test(text.charAt(candidate.start - 1))) continue;
+    const start = text.charAt(candidate.start) === "/" ? startOf(candidate.start) : candidate.start;
+    if (start === undefined) continue;
     nameStarts.add(candidate.nameStart);
     if (anonymous.has(candidate.name.toLowerCase())) continue;
     nameEnds.add(candidate.end);
-    found.push(candidate);
+    found.push({ ...candidate, start });
   }
   return found;
 }

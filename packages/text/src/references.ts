@@ -84,9 +84,10 @@ function readNumeric(text: string, amp: number): Reference | undefined {
 
 /**
  * This function reads the named character reference at the "&" at `amp`. The longest name wins. It gives undefined when
- * no name of the table follows the "&".
+ * no name of the table follows the "&". It also gives undefined in an attribute value for a legacy name with no `;` before
+ * `=`, a letter or a digit.
  */
-function readNamed(text: string, amp: number): Reference | undefined {
+function readNamed(text: string, amp: number, inAttribute: boolean): Reference | undefined {
   const from = amp + 1;
   if (!isAlphanumeric(text.charCodeAt(from))) return undefined;
   const table = namedReferences();
@@ -100,17 +101,27 @@ function readNamed(text: string, amp: number): Reference | undefined {
   // With no `;`, only a legacy name can match: the longest legacy name at the start of the run.
   for (let end = Math.min(at, from + longestLegacy); end > from; end -= 1) {
     const value = table.get(text.slice(from, end));
-    if (value !== undefined) return { value, end };
+    if (value === undefined) continue;
+    const next = text.charCodeAt(end);
+    return inAttribute && (next === 0x3d || isAlphanumeric(next)) ? undefined : { value, end };
   }
   return undefined;
 }
 
+/** The options of `decodeReferences`. */
+export interface ReferenceOptions {
+  /** The place of the text in the HTML: the content of an element, or the value of an attribute. The default is `content`. */
+  readonly in?: "content" | "attribute";
+}
+
 /**
- * This function decodes the character references of a text, as the tokenizer of the HTML Living Standard does in the
- * content of an element. Use it on the `text` of a scan of `scanHtml`.
+ * This function decodes the character references of a text, as the tokenizer of the HTML Living Standard does. Use it on
+ * the `text` of a scan of `scanHtml`. For the value of an attribute, give `{ in: "attribute" }`.
  *
  * - A named reference gets its value from the table of the standard. The longest name wins.
  * - A legacy name, for example `&amp` or `&not`, is also correct with no semicolon. Thus `&notit;` gives `¬it;`.
+ * - In an attribute value, a legacy name with no semicolon before `=`, a letter or a digit stays as text. Thus the address
+ *   `?a=1&copy=2` keeps its parameter `copy`.
  * - A decimal or hexadecimal reference, for example `&#8217;` or `&#x2019;`, gives its code point. The semicolon is optional.
  * - The value 0, a surrogate and a value above `0x10FFFF` give U+FFFD.
  * - The values `0x80` to `0x9F` give the characters of windows-1252, from the table of the standard.
@@ -118,16 +129,18 @@ function readNamed(text: string, amp: number): Reference | undefined {
  *
  * The function does not throw, and it is linear in the length of the text. The result is not longer than the text.
  *
- * @param text - The text of HTML content, with its character references.
+ * @param text - The text of HTML content or of an attribute value, with its character references.
+ * @param options - The place of the text in the HTML.
  * @returns The text with the value of each character reference in place of the reference.
  */
-export function decodeReferences(text: string): string {
+export function decodeReferences(text: string, options: ReferenceOptions = {}): string {
   let amp = text.indexOf("&");
   if (amp === -1) return text;
+  const inAttribute = options.in === "attribute";
   const parts: string[] = [];
   let at = 0;
   while (amp !== -1) {
-    const reference = text.charCodeAt(amp + 1) === 0x23 ? readNumeric(text, amp) : readNamed(text, amp);
+    const reference = text.charCodeAt(amp + 1) === 0x23 ? readNumeric(text, amp) : readNamed(text, amp, inAttribute);
     if (reference === undefined) amp = text.indexOf("&", amp + 1);
     else {
       parts.push(text.slice(at, amp), reference.value);
