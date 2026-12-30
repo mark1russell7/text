@@ -56,6 +56,7 @@ describe("the entries", () => {
       "redactHomeFolders",
       "redactSecretShapes",
       "redactSecrets",
+      "redactValue",
     ]);
     expect(Object.keys(length).sort()).toEqual(["pad", "textLength", "truncate"]);
     expect(Object.keys(parts).sort()).toEqual(["partsAt", "partsOf"]);

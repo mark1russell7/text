@@ -12,6 +12,7 @@ import {
   LOG_SHAPES,
   redactSecrets,
   redactSecretShapes,
+  redactValue,
   REFUSE_SHAPES,
   SECRET_SHAPES,
   type SecretShape,
@@ -494,6 +495,89 @@ describe("findSecretShapesInValue", () => {
     expect(matches).toHaveLength(1);
     expect(matches[0]?.path).toHaveLength(100_000);
     for (const value of [null, undefined, 3, true, [], {}, [1, [2, { a: 3 }]]]) expect(findSecretShapesInValue(value)).toEqual([]);
+  });
+});
+
+describe("redactValue", () => {
+  it("redacts each text and each key, and gives a copy", () => {
+    const token = sample("npm");
+    const value = { a: [`x\n${token}`, 1, null, true], [token]: { b: token } };
+    const before = structuredClone(value);
+    expect(redactValue(value)).toEqual({ a: [`x\n${MARK}`, 1, null, true], [MARK]: { b: MARK } });
+    expect(value).toEqual(before);
+    expect(redactValue(token, { mark: "***" })).toBe("***");
+  });
+
+  it("keeps each field when two keys become the same text", () => {
+    const value = { [sample("npm")]: 1, [sample("github-classic")]: 2, [`${MARK} 2`]: 3 };
+    expect(redactValue(value)).toEqual({ [MARK]: 1, [`${MARK} 3`]: 2, [`${MARK} 2`]: 3 });
+  });
+
+  it("removes each text and each number under a key with the name of a secret, when a shape reads names", () => {
+    const value = { password: "hunter2", pin: 1234, apiKeys: ["a", { b: "c", d: false, e: "" }], key: { n: 1n }, Authorization: "Basic abc", name: "x", count: 3 };
+    expect(redactValue(value, { shapes: LOG_SHAPES })).toEqual({ password: MARK, pin: MARK, apiKeys: [MARK, { b: MARK, d: false, e: "" }], key: { n: MARK }, Authorization: MARK, name: "x", count: 3 });
+    expect(redactValue(value)).toEqual(value);
+    expect(redactValue({ widget_key: "v", name: "v" }, { shapes: contextShapes({ names: ["widget_key"] }) })).toEqual({ widget_key: MARK, name: "v" });
+  });
+
+  it("keeps the counts under the name tokens, and removes the texts", () => {
+    const value = { usage: { tokens: 1200 }, tokens: { input: 3, note: "abc" } };
+    expect(redactValue(value, { shapes: LOG_SHAPES })).toEqual({ usage: { tokens: 1200 }, tokens: { input: 3, note: MARK } });
+  });
+
+  it("removes the known secrets, also a number that is a full secret", () => {
+    const value = { id: 7, count: 17, text: "a7", pair: "u:p4ss" };
+    expect(redactValue(value, { secrets: ["7", { user: "u", password: "p4ss" }] })).toEqual({ id: MARK, count: 17, text: `a${MARK}`, pair: `u:${MARK}` });
+  });
+
+  it("keeps the values under skipKeys, and the key too", () => {
+    const token = sample("npm");
+    expect(redactValue({ proof: { sig: token }, note: token, list: [{ proof: token }] }, { skipKeys: ["proof"] })).toEqual({ proof: { sig: token }, note: MARK, list: [{ proof: token }] });
+  });
+
+  it("gives the JSON of JSON.stringify for each kind of object", () => {
+    class Point {
+      x = 1;
+      #hidden = 2;
+      get sum(): number {
+        return this.x + this.#hidden;
+      }
+    }
+    const shared = { a: 1 };
+    const odd = { date: new Date(0), url: new URL("https://h.example/a"), point: new Point(), map: new Map([[1, 2]]), boxed: [Object("a"), Object(1), Object(false)], none: undefined, call: () => 1, list: [undefined, () => 1, NaN], one: shared, two: shared, key: { toJSON: (key: string) => `the key ${key}` } };
+    expect(JSON.stringify(redactValue(odd))).toBe(JSON.stringify(odd));
+    const proto = JSON.parse('{"__proto__": {"a": 1}}') as unknown;
+    expect(JSON.stringify(redactValue(proto))).toBe('{"__proto__":{"a":1}}');
+    const token = sample("npm");
+    const again = { toJSON: () => ({ a: 1, toJSON: () => token }) };
+    expect(JSON.stringify(redactValue(again))).toBe('{"a":1}');
+  });
+
+  it("keeps a cycle and a bigint, so JSON.stringify throws, and copies a deep value with no overflow of the stack", () => {
+    const loop: Record<string, unknown> = { a: 1 };
+    loop["self"] = loop;
+    const copy = redactValue(loop) as typeof loop;
+    expect(copy).not.toBe(loop);
+    expect(copy["self"]).toBe(copy);
+    expect(() => JSON.stringify(redactValue({ n: 1n }))).toThrow(TypeError);
+    let deep: unknown = sample("npm");
+    for (let depth = 0; depth < 100_000; depth += 1) deep = [deep];
+    expect(findSecretShapesInValue(redactValue(deep))).toEqual([]);
+  });
+
+  it("leaves no secret in seeded values, and gives an equal value when there is none (property, seeded)", async () => {
+    const known = 'k9"\\\n/Zz';
+    const plain = fc.jsonValue({ maxDepth: 3 });
+    const secret = fc.constantFrom(known, ...Object.values(SAMPLES));
+    await fc.assert(
+      fc.property(plain, secret, fc.string({ maxLength: 8 }), (value, token, text) => {
+        expect(redactValue(value)).toEqual(value);
+        const copy = redactValue([value, { [`${text} ${token}`]: `${text}\n${token}`, deep: [{ token }] }], { secrets: [known] });
+        expect(findSecretShapesInValue(copy)).toEqual([]);
+        expect(JSON.stringify(copy)).not.toContain(JSON.stringify(token).slice(1, -1));
+      }),
+      { seed: seedOf("text/redact-value"), numRuns: 500 },
+    );
   });
 });
 

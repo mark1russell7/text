@@ -7,9 +7,9 @@
  * library or a service (a warning, a debug line, a caught error) is not output. It goes to a log record with its trace
  * context, through the logger of OpenTelemetry, and not to a printer.
  */
-import { errorMessage } from "./error.ts";
+import { errorChain } from "./chain.ts";
 import { pad, textLength } from "./length.ts";
-import { redactSecretShapes, redactSecrets, type Secret } from "./redact.ts";
+import { redactSecretShapes, redactSecrets, redactValue, SECRET_SHAPES, type Secret, type SecretShape } from "./redact.ts";
 
 /** A stream of text, for example `process.stdout`. The printer uses only its `write`. */
 export interface TextSink {
@@ -24,6 +24,11 @@ export interface PrinterOptions {
   readonly err?: TextSink;
   /** The known secrets, for example the tokens of the command. The printer puts a mark in place of each before a write. */
   readonly secrets?: readonly Secret[];
+  /**
+   * The shapes of secrets to remove from each write. The default is `SECRET_SHAPES`, the tokens of known services. With
+   * `LOG_SHAPES` of `./redact`, a password in a URL and each value with the name of a secret go too.
+   */
+  readonly shapes?: readonly SecretShape[];
 }
 
 /** The side of a column of a table. `end` aligns the cells at the right, for numbers. */
@@ -52,9 +57,16 @@ export interface Printer {
   status(state: StatusState, text: string): void;
   /** This function writes a warning line to `err`. */
   warn(text: string): void;
-  /** This function writes the text of a thrown value to `err`. It does not throw. A `context` comes before the text. */
+  /**
+   * This function writes the text of a thrown value and of its causes (`errorChain`) to `err`. It does not throw. A
+   * `context` comes before the text.
+   */
   error(error: unknown, context?: string): void;
-  /** This function writes a value as JSON with two spaces, to `out`. It throws as `JSON.stringify` does, for a bigint or a cycle. */
+  /**
+   * This function writes a value as JSON with two spaces, to `out`. It removes the secrets from each text and each key
+   * before it makes the JSON (`redactValue`), so the output is always JSON. It throws as `JSON.stringify` does, for a
+   * bigint or a cycle.
+   */
   json(value: unknown): void;
 }
 
@@ -64,13 +76,13 @@ const MARKS: Readonly<Record<StatusState, string>> = { ok: "OK  ", fail: "FAIL",
  * This function makes a printer that writes to the streams of `options`. Each write puts a mark in place of each known
  * secret and of each shape of a token (`redactSecretShapes`), and ends with a new line.
  *
- * @param options - The streams and the known secrets.
+ * @param options - The streams, the known secrets and the shapes.
  * @returns The printer.
  */
 export function createPrinter(options: PrinterOptions): Printer {
-  const { out, err = out, secrets = [] } = options;
+  const { out, err = out, secrets = [], shapes = SECRET_SHAPES } = options;
   const write = (sink: TextSink, text: string): void => {
-    sink.write(`${redactSecretShapes(secrets.length > 0 ? redactSecrets(text, secrets) : text)}\n`);
+    sink.write(`${redactSecretShapes(redactSecrets(text, secrets), { shapes })}\n`);
   };
   return {
     line: (text = "") => write(out, text),
@@ -87,7 +99,12 @@ export function createPrinter(options: PrinterOptions): Printer {
     },
     status: (state, text) => write(state === "fail" ? err : out, `${MARKS[state]} ${text}`),
     warn: (text) => write(err, `warning: ${text}`),
-    error: (error, context) => write(err, context === undefined ? errorMessage(error) : `${context}: ${errorMessage(error)}`),
-    json: (value) => write(out, JSON.stringify(value, null, 2) ?? String(value)),
+    error: (error, context) => write(err, context === undefined ? errorChain(error) : `${context}: ${errorChain(error)}`),
+    json: (value) => {
+      // The type of `JSON.stringify` does not tell that a function and `undefined` have no JSON.
+      const json = JSON.stringify(redactValue(value, { secrets, shapes }), null, 2) as string | undefined;
+      if (json === undefined) write(out, String(value));
+      else out.write(`${json}\n`);
+    },
   };
 }

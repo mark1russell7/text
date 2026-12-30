@@ -19,13 +19,16 @@ function field(value: unknown, name: string): unknown {
   }
 }
 
+/** This function gives the message of a link. An empty message gives an empty text, because the code and the errors tell more than the name. */
+const messageOf = (value: unknown): string => (field(value, "message") === "" ? "" : errorMessage(value));
+
 /** This function gives the text of one link of a chain: its message, its `code` and the errors of an `AggregateError`. */
 function linkText(value: unknown): string {
-  const message = errorMessage(value);
+  const message = messageOf(value);
   const code = field(value, "code");
   const codeText = typeof code === "string" && code !== "" && !message.includes(code) ? code : "";
   const errors = field(value, "errors");
-  const inner = Array.isArray(errors) ? errors.slice(0, AGGREGATE_LIMIT).map(errorMessage).filter((text) => text !== "") : [];
+  const inner = Array.isArray(errors) ? errors.slice(0, AGGREGATE_LIMIT).map(messageOf).filter((text) => text !== "") : [];
   const parts = [message, codeText === "" ? "" : `(${codeText})`, inner.length === 0 ? "" : `[${inner.join(", ")}]`].filter((text) => text !== "");
   return parts.join(" ");
 }
@@ -36,6 +39,7 @@ function linkText(value: unknown): string {
  * `getaddrinfo ENOTFOUND` or a TLS error.
  *
  * - Each link gives its message, its text `code` when the message does not hold it, and at most 3 errors of an `AggregateError`.
+ * - A link with an empty message gives its code and its errors. A chain with no text at all gives the name of the error.
  * - A colon and a space join the links. A link with the same text as the link before it does not repeat.
  * - The function reads at most `ERROR_CHAIN_DEPTH` causes, and it stops at a cause that it read before.
  *

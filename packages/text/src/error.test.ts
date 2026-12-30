@@ -8,8 +8,19 @@ describe("errorMessage", () => {
   it("gives the message of an Error and of its subclasses", () => {
     expect(errorMessage(new Error("boom"))).toBe("boom");
     expect(errorMessage(new TypeError("bad type"))).toBe("bad type");
-    expect(errorMessage(new Error(""))).toBe("");
     expect(errorMessage(new AggregateError([], "all failed"))).toBe("all failed");
+  });
+
+  it("gives the name of an error with an empty message", () => {
+    expect(errorMessage(new Error(""))).toBe("Error");
+    expect(errorMessage(new TypeError())).toBe("TypeError");
+    expect(errorMessage(new AggregateError([new Error("inner")]))).toBe("AggregateError");
+    expect(errorMessage(Object.assign(new AggregateError([]), { code: "ECONNREFUSED" }))).toBe("AggregateError");
+    expect(errorMessage(runInNewContext("new RangeError()"))).toBe("RangeError");
+    expect(errorMessage(new DOMException("", "AbortError"))).toBe("AbortError");
+    expect(errorMessage({ message: "" })).toBe("");
+    expect(errorMessage({ message: "", name: null })).toBe("");
+    expect(errorMessage("")).toBe("");
   });
 
   it("gives the message of an Error from another realm", () => {
@@ -78,7 +89,7 @@ describe("errorMessage", () => {
   it("gives each text, and the message of an Error of each text", () => {
     for (const text of strings("errorMessage", 500)) {
       expect(errorMessage(text)).toBe(text);
-      expect(errorMessage(new Error(text))).toBe(text);
+      expect(errorMessage(new Error(text))).toBe(text === "" ? "Error" : text);
     }
   });
 });
@@ -103,6 +114,14 @@ describe("errorChain", () => {
     expect(errorChain(null)).toBe("null");
     expect(errorChain(undefined)).toBe("undefined");
     expect(errorChain(new Error("same", { cause: new Error("same") }))).toBe("same");
+  });
+
+  it("gives no name for an empty link, and the name for a chain with no text", () => {
+    expect(errorChain(new Error("", { cause: new Error("why") }))).toBe("why");
+    expect(errorChain(new Error("outer", { cause: new Error("") }))).toBe("outer");
+    expect(errorChain(new AggregateError([new Error("a"), new Error(""), new Error("b")]))).toBe("[a, b]");
+    expect(errorChain(new TypeError("", { cause: new Error("") }))).toBe("TypeError");
+    expect(errorChain("")).toBe("");
   });
 
   it("stops at a cycle and after the depth limit", () => {

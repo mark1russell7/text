@@ -9,3 +9,6 @@ The entry `./redact` finds secrets that it left in clear. This is a MINOR versio
 - The full credential of an `Authorization` header goes, also with parameters or an unknown scheme.
 - `contextShapes({ names })` and `isSecretName(name, { names })` take more names of secrets. `LOG_SHAPES` is `SECRET_SHAPES` and `CONTEXT_SHAPES` together.
 - `redactSecrets` also removes the forms of the `href` of a `URL`, of a JSON string and of Base64url, and a secret in the Base64 form of a longer text.
+- `redactValue(value, { mark, shapes, secrets, skipKeys })` gives a copy of a value with no secret in its texts and keys. `Printer.json` uses it, so its output is always JSON.
+- `createPrinter` has the option `shapes`. `Printer.error` also writes the causes of an error and the errors of an `AggregateError`.
+- `errorMessage` gives the name of an error with an empty message.

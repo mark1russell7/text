@@ -28,6 +28,7 @@ REFUSE_SHAPES: ./redact#REFUSE_SHAPES
 RedactHomeOptions: ./redact#RedactHomeOptions
 RedactOptions: ./redact#RedactOptions
 RedactShapeOptions: ./redact#RedactShapeOptions
+RedactValueOptions: ./redact#RedactValueOptions
 SECRET_SHAPES: ./redact#SECRET_SHAPES
 Secret: ./redact#Secret
 SecretNameOptions: ./redact#SecretNameOptions
@@ -44,6 +45,7 @@ redactAddressUsers: ./redact#redactAddressUsers
 redactHomeFolders: ./redact#redactHomeFolders
 redactSecretShapes: ./redact#redactSecretShapes
 redactSecrets: ./redact#redactSecrets
+redactValue: ./redact#redactValue
 
 ## ./length (build/length.d.ts): names
 
@@ -627,6 +629,7 @@ export interface PrinterOptions {
   readonly out: TextSink;
   readonly err?: TextSink;
   readonly secrets?: readonly Secret[];
+  readonly shapes?: readonly SecretShape[];
 }
 
 ### ./print#StatusState
@@ -685,6 +688,11 @@ export interface RedactOptions {
 ### ./redact#RedactShapeOptions
 export interface RedactShapeOptions extends RedactOptions {
   readonly shapes?: readonly SecretShape[];
+}
+
+### ./redact#RedactValueOptions
+export interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions {
+  readonly secrets?: readonly Secret[];
 }
 
 ### ./redact#SECRET_SHAPES
@@ -753,6 +761,9 @@ export declare function redactSecretShapes(text: string, options?: RedactShapeOp
 
 ### ./redact#redactSecrets
 export declare function redactSecrets(text: string, secrets: readonly Secret[], options?: RedactOptions): string;
+
+### ./redact#redactValue
+export declare function redactValue(value: unknown, options?: RedactValueOptions): unknown;
 
 ### ./references#decodeReferences
 export declare function decodeReferences(text: string): string;

@@ -2,7 +2,7 @@
  * This module removes secrets from a text, for an error message or a log line. A secret goes into a text in more than
  * one form. The forms are the raw form and the forms of a URL, of a JSON string and of Base64, for example an HTTP
  * Basic credential. The module removes each form. It also finds the shapes of the tokens of known
- * services, for a token that you do not know. The module also
+ * services, for a token that you do not know. `redactValue` does the same in each text of a value. The module also
  * removes the name of the user from each home folder of a text.
  */
 import { encodeBase64 } from "./base64.ts";
@@ -631,6 +631,96 @@ export function findSecretShapesInValue(value: unknown, shapes: readonly SecretS
     }
   }
   return matches;
+}
+
+/** What goes under a key: nothing (0), each text (1), or each text and each number (2). */
+type Level = 0 | 1 | 2;
+
+/** The options of `redactValue`. */
+export interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions {
+  /** The known secrets, as for `redactSecrets`. */
+  readonly secrets?: readonly Secret[];
+}
+
+/**
+ * This function gives a copy of a value with a mark in place of each secret in each text and in each key. Use it before
+ * `JSON.stringify`, for a log record or the JSON output of a tool. A redaction of the JSON text can miss a secret after an
+ * escape, and it can break the JSON.
+ *
+ * - Each text and each key goes through `redactSecrets` with `secrets`, and then through `redactSecretShapes` with `shapes`.
+ * - A shape of `CONTEXT_SHAPES` reads the name before a value. So with `LOG_SHAPES`, each text and each number under a
+ *   key with the name of a secret goes. A list or an object under that key has no text and no number after that.
+ *   `contextShapes({ names })` adds names.
+ * - A number goes when it is the full text of a known secret. Each other number, `true`, `false` and `null` stay.
+ * - Two keys that become the same text get a number, so no field goes away.
+ * - The copy has the form that `JSON.stringify` reads. A `Date`, a `URL` and each other object with `toJSON` gives its
+ *   JSON value, and an instance of a class gives its fields. A cycle and a bigint stay, so `JSON.stringify` throws for them.
+ *
+ * @param value - The value, for example the result of a command.
+ * @param options - The mark, the shapes, the known secrets, and the keys to keep with the values under them.
+ * @returns The copy. A JSON value with no secret gives an equal value.
+ */
+export function redactValue(value: unknown, options: RedactValueOptions = {}): unknown {
+  const { mark = "[secret]", shapes = SECRET_SHAPES, secrets = [], skipKeys } = options;
+  const skipped = new Set(skipKeys);
+  const passwords = new Set(secrets.map((secret) => (typeof secret === "string" ? secret : secret.password)));
+  const clean = (text: string): string => redactSecretShapes(redactSecrets(text, secrets, { mark }), { mark, shapes });
+
+  const finds = (key: string, item: string): boolean => findSecretShapes(`${key}=${item}`, shapes).some((match) => match.start === key.length + 1);
+  /** The level of each key: a shape finds no value after this name (0), only a text (1), or also a number (2). */
+  const levels = new Map<string, Level>();
+  const levelOf = (key: string): Level => {
+    let level = levels.get(key);
+    if (level === undefined) {
+      level = finds(key, "x") ? (finds(key, "1") ? 2 : 1) : 0;
+      levels.set(key, level);
+    }
+    return level;
+  };
+
+  // The copies of the objects at each level. An object that comes two times at a level gets one copy.
+  const copies = [new Map<object, unknown>(), new Map<object, unknown>(), new Map<object, unknown>()] as const;
+  const work: { readonly from: object; readonly to: Record<string, unknown> | unknown[]; readonly level: Level }[] = [];
+  const convert = (item: unknown, level: Level): unknown => {
+    const plain = item instanceof String || item instanceof Number || item instanceof Boolean ? item.valueOf() : item;
+    if (typeof plain === "string") return level > 0 && plain !== "" ? mark : clean(plain);
+    if (typeof plain === "number" || typeof plain === "bigint") return level === 2 || passwords.has(String(plain)) ? mark : plain;
+    // `JSON.stringify` leaves a function out. In the copy, a function with the name `toJSON` gives the original again.
+    if (typeof plain === "function") return undefined;
+    if (typeof plain !== "object" || plain === null) return plain;
+    const to = Array.isArray(plain) ? [] : {};
+    work.push({ from: plain, to, level });
+    return to;
+  };
+  const copyOf = (key: string, item: unknown, level: Level): unknown => {
+    if ((typeof item !== "object" && typeof item !== "function") || item === null) return convert(item, level);
+    const known = copies[level];
+    if (known.has(item)) return known.get(item);
+    const { toJSON } = item as { readonly toJSON?: unknown };
+    const copy = convert(typeof toJSON === "function" ? toJSON.call(item, key) : item, level);
+    known.set(item, copy);
+    return copy;
+  };
+
+  const result = copyOf("", value, 0);
+  for (let next = work.pop(); next !== undefined; next = work.pop()) {
+    const { from, to, level } = next;
+    if (Array.isArray(to)) {
+      for (const [index, item] of (from as unknown[]).entries()) to.push(copyOf(String(index), item, level));
+      continue;
+    }
+    for (const [key, item] of Object.entries(from)) {
+      const isKept = skipped.has(key);
+      const base = isKept ? key : clean(key);
+      let name = base;
+      // Only a key that changes can be equal to a different key of the object.
+      for (let count = 2; name !== key && (Object.hasOwn(to, name) || Object.hasOwn(from, name)); count += 1) name = `${base} ${count}`;
+      const copy = isKept ? item : copyOf(key, item, Math.max(level, levelOf(key)) as Level);
+      // An assignment to `__proto__` makes no field.
+      Object.defineProperty(to, name, { value: copy, configurable: true, enumerable: true, writable: true });
+    }
+  }
+  return result;
 }
 
 /**

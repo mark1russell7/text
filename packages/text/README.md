@@ -279,16 +279,16 @@ placeAt("one\ntwo three", 8); // { line: 2, column: 5 }
 
 ## The output of a command-line tool
 
-`createPrinter({ out, err?, secrets? })` gives a printer of the output of a command-line tool, for a person. `out` and `err` are streams with `write(text)`, for example `process.stdout` and `process.stderr`. The default of `err` is `out`. The entry imports no `node:` module, so a test can give a buffer in place of a stream.
+`createPrinter({ out, err?, secrets?, shapes? })` gives a printer of the output of a command-line tool, for a person. `out` and `err` are streams with `write(text)`, for example `process.stdout` and `process.stderr`. The default of `err` is `out`. The entry imports no `node:` module, so a test can give a buffer in place of a stream.
 
 - `line(text?)` writes a line to `out`.
 - `table(rows, { head?, align?, gap? })` writes a table to `out`. It measures each cell in graphemes, and a line has no spaces at its end. The align `end` puts a column at the right, for numbers.
 - `status(state, text)` writes `OK`, `INFO`, `WARN` or `FAIL` and the text. The state `fail` goes to `err`, and the other states go to `out`.
 - `warn(text)` writes `warning: ` and the text to `err`.
-- `error(thrown, context?)` writes the text of a thrown value (`errorMessage`) to `err`. A context comes before the text. It does not throw.
-- `json(value)` writes the value as JSON with two spaces, to `out`.
+- `error(thrown, context?)` writes the text of a thrown value, of its causes and of the errors of an `AggregateError` (`errorChain`) to `err`. A context comes before the text. It does not throw.
+- `json(value)` writes the value as JSON with two spaces, to `out`. It removes the secrets from each text and each key before it makes the JSON (`redactValue`). Thus the output is always JSON.
 
-Before each write, the printer puts `[secret]` in place of each known secret of `secrets` (`redactSecrets`) and each shape of a token (`redactSecretShapes`).
+Before each write, the printer puts `[secret]` in place of each known secret of `secrets` (`redactSecrets`) and each shape of a token (`redactSecretShapes`). The option `shapes` gives other shapes. With `LOG_SHAPES` of `./redact`, a password in a URL and a value with the name of a secret go too.
 
 ```ts
 import { createPrinter } from "@mark1russell7/text/print";
@@ -590,6 +590,7 @@ errorMessage(Object.create(null)); // "[object Object]"
 | Value | Text |
 | --- | --- |
 | An object with a `message` text, also an `Error` from a `vm` context or an `iframe` | The message |
+| An object with an empty `message` | Its `name`, for example `AggregateError` |
 | An `Error` of any realm with a `message` that is not a text | `String(message)` |
 | Each other value | `String(value)` |
 | A value that makes `String` throw | The tag of `Object.prototype.toString`, for example `[object Object]` |
@@ -605,6 +606,7 @@ errorChain(new TypeError("fetch failed", { cause })); // "fetch failed: getaddri
 ```
 
 - Each link gives its message, its text `code` when the message does not hold it, and at most 3 errors of an `AggregateError`.
+- A link with an empty message gives its code and its errors. A chain with no text at all gives the name of the error.
 - A colon and a space join the links. A link with the same text as the link before it does not repeat.
 - The function reads at most `ERROR_CHAIN_DEPTH` (5) causes, and it stops at a cause that it read before.
 
@@ -662,7 +664,7 @@ A token can start directly after an escape. Examples are `\n` or `\u001b` of a J
 
 `SECRET_SHAPES` is the catalog. Each `SecretShape` has `id`, `label` and `pattern`, and it can have `anchors`. To find more shapes, give your own list. `redactSecretShapes(text, options?)` puts a mark in place of each match. Matches that overlap give one mark. `RedactShapeOptions` has `mark` and `shapes`.
 
-`findSecretShapesInValue(value, shapes?, options?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text, because a match in that text can go over the end of a string.
+`findSecretShapesInValue(value, shapes?, options?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text, because a match in that text can go over the end of a string. To redact a value, use `redactValue`.
 
 The option `skipKeys` names the keys that the scan skips at each level, with each value under them. Use it for a field with bytes in Base64, for example a signature. Such a text can have the shape of a token. Since 0.0.50.
 
@@ -721,6 +723,22 @@ isSecretName("PWD"); // false
 const more = [...SECRET_SHAPES, ...contextShapes({ names: ["widget_key"] })];
 redactSecretShapes("ACME_WIDGET_KEY=v1", { shapes: more }); // "ACME_WIDGET_KEY=[secret]"
 ```
+
+### The secrets of a value
+
+`redactValue(value, options?)` gives a copy of a value with a mark in place of each secret in each text and in each key. Use it before `JSON.stringify`, for a log record or the JSON output of a tool. The options are `mark`, `shapes`, `secrets` and `skipKeys`. The default shapes are `SECRET_SHAPES`. A JSON value with no secret gives an equal value.
+
+```ts
+import { LOG_SHAPES, redactValue } from "@mark1russell7/text/redact";
+
+redactValue({ log: "token: k/y!", rows: [1, 2] }, { secrets: ["k/y!"] }); // { log: "token: [secret]", rows: [1, 2] }
+redactValue({ user: "a", password: 12345 }, { shapes: LOG_SHAPES }); // { user: "a", password: "[secret]" }
+```
+
+- With `LOG_SHAPES`, each text and each number under a key with the name of a secret goes. That is also true in a list or an object under the key.
+- A number goes when it is the full text of a known secret. Each other number stays.
+- Two keys that become the same text get a number, for example `[secret] 2`, so no field goes away.
+- The copy has the form that `JSON.stringify` reads: a `Date` gives its text, and a `Map` gives an empty object. A cycle and a bigint stay, so `JSON.stringify` throws for them.
 
 ### The shapes of a check that refuses a text
 
@@ -938,7 +956,7 @@ The same search gave 20 copies of a count with a noun and 6 copies of a list wit
 - `pluralOf` uses the most common form of software texts: `index` gives `indexes`, not `indices`.
 - `createPrinter` does not color the output and does not wrap a long line.
 - `listOf` does not change the parts. A part with a comma makes a list that a reader cannot split again.
-- `errorMessage` gives only the message. It does not add the name of the error, its `cause` or its stack.
+- `errorMessage` gives only the message. It gives the name of an error only for an empty message. It does not give the `cause` or the stack. `errorChain` gives the causes.
 - `redactSecrets` removes only the forms in its table. A secret in a different encoding, for example hexadecimal, stays. So does a part of a secret, for example in a text that a limit cut.
 - `findSecretShapes` knows only the shapes in its table. A token directly after a letter or a digit is not a match, unless an escape ends there. A token of a service that is not in the table stays.
 - `CONTEXT_SHAPES` needs the name of a secret before the value. A value with a name that is not in the rule stays. A value with no quotes ends at a space, a quote, `&` or `#`.
