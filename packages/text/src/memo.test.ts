@@ -45,6 +45,25 @@ describe("textMemo", () => {
     expect(memo("a")).toBe("a");
   });
 
+  it("keeps its limit when the function calls the memo, also with the same text", () => {
+    let isInner = false;
+    const memo = textMemo<string>(
+      (text): string => {
+        if (text === "ab") return memo("a") + memo("b");
+        if (text === "again" && !isInner) {
+          isInner = true;
+          return `${memo("again")}!`;
+        }
+        return text;
+      },
+      { max: 2 },
+    );
+    expect(memo("ab")).toBe("ab");
+    expect(memo("again")).toBe("again!");
+    expect([memo("again"), memo("c"), memo("d"), memo("again")]).toEqual(["again!", "c", "d", "again"]);
+    expect(memo.size()).toBe(2);
+  });
+
   it("refuses a bad limit", () => {
     for (const max of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => textMemo((text) => text, { max })).toThrow(RangeError);
   });

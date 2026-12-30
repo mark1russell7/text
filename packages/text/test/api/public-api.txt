@@ -73,6 +73,7 @@ scanHtml: ./html#scanHtml
 
 ## ./references (build/references.d.ts): names
 
+ReferenceOptions: ./references#ReferenceOptions
 decodeReferences: ./references#decodeReferences
 
 ## ./plain-text (build/plain-text.d.ts): names
@@ -93,6 +94,7 @@ PassageSpan: ./passage#PassageSpan
 SplitOptions: ./passage#SplitOptions
 TextPassage: ./passage#TextPassage
 findPassage: ./passage#findPassage
+passageFinder: ./passage#passageFinder
 passageKey: ./passage#passageKey
 splitPassages: ./passage#splitPassages
 
@@ -460,6 +462,7 @@ export interface HtmlScan {
 ### ./html#HtmlScanOptions
 export interface HtmlScanOptions {
   readonly skip?: readonly string[];
+  readonly decodeAttribute?: (value: string) => string;
 }
 
 ### ./html#scanHtml
@@ -593,6 +596,9 @@ export interface TextPassage {
 
 ### ./passage#findPassage
 export declare function findPassage(text: string, passage: string): PassageSpan | undefined;
+
+### ./passage#passageFinder
+export declare function passageFinder(text: string): (passage: string) => PassageSpan | undefined;
 
 ### ./passage#passageKey
 export declare function passageKey(text: string): string;
@@ -740,8 +746,13 @@ export declare function redactSecretShapes(text: string, options?: RedactShapeOp
 ### ./redact#redactSecrets
 export declare function redactSecrets(text: string, secrets: readonly Secret[], options?: RedactOptions): string;
 
+### ./references#ReferenceOptions
+export interface ReferenceOptions {
+  readonly in?: "content" | "attribute";
+}
+
 ### ./references#decodeReferences
-export declare function decodeReferences(text: string): string;
+export declare function decodeReferences(text: string, options?: ReferenceOptions): string;
 
 ### ./search#DocumentScore
 export interface DocumentScore {

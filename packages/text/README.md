@@ -256,7 +256,7 @@ cut("a title with many words"); // at most 12 graphemes
 
 - A line ends at `\n` or at `\r\n`, and the line has no line end.
 - The function removes a byte order mark at the start. A final line end gives no empty last line.
-- A line longer than `maxLineLength` (1,048,576 code units by default) stops the read with a `RangeError`.
+- A line longer than `maxLineLength` (1,048,576 code units by default) stops the read with a `RangeError`. The message has the number of the line.
 - With `fatal: true`, bytes that are not UTF-8 stop the read with a `TypeError`. Otherwise U+FFFD replaces them.
 
 The entry `@mark1russell7/text/lines` has `textLines`. The root entry does not have it, to keep its size.
@@ -367,7 +367,7 @@ durationOf(50 * 3_600_000); // "2 days 2 h"
 
 `wordSearch(query)` gives a test of a text. A text agrees when it has each word of the search, in any order and in any case. A word can be a part of a longer word.
 
-`searchKey(text)` gives the form that the test compares. It applies NFKC, then the lower case, the upper case and the lower case again. Then it changes the final sigma "ς" to "σ". It uses no rules of a locale.
+`searchKey(text)` gives the form that the test compares. It applies NFKC and removes the characters with no width. Then it changes each curly quote to a straight quote, each dash to a hyphen-minus and the fraction slash to `/`. Then it applies the lower case, the upper case and the lower case again. Then it changes the final sigma "ς" to "σ". It uses no rules of a locale.
 
 ```ts
 import { searchKey, wordSearch } from "@mark1russell7/text";
@@ -375,6 +375,7 @@ import { searchKey, wordSearch } from "@mark1russell7/text";
 wordSearch("news WORLD")("World News Today"); // true
 wordSearch("strasse")("Hauptstraße 1"); // true
 wordSearch("istanbul")("İSTANBUL"); // false: "İ" keeps its dot as U+0307
+wordSearch("don't 1/2")("Don’t add ½ cup"); // true
 searchKey("ﬁle"); // "file"
 ```
 
@@ -476,7 +477,7 @@ snippetOf("Steps of the deploy.", terms).marks; // [[13, 19]]
 The entry `@mark1russell7/text/typo` has a word search that forgives a typo. Since 0.0.34.
 
 - `editDistance(a, b, limit)` gives the optimal string alignment distance. Its edits are insertions, removals, changes and swaps of two adjacent code points.
-- With `limit`, `editDistance` stops early and gives `limit + 1`.
+- With `limit`, `editDistance` stops early and gives `limit + 1`. Its time grows with the length of the texts times `limit`.
 - `typoEdits(word, { one, two })` gives the edits of a word of a search: 0 below 4 code points, 1 from 4 and 2 from 8.
 - `typoSearch(query, options)` agrees as `wordSearch` does. Else a word of the search agrees with a word of the text within its edits.
 - A caller that tests one text many times can give the words of the text, from `searchWords`.
@@ -510,9 +511,11 @@ fuseRanks([words, meaning])[0]?.index; // 0
 
 The entry `@mark1russell7/text/passage` finds a passage in a text, for example a quote in the text of its source. Since 0.0.18.
 
-- `passageKey(text)` gives the key of a text. It applies `searchKey` to each grapheme and removes the characters with no width.
-- The key changes each curly quote to a straight quote, each dash to a hyphen-minus, and each run of white space to one space.
+- `passageKey(text)` gives the key of a text. It applies `searchKey` to each grapheme, so the quote marks and the dashes have one form.
+- The key changes each run of white space to one space. It has no white space at its ends.
 - `findPassage(text, passage)` gives the first span `{ start, end }` of the passage in the text, or `undefined`.
+- `passageFinder(text)` gives this search for many passages of one text. It makes the key of the text one time. Since 0.1.0.
+- The time of each function grows in proportion to the length of the text.
 - The span is in the text, not in the key. Thus `text.slice(start, end)` gives the words of the source.
 - Accents and punctuation stay. A hyphen at the end of a line stays, because it can be a real hyphen.
 
@@ -723,7 +726,8 @@ A path in a log line or a crawled document can hold the home folder of a person.
 | --- | --- | --- |
 | Windows | `C:\Users\<name>` | A drive letter in either case, `Users` in any case, and `\`, `\\` or `/` |
 | macOS | `/Users/<name>` | `/Users/` with a capital `U` |
-| Linux | `/home/<name>` | `/home/` |
+| Linux | `/home/<name>`, `/var/home/<name>` | `/home/`, also directly after `/var` |
+| Windows in WSL, Git Bash and Cygwin | `/mnt/c/Users/<name>`, `/c/Users/<name>`, `/cygdrive/c/Users/<name>` | `/Users/` directly after a drive letter in either case, with `/mnt`, `/cygdrive` or no folder before it |
 
 A name stops at a slash, a space, a quote or a character that a path does not have. Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a digit, `_`, `.`, `~` and `-`. Thus the function does not change `~/home/x`.
 
@@ -731,7 +735,7 @@ A name stops at a slash, a space, a quote or a character that a path does not ha
 
 `RedactHomeOptions` has `mark` and `anonymous`. The default mark is `<user>`. `anonymous` adds names to the list. With the default mark, a second redaction changes nothing.
 
-`findHomeFolders(text, options?)` gives each folder that the redaction changes, with its span and the span of its name. The forms and the list are the forms and the list of the rule `no-local-paths` of `@mark1russell7/conventions`. The function does not decode a URL-encoded path.
+`findHomeFolders(text, options?)` gives each folder that the redaction changes, with its span and the span of its name. The list is the list of the rule `no-local-paths` of `@mark1russell7/conventions`. The forms are the forms of that rule, with `/var/home` and the drive folders of WSL, Git Bash and Cygwin. The function does not decode a URL-encoded path.
 
 ```ts
 import { findHomeFolders, redactHomeFolders } from "@mark1russell7/text/redact";
@@ -830,6 +834,8 @@ The entry `@mark1russell7/text/html` scans HTML for its text and its start tags,
 
 - `scanHtml(html, options)` gives `text` and `elements`. Each element has its name in lower case, its attributes and the index of its `<`.
 - The content of each element of `skip` gives no text and no element. The default `HTML_SKIP` is `script`, `style` and `template`.
+- An element of the same name in a skipped element has its own end tag. Thus the scan skips a template in a template as a whole.
+- `decodeAttribute` gives the value of each attribute from its text in the HTML. The default is the text with no change.
 - A comment, a tag, a doctype and a processing instruction each give one space, so two words in two elements stay two words.
 - The content of a title or a text area is text with no tags.
 - The scan is linear in the length of the HTML.
@@ -847,10 +853,11 @@ scanHtml("<html><head><title>T</title></head><body><noscript>On</noscript>Body</
 
 ### The decode of character references
 
-`decodeReferences(text)` of the entry `@mark1russell7/text/references` decodes the character references of HTML content, as the tokenizer of the HTML Living Standard does. Use it on the `text` of a scan.
+`decodeReferences(text, options)` of the entry `@mark1russell7/text/references` decodes the character references of HTML content, as the tokenizer of the HTML Living Standard does. Use it on the `text` of a scan.
 
 - A named reference gets its value from the table of the standard, with its 2231 names. The longest name wins.
 - A legacy name, for example `&amp` or `&nbsp`, is also correct with no semicolon. Thus `&notit;` gives `¬it;`.
+- For the value of an attribute, give `{ in: "attribute" }`. A legacy name with no semicolon before `=`, a letter or a digit then stays as text.
 - A decimal or hexadecimal reference gives its code point. The semicolon after the digits is optional.
 - The value 0, a surrogate and a value above `0x10FFFF` give U+FFFD. The values `0x80` to `0x9F` give the characters of windows-1252.
 - An ampersand with no reference after it stays as text. The function changes no other character.
@@ -862,6 +869,10 @@ import { decodeReferences } from "@mark1russell7/text/references";
 
 decodeReferences("We&rsquo;re on it &ndash; &#8217;&#x2019; &copy2026 &notit;"); // "We’re on it – ’’ ©2026 ¬it;"
 decodeReferences(scanHtml("<p>Fish &amp; chips</p>").text); // " Fish & chips "
+
+// The attribute values that a browser gives:
+const decodeAttribute = (value: string) => decodeReferences(value, { in: "attribute" });
+scanHtml('<a href="?a=1&copy=2&amp;b=3">', { decodeAttribute }).elements[0]?.attributes["href"]; // "?a=1&copy=2&b=3"
 ```
 
 The table comes from `entities.json` of the standard, under the license CC BY 4.0. The script `scripts/html-references.ts` makes the module `src/html-references.ts` from it. The table is in the entry `./references`. Thus a bundle that imports only `scanHtml` does not get the table.
@@ -921,8 +932,8 @@ The same search gave 20 copies of a count with a noun and 6 copies of a list wit
 - `partsAt` counts in code units, as `String.prototype.slice` does. A range can cut a surrogate pair or a grapheme.
 - The three functions count units, not the width on a screen. A wide character, for example 日, is one unit, as a narrow character is.
 - `scanHtml` does not make a tree. It does not close an element with no end tag, and it does not move an element as a browser does.
-- `scanHtml` keeps the character references of the text and of each attribute value. Thus `&amp;` stays as five characters. `decodeReferences` decodes them.
-- `decodeReferences` uses the rule of element content. In an attribute value, a legacy name with no semicolon before `=`, a letter or a digit stays as text, for example `&copy=`.
+- `scanHtml` keeps the character references of the text, and of each attribute value when it has no `decodeAttribute`. Thus `&amp;` stays as five characters. `decodeReferences` decodes them.
+- `decodeReferences` uses the rule of element content by default. In an attribute value, that rule changes `?a=1&copy=2`. Give `{ in: "attribute" }` for it.
 - `decodeReferences` does not change the other characters. The tokenizer also changes a NUL character and a carriage return, but this function does not.
-- In `scanHtml`, a comment or a skipped element with no end is text. A browser hides the rest of the page in that case.
+- In `scanHtml`, a comment or a skipped element with no end is text. A browser hides the rest of the page in that case. Thus the first item of `<li>a<li>b</li>` is text when `skip` has `li`.
 - In `scanHtml`, a tag in a word also gives a space. Thus `a<b>c</b>` gives the text `a c `.

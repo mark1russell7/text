@@ -65,33 +65,43 @@ export interface LineOptions {
  * @param chunks - The bytes, in chunks of any size.
  * @param options - The limit of a line and the rule for bytes that are not UTF-8.
  * @returns The lines, one at a time.
- * @throws RangeError when a line is longer than the limit, or when the limit is not a positive integer.
+ * @throws RangeError when a line is longer than the limit, with the number of the line, or when the limit is not a positive integer.
  * @throws TypeError at bytes that are not UTF-8, when `fatal` is true.
  */
 export async function* textLines(chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>, options: LineOptions = {}): AsyncGenerator<string, void, undefined> {
   const max = options.maxLineLength ?? DEFAULT_MAX_LINE_LENGTH;
   if (!Number.isSafeInteger(max) || max < 1) throw new RangeError(`The longest line is ${String(max)}, not a positive integer.`);
   const decoder = new Decoder("utf-8", { fatal: options.fatal === true });
-  let rest = "";
-  const check = (length: number): void => {
-    if (length > max) throw new RangeError(`A line is longer than ${String(max)} code units.`);
+  // The parts of the open line, one for each chunk. The function joins them one time, so its time is linear in the length of the line.
+  let open: string[] = [];
+  let size = 0;
+  let line = 1;
+  const add = (part: string): void => {
+    if (part !== "") open.push(part);
+    size += part.length;
+  };
+  // The open line can end with the `\r` of a `\r\n`. The limit does not count it.
+  const check = (final: boolean): void => {
+    const length = !final && open.at(-1)?.endsWith("\r") ? size - 1 : size;
+    if (length > max) throw new RangeError(`Line ${String(line)} is longer than ${String(max)} code units.`);
   };
   for await (const chunk of chunks) {
-    const text = rest + decoder.decode(chunk, { stream: true });
+    const text = decoder.decode(chunk, { stream: true });
     let start = 0;
-    let end = text.indexOf("\n", start);
-    while (end >= 0) {
-      const line = text.slice(start, end > start && text.charCodeAt(end - 1) === 13 ? end - 1 : end);
-      check(line.length);
-      yield line;
+    for (let end = text.indexOf("\n"); end >= 0; end = text.indexOf("\n", start)) {
+      add(text.slice(start, end));
+      check(false);
+      const whole = open.join("");
+      yield whole.endsWith("\r") ? whole.slice(0, -1) : whole;
+      open = [];
+      size = 0;
+      line += 1;
       start = end + 1;
-      end = text.indexOf("\n", start);
     }
-    rest = text.slice(start);
-    // The last part can end with the `\r` of a `\r\n`, so the limit counts one more code unit.
-    check(rest.length - (rest.endsWith("\r") ? 1 : 0));
+    add(text.slice(start));
+    check(false);
   }
-  rest += decoder.decode();
-  check(rest.length);
-  if (rest !== "") yield rest;
+  add(decoder.decode());
+  check(true);
+  if (size > 0) yield open.join("");
 }
