@@ -126,12 +126,11 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
     load: async (folder) => {
       const { textMemo } = await load<Memo>(folder, "memo.ts");
       return (size) => {
-        // Three sets of texts, one after the other: the memo keeps one set, so no call finds its text. Each work makes its own
-        // memo. A memo that stays from work to work starts each work at another point between two new tables of its map, and
-        // then two reads of the same code differ by a fixed part.
+        // Three sets of texts, one after the other: the memo keeps one set, so no call finds its text. Each work reads the
+        // three sets, so each work has the same count of new entries.
         const texts = ["a", "b", "c"].flatMap((set) => Array.from({ length: size }, (_, at) => `${set}${String(at)}`));
+        const memo = textMemo((text) => text.length, { max: size });
         return () => {
-          const memo = textMemo((text) => text.length, { max: size });
           let sum = 0;
           for (const text of texts) sum += memo(text);
           return sum;

@@ -4,6 +4,11 @@ import { BUDGET, BUDGET_MS, CONTROL } from "./growth-cases.ts";
 
 /** The largest power that the gate permits. A linear cost has the power 1, and a quadratic cost has the power 2. */
 export const GROWTH_LIMIT = 1.2;
+/**
+ * The largest power that a steady drift between two reads of one size can put into a result. A drift of 11 percent over the
+ * sizes from 1 to 8 gives this power, because 8 to the power 0.05 is 1.11.
+ */
+export const DRIFT_POWER = 0.05;
 /** The largest difference between two reads of the case with a limit, in milliseconds. A larger one makes the run too noisy. */
 const BUDGET_NOISE_MS = 15;
 
@@ -27,12 +32,26 @@ export interface GrowthRead {
   readonly row: GateRecordCase & { readonly outcome: "within" | "beyond" | "cannot decide" };
 }
 
+/** This function gives the steady drift of the rounds as a power over the sizes from 1 to 8: the median of the A/A ratios on a log scale. */
+export function driftOf(rounds: readonly SlopeRound[]): number {
+  const logs = rounds.map((round) => Math.log(round.aa)).sort((left, right) => left - right);
+  const middle = ((logs[(logs.length - 1) >> 1] ?? Number.NaN) + (logs[logs.length >> 1] ?? Number.NaN)) / 2;
+  return Math.abs(middle) / Math.log(8);
+}
+
 /**
  * This function reads the rounds of one case. The interval is the interval of the median power at the level 0.9.
+ *
+ * The two sides of an A/A ratio have the same code, so their names are free. The names change places in each second round, and
+ * a small steady drift between the reads of a child then goes away. Without this, a drift of 1 percent in 8 quiet rounds
+ * refuses a power of 2. A drift that is larger than `DRIFT_POWER` gives a no read.
+ *
  * The control has quadratic work, so its row is good only when its verdict is `beyond`. Else its row is a no read.
  */
 export function readGrowth(id: string, rounds: readonly SlopeRound[]): GrowthRead {
-  const verdict = slopeVerdict(rounds, { limit: GROWTH_LIMIT, interval: "median" });
+  const turned = rounds.map((round, at) => (at % 2 === 0 ? round : { ...round, aa: 1 / round.aa }));
+  const read = slopeVerdict(turned, { limit: GROWTH_LIMIT, interval: "median" });
+  const verdict: SlopeVerdict = driftOf(rounds) <= DRIFT_POWER ? read : { ...read, outcome: "cannot decide", reason: "The steady drift between two reads of one size is too large." };
   const outcome = id !== CONTROL ? verdict.outcome : verdict.outcome === "beyond" ? "within" : "cannot decide";
   // The row of the control has no value, because its power is above the limit in a good run.
   if (id === CONTROL || !Number.isFinite(verdict.slope)) return { case: id, verdict, row: { case: id, outcome } };

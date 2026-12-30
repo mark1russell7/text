@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { BUDGET_MS, CONTROL, GROWTH_CASES, QUOTE, sourceOf } from "../bench/growth-cases.ts";
-import { GROWTH_LIMIT, growthLine, readBudget, readGrowth, roundOf } from "../bench/growth-read.ts";
+import { DRIFT_POWER, driftOf, GROWTH_LIMIT, growthLine, readBudget, readGrowth, roundOf } from "../bench/growth-read.ts";
 
 const FOLDER = fileURLToPath(new URL("..", import.meta.url));
 
@@ -42,6 +42,19 @@ describe("the read of the growth gate", () => {
     expect(readGrowth(id, roundsOf(2)).row.outcome).toBe("beyond");
     expect(readGrowth(id, roundsOf(1.4)).row.outcome).toBe("beyond");
     expect(growthLine(linear, roundsOf(1))).toMatch(/^passageKey of a source: within, power 1\.0\d \(.*\), the limit is 1\.20\. 1000: \d/);
+  });
+
+  it("reads a power through a small steady drift, and gives a no read for a large drift", () => {
+    const drifted = (power: number, aa: number) => roundsOf(power).map((round, at) => ({ ...round, aa: aa * (1 + at / 1000) }));
+    for (const aa of [0.96, 1.01, 1.05]) {
+      expect(driftOf(drifted(2, aa))).toBeLessThan(DRIFT_POWER);
+      expect(readGrowth(id, drifted(2, aa)).row.outcome).toBe("beyond");
+      expect(readGrowth(id, drifted(1, aa)).row.outcome).toBe("within");
+    }
+    for (const aa of [0.85, 1.15]) {
+      expect(driftOf(drifted(1, aa))).toBeGreaterThan(DRIFT_POWER);
+      expect(readGrowth(id, drifted(1, aa)).row.outcome).toBe("cannot decide");
+    }
   });
 
   it("gives a no read when the control does not grow, because the run cannot see a growth", () => {
