@@ -160,6 +160,7 @@ const MORE_SAMPLES: readonly (readonly [string, string])[] = [
   ...["xoxp-", "xoxa-", "xoxr-", "xoxs-", "xoxc-", "xoxe-1-", "xoxe.xoxb-1-", "xoxe.xoxp-1-", "xapp-1-", "xoxe.xapp-1-", "xwfp-"].map((prefix) => ["slack", `${prefix}${"A01BCDEF23"}-${"4567890123"}`] as const),
   ["slack", `xoxd-${"abc%2Bdef%2F"}${"123456"}%3D%3D`],
   ["bearer", `Bearer%20${"abcDEF123%2B%2F".repeat(3)}%3D`],
+  ["bearer", `Bearer+${"abcDEF123%2B%2F".repeat(3)}%3D`],
 ];
 
 /** One token of each shape, built from parts. */
@@ -250,6 +251,8 @@ describe("findSecretShapes", () => {
       "-----BEGIN CERTIFICATE-----",
       "a task-ant-colony-simulation-with-many-words-in-its-name",
       `x${sample("github-classic")}`,
+      `[A${sample("github-classic")}`,
+      `(B${sample("github-classic")}`,
     ];
     for (const text of misses) expect(findSecretShapes(text)).toEqual([]);
   });
@@ -686,7 +689,7 @@ describe("CONTEXT_SHAPES", () => {
     expect(Object.isFrozen(LOG_SHAPES)).toBe(true);
   });
 
-  // The test has no limit of time. It catches a pattern with exponential steps, and the speed gate in CI times the others.
+  // This test catches only a pattern with exponential steps. Such a pattern does not come to its end here.
   it("comes to the end of each long text of repeated parts", () => {
     // With a pattern that goes back over each part, this test does not end.
     const parts = ["a-", "key_", "pass", "[", '["a",', '\\"', "\\", " ", "mysql ", "curl -u ", "-u '", "%25", "1;", "password: |\n", '"Authorization: Basic ', "a://", "cookie:", "token1"];

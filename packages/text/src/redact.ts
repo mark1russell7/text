@@ -216,7 +216,7 @@ export interface RedactShapeOptions extends RedactOptions {
  * The escapes are a percent escape of a URL (`%3D`, also `%253D`) and an escape of a JSON string or a program (`\n`,
  * `\u001b`, `\x1b`). A color code of a terminal is one too (`ESC[33m`, also with a written `ESC`).
  */
-const ESCAPE_END = String.raw`%(?:25){0,4}[\dA-Fa-f]{2}|\\(?:[abefnrtv]|x[\dA-Fa-f]{2}|u[\dA-Fa-f]{4}|[0-7]{1,3})|[[\x9b][\d;:?]*[A-Za-z]|\(B`;
+const ESCAPE_END = String.raw`%(?:25){0,4}[\dA-Fa-f]{2}|\\(?:[abefnrtv]|x[\dA-Fa-f]{2}|u[\dA-Fa-f]{4}|[0-7]{1,3})|(?:[\x1b[bBe3]\[|\x9b)[\d;:?]*[A-Za-z]|[\x1b[bBe3]\(B`;
 
 /** A token starts at the start of the text, after a character that is not a letter or a digit, or after an escape. */
 const START = `(?<![A-Za-z0-9](?<!${ESCAPE_END}))`;
@@ -255,7 +255,7 @@ export const SECRET_SHAPES: readonly SecretShape[] = Object.freeze([
   // Source: https://securityboulevard.com/2023/11/abusing-slack-for-offensive-operations-part-2/ (read 2026-12-30)
   shapeOf("slack", "a token of Slack", ["xox", "xapp-", "xwfp-"], /(?:xoxd-[A-Za-z0-9%+/=_-]{10,}|(?:xoxe\.)?(?:xox[a-z]|xapp|xwfp)-[A-Za-z0-9-]{10,})/),
   // The syntax is `b64token` of RFC 6750: https://www.rfc-editor.org/info/rfc6750/ (read 2026-12-30). In a URL it has percent escapes.
-  shapeOf("bearer", "the value of an HTTP Bearer credential", ["Bearer"], /Bearer(?:[ \t]|%20)+(?:[A-Za-z0-9_.~+/-]|%2[BF]){20,}(?:=|%3D)*/i),
+  shapeOf("bearer", "the value of an HTTP Bearer credential", ["Bearer"], /Bearer(?:[ \t+]|%20)+(?:[A-Za-z0-9_.~+/-]|%2[BF]){20,}(?:=|%3D)*/i),
   // Source: https://www.rfc-editor.org/info/rfc7468/ (read 2026-12-30). OpenPGP adds the word `BLOCK`.
   shapeOf(
     "private-key",
@@ -300,7 +300,7 @@ export interface SecretNameOptions {
 function nameOf({ names = [] }: SecretNameOptions = {}): string {
   const more = names.filter((name) => name !== "").map((name) => `|${name.split(/[_.-]/).map(escapeRegExp).join("[_.-]?")}`);
   const words = `(?:token|secret|password)[_.-]?values?|token|secrets?|pass(?:words?|wd|phrase|code)|(?:db|smtp|user)pass|credentials?|signature|sig|auth|cookie|jwt|bearer|(?:${KEY_WORDS})[_.-]?keys?|(?:${TOKENS_WORDS})[_.-]?tokens${more.join("")}`;
-  return `(?:[\\w.-]*(?:${words}|${START}(?:pass|pat|pin|session)|(?<=[\\w.-](?<!${ESCAPE_END}))pwd)(?:[_.-]?\\d+)?|${NAME_START}(?:key|tokens(?!(?:\\\\*["'])?${SEPARATOR}\\d+(?![\\w.-]))))`;
+  return `(?:[\\w.-]*(?:(?:${words}|${START}(?:pass|pat|pin|session)|(?<=[\\w.-](?<!${ESCAPE_END}))pwd)(?:[_.-]?\\d+)?|${NAME_START}(?:key|tokens(?!(?:\\\\*["'])?${SEPARATOR}\\d+(?![\\w.-])))))`;
 }
 
 /** The space between a name, its separator and its value. It can hold color codes, as in the output of `jq -C`. */
@@ -362,9 +362,15 @@ const SCHEMES = `(?:${TOKEN_SCHEMES}|Digest|OAuth|Hawk|AWS4-HMAC-SHA256)`;
 /** One text after a scheme, up to a space, a quote or a comma. A parameter with a quoted value is not one text. */
 const ONE_CREDENTIAL = String.raw`(?<=(?:${TOKEN_SCHEMES})[ \t]+)(?!\w+=\\*["'][\w.~+/-])[^\s"',\\]+(?=[\s"',]|\\+[nrt"']|$)`;
 
-/** This function makes a frozen context shape. The pattern is `NAME_START` and then `body`, with no case as the default. */
-function contextShapeOf(id: string, label: string, body: string, flags = "i"): SecretShape {
-  return Object.freeze({ id, label, pattern: new RegExp(`${NAME_START}${body}`, flags) });
+/** The start of a run of the characters of a name. It is faster than `NAME_START`, for a body that takes the end of an escape too. */
+const RUN_START = "(?<![\\w.-])";
+
+/** The start of an option. The first look is for speed: it examines the text before a place only when there is a hyphen. */
+const OPTION_START = `(?=-)${NAME_START}`;
+
+/** This function makes a frozen context shape. The pattern is `start` and then `body`, with no case as the default. */
+function contextShapeOf(id: string, label: string, body: string, flags = "i", start: string = NAME_START): SecretShape {
+  return Object.freeze({ id, label, pattern: new RegExp(`${start}${body}`, flags) });
 }
 
 /**
@@ -387,15 +393,24 @@ function shapesAt(place: string, options?: SecretNameOptions): SecretShape[] {
   // The words of a command before an option. A pipe, `;` or `&` ends the command. The limit keeps the time of a long line small.
   const words = `(?:[^\\n"'|;&]|"[^"\\n]*"|'[^'\\n]*'){0,1000}`;
   return [
-    contextShapeOf("secret-parameter", "the value of a parameter, a variable or a field with the name of a secret", `(?<!//)${name}(?:\\\\*["'])?${SEPARATOR}${QUOTE}${place}${FIELD_VALUE}`),
-    contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${name}${SPACE}+(?![-<>|])${QUOTE}${place}${VALUE}`),
-    contextShapeOf("url-password", "the password in the user part of a URL", `[A-Za-z][A-Za-z0-9+.-]*://[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`),
+    contextShapeOf(
+      "secret-parameter",
+      "the value of a parameter, a variable or a field with the name of a secret",
+      // The first look is for speed: most words of a text have no separator after them.
+      `(?<!//)(?=[\\w.-]+(?:\\\\*["'])?${SEPARATOR})${name}(?:\\\\*["'])?${SEPARATOR}${QUOTE}${place}${FIELD_VALUE}`,
+      "i",
+      RUN_START,
+    ),
+    contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${name}${SPACE}+(?![-<>|])${QUOTE}${place}${VALUE}`, "i", OPTION_START),
+    contextShapeOf("url-password", "the password in the user part of a URL", `\\w[\\w+.-]*://[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`, "i", RUN_START),
     headerShapeOf("authorization", "the credential of an HTTP Authorization header", "(?:Proxy-)?Authorization", `(?:${SCHEMES}[ \\t]+)?`, place, `${ONE_CREDENTIAL}|[^\\n]+`),
     headerShapeOf("cookie", "the cookies of an HTTP Cookie or Set-Cookie header", "(?:Set-)?Cookie", "", place, "[^\\s=;,]+=[^\\n]*"),
     contextShapeOf(
       "user-password",
       "the password of the user option of curl",
       `(?:(?:-u|--user|--proxy-user)(?:\\s+|=)|-[\\da-z#]*u\\s*(?<=curl\\s${words}))${QUOTE}(?:(?<=["'])[^:"'\\n]*|[^\\s:"']*):${place}(?<secret>(?<=-[\\w#-]*(?:\\s+|=)?\\\\*["'][^:"'\\n]*:)${quotedOf("esc", "quote")}|(?:"[^"\\n]*"|'[^'\\n]*')(?=\\s|$)|${bareOf("")})`,
+      "i",
+      OPTION_START,
     ),
     contextShapeOf("sshpass-password", "the password of the option -p of sshpass", `sshpass(?:\\s+-[A-Za-z]+)*?\\s+-p\\s*${QUOTE}${place}${VALUE}`),
     // The case is significant: `-P` is the port of `mysql`. After `-p` and a space, `mysql` asks for the password.
