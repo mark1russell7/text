@@ -138,7 +138,7 @@ function endTagOf(lower: string, name: string, from: number, search: Search): { 
  * - The content of a script, a style, a title or a text area that the scan does not skip is text with no tags.
  * - A "<" starts a tag only before a letter, "/", "!" or "?", as in HTML. Each other "<" is text, as in `1 < 2`.
  * - A comment or a skipped element with no end is text, and the scan continues in it. A tag with no ">" ends the scan,
- *   and the rest of the HTML is text.
+ *   and the rest of the HTML is text. In an element of `skip`, the scan then continues after the end tag of that element.
  * - The scan does not close an element that has no end tag. Thus the first item of `<li>a<li>b</li>` is text when `skip` has `li`.
  *
  * @param html - The HTML, a document or a part of one.
@@ -158,15 +158,25 @@ export function scanHtml(html: string, options: HtmlScanOptions = {}): HtmlScan 
   const open: { name: string; parts: number; elements: number }[] = [];
   const depth = new Map<string, number>();
   const count = (name: string, step: number): void => void depth.set(name, (depth.get(name) ?? 0) + step);
+  /** This function closes the last open element of a name and each open element in it. Their content goes away. */
+  const close = (name: string): void => {
+    let last;
+    do {
+      last = open.pop()!;
+      count(last.name, -1);
+    } while (last.name !== name);
+    parts.length = last.parts;
+    elements.length = last.elements;
+  };
   let at = 0;
   for (let lt = search("<", 0); lt !== -1; lt = search("<", Math.max(at, lt + 1))) {
     const next = lower.charAt(lt + 1);
     let end: number;
     if (lower.startsWith("<!--", lt)) {
       // A comment can end at once: `<!-->` and `<!--->` are comments.
-      const close = search("-->", lt + 2);
-      if (close === -1) continue;
-      end = close + 3;
+      const dashes = search("-->", lt + 2);
+      if (dashes === -1) continue;
+      end = dashes + 3;
     } else if (next === "/" || next === "!" || next === "?") {
       const gt = search(">", lt + 2);
       if (gt === -1) break;
@@ -175,22 +185,23 @@ export function scanHtml(html: string, options: HtmlScanOptions = {}): HtmlScan 
         let stop = lt + 2;
         while (!endsName(lower.charAt(stop))) stop += 1;
         const name = lower.slice(lt + 2, stop);
-        // The end tag closes the last open element of its name, and each open element in it. Their content goes away.
         if (depth.get(name)) {
-          let last;
-          do {
-            last = open.pop()!;
-            count(last.name, -1);
-          } while (last.name !== name);
-          parts.length = last.parts;
-          elements.length = last.elements;
+          close(name);
           at = end;
           continue;
         }
       }
     } else if (next >= "a" && next <= "z") {
       const tag = readTag(html, lower, lt, decode);
-      if (tag === undefined) break;
+      if (tag === undefined) {
+        // A tag with no end in an element to skip does not end the scan: the scan looks only for the end tag of that element.
+        const ends = [...new Set(open.map(({ name }) => name).reverse())].map((name) => ({ name, tag: endTagOf(lower, name, lt, search) }));
+        const first = ends.find((item) => item.tag !== undefined);
+        if (first?.tag === undefined) break;
+        close(first.name);
+        at = first.tag.end;
+        continue;
+      }
       elements.push(tag.element);
       end = tag.end;
       const { name } = tag.element;
@@ -202,12 +213,12 @@ export function scanHtml(html: string, options: HtmlScanOptions = {}): HtmlScan 
           count(name, 1);
         }
       } else if (!unclosed.has(name)) {
-        const close = endTagOf(lower, name, end, search);
-        if (close === undefined) unclosed.add(name);
+        const endTag = endTagOf(lower, name, end, search);
+        if (endTag === undefined) unclosed.add(name);
         else {
           parts.push(html.slice(at, lt), " ");
-          if (!skipped) parts.push(html.slice(end, close.start), " ");
-          at = close.end;
+          if (!skipped) parts.push(html.slice(end, endTag.start), " ");
+          at = endTag.end;
           continue;
         }
       }

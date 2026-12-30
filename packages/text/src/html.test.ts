@@ -90,6 +90,14 @@ describe("scanHtml", () => {
     expect(words(scanHtml('<template><script>"</template>"</script>a</template>b'))).toBe("b");
   });
 
+  it("ends a skipped element at its end tag also after a tag with no closing quote", () => {
+    expect(words(scanHtml('<template><a title="x></template><p>Body</p>'))).toBe("Body");
+    expect(words(scanHtml('<nav><aside><a title="x></aside>a</nav>b', { skip: ["nav", "aside"] }))).toBe("b");
+    expect(words(scanHtml('<nav><aside><a title="x></nav>b', { skip: ["nav", "aside"] }))).toBe("b");
+    expect(scanHtml('<template>a<a title="x>b').text).toBe(' a<a title="x>b');
+    expect(scanHtml(`${"<nav>".repeat(50_000)}<a title="x>${"</navx>".repeat(50_000)}`, { skip: ["nav"] }).elements).toHaveLength(50_000);
+  });
+
   it("keeps the content of a skipped element with no end tag, and skips the complete element in it", () => {
     expect(words(scanHtml("<div>a<div>b</div>c", { skip: ["div"] }))).toBe("a c");
     expect(words(scanHtml("a</div>b", { skip: ["div"] }))).toBe("a b");

@@ -91,18 +91,18 @@ import { describe, expect, it } from "vitest";
 // bytes, more than its 1000 bytes. The new limits are 1380, 960 and 1040 bytes: the measure and a margin of 59, 31 and 33 bytes.
 // Four wrong answers got a correction, and six entries grew over their limits. `searchKey` has the one fold of the quote marks
 // and the dashes, which `./passage` had: the root entry has 789 bytes (700 before), `./search` 905 (900) and `./typo` 1125
-// (1040). `scanHtml` skips an element in an element of the same name: `./html` has 1107 bytes (1100). `decodeReferences` has
-// the rule of an attribute value: `./plain-text` has 9698 bytes (9600). `findHomeFolders` knows the drive folders of WSL and
-// Git Bash: `./redact` has 3219 bytes (3120). Each new limit is the measure and a margin of 45 to 62 bytes.
+// (1040). `scanHtml` skips an element in an element of the same name: `./html` has 1198 bytes (1100). `decodeReferences` has
+// the rule of an attribute value: `./plain-text` has 9792 bytes (9600). `findHomeFolders` knows the drive folders of WSL and
+// Git Bash: `./redact` has 3219 bytes (3120). Each new limit is the measure and a margin of 45 to 58 bytes.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 840 },
   { entry: "redact", file: "./redact.ts", limit: 3270 },
   { entry: "length", file: "./length.ts", limit: 850 },
   { entry: "parts", file: "./parts.ts", limit: 450 },
   { entry: "order", file: "./order.ts", limit: 400 },
-  { entry: "html", file: "./html.ts", limit: 1160 },
+  { entry: "html", file: "./html.ts", limit: 1250 },
   { entry: "references", file: "./references.ts", limit: 9000 },
-  { entry: "plain-text", file: "./plain-text.ts", limit: 9760 },
+  { entry: "plain-text", file: "./plain-text.ts", limit: 9850 },
   { entry: "english", file: "./english.ts", limit: 515 },
   { entry: "search", file: "./search.ts", limit: 950 },
   { entry: "typo", file: "./typo.ts", limit: 1180 },

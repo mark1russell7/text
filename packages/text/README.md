@@ -514,7 +514,7 @@ The entry `@mark1russell7/text/passage` finds a passage in a text, for example a
 - `passageKey(text)` gives the key of a text. It applies `searchKey` to each grapheme, so the quote marks and the dashes have one form.
 - The key changes each run of white space to one space. It has no white space at its ends.
 - `findPassage(text, passage)` gives the first span `{ start, end }` of the passage in the text, or `undefined`.
-- `passageFinder(text)` gives this search for many passages of one text. It makes the key of the text one time. Since 0.0.53.
+- `passageFinder(text)` gives this search for many passages of one text. It makes the key of the text one time. Since 0.1.0.
 - The time of each function grows in proportion to the length of the text.
 - The span is in the text, not in the key. Thus `text.slice(start, end)` gives the words of the source.
 - Accents and punctuation stay. A hyphen at the end of a line stays, because it can be a real hyphen.

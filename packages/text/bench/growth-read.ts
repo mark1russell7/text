@@ -47,12 +47,12 @@ export function readBudget(times: readonly { readonly round: number; readonly a:
 
 const digits = (value: number): string => value.toFixed(2);
 
-/** This function gives the line of a read for a person: the outcome, the power with its interval, and the median time at each size. */
+/** This function gives the line of a read for a person: the outcome, the power with its interval, and the least and the most time at each size. */
 export function growthLine(read: GrowthRead, rounds: readonly SlopeRound[]): string {
   const { outcome, slope, low, high, limit } = read.verdict;
   const times = (rounds[0]?.rungs ?? []).map(({ size }, at) => {
-    const values = rounds.map((round) => round.rungs[at]?.value ?? Number.NaN).sort((left, right) => left - right);
-    return `${String(size)}: ${(values[Math.floor(values.length / 2)] ?? Number.NaN).toFixed(3)} ms`;
+    const values = rounds.map((round) => round.rungs[at]?.value ?? Number.NaN);
+    return `${String(size)}: ${Math.min(...values).toFixed(3)} to ${Math.max(...values).toFixed(3)} ms`;
   });
   return `${read.case}: ${outcome}, power ${digits(slope)} (${digits(low)} to ${digits(high)}), the limit is ${digits(limit)}. ${times.join(", ")}`;
 }
