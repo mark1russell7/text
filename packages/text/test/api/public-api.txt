@@ -93,6 +93,7 @@ PassageSpan: ./passage#PassageSpan
 SplitOptions: ./passage#SplitOptions
 TextPassage: ./passage#TextPassage
 findPassage: ./passage#findPassage
+passageFinder: ./passage#passageFinder
 passageKey: ./passage#passageKey
 splitPassages: ./passage#splitPassages
 
@@ -593,6 +594,9 @@ export interface TextPassage {
 
 ### ./passage#findPassage
 export declare function findPassage(text: string, passage: string): PassageSpan | undefined;
+
+### ./passage#passageFinder
+export declare function passageFinder(text: string): (passage: string) => PassageSpan | undefined;
 
 ### ./passage#passageKey
 export declare function passageKey(text: string): string;

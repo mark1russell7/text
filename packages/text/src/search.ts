@@ -70,7 +70,11 @@ export function wordSearch(query: string): (text: string) => boolean {
   const words = searchKey(query)
     .split(/\s+/u)
     .filter((word) => word !== "");
-  return (text) => words.length === 0 || words.every((word) => searchKey(text).includes(word));
+  return (text) => {
+    if (words.length === 0) return true;
+    const key = searchKey(text);
+    return words.every((word) => key.includes(word));
+  };
 }
 
 /** The options of `searchWords`. Each option is a rule of the caller, for example a list of stop words of a language. */

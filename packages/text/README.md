@@ -256,7 +256,7 @@ cut("a title with many words"); // at most 12 graphemes
 
 - A line ends at `\n` or at `\r\n`, and the line has no line end.
 - The function removes a byte order mark at the start. A final line end gives no empty last line.
-- A line longer than `maxLineLength` (1,048,576 code units by default) stops the read with a `RangeError`.
+- A line longer than `maxLineLength` (1,048,576 code units by default) stops the read with a `RangeError`. The message has the number of the line.
 - With `fatal: true`, bytes that are not UTF-8 stop the read with a `TypeError`. Otherwise U+FFFD replaces them.
 
 The entry `@mark1russell7/text/lines` has `textLines`. The root entry does not have it, to keep its size.
@@ -476,7 +476,7 @@ snippetOf("Steps of the deploy.", terms).marks; // [[13, 19]]
 The entry `@mark1russell7/text/typo` has a word search that forgives a typo. Since 0.0.34.
 
 - `editDistance(a, b, limit)` gives the optimal string alignment distance. Its edits are insertions, removals, changes and swaps of two adjacent code points.
-- With `limit`, `editDistance` stops early and gives `limit + 1`.
+- With `limit`, `editDistance` stops early and gives `limit + 1`. Its time grows with the length of the texts times `limit`.
 - `typoEdits(word, { one, two })` gives the edits of a word of a search: 0 below 4 code points, 1 from 4 and 2 from 8.
 - `typoSearch(query, options)` agrees as `wordSearch` does. Else a word of the search agrees with a word of the text within its edits.
 - A caller that tests one text many times can give the words of the text, from `searchWords`.
@@ -513,6 +513,8 @@ The entry `@mark1russell7/text/passage` finds a passage in a text, for example a
 - `passageKey(text)` gives the key of a text. It applies `searchKey` to each grapheme and removes the characters with no width.
 - The key changes each curly quote to a straight quote, each dash to a hyphen-minus, and each run of white space to one space.
 - `findPassage(text, passage)` gives the first span `{ start, end }` of the passage in the text, or `undefined`.
+- `passageFinder(text)` gives this search for many passages of one text. It makes the key of the text one time. Since 0.0.53.
+- The time of each function grows in proportion to the length of the text.
 - The span is in the text, not in the key. Thus `text.slice(start, end)` gives the words of the source.
 - Accents and punctuation stay. A hyphen at the end of a line stays, because it can be a real hyphen.
 

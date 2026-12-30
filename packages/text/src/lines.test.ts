@@ -64,7 +64,8 @@ describe("textLines", () => {
 
   it("stops at a line longer than the limit, also when the line has no end", async () => {
     await expect(linesOf([bytes("abc\nabcdef\n")], { maxLineLength: 5 })).rejects.toThrow(RangeError);
-    await expect(linesOf(cut(bytes("x".repeat(20)), 3), { maxLineLength: 5 })).rejects.toThrow("A line is longer than 5 code units.");
+    await expect(linesOf(cut(bytes("x".repeat(20)), 3), { maxLineLength: 5 })).rejects.toThrow("Line 1 is longer than 5 code units.");
+    await expect(linesOf(cut(bytes(`ab\ncd\n${"x".repeat(6)}\n`), 4), { maxLineLength: 5 })).rejects.toThrow("Line 3 is longer than 5 code units.");
     expect(await linesOf(cut(bytes("abcde\r\nabcde\r\n"), 6), { maxLineLength: 5 })).toEqual(["abcde", "abcde"]);
     await expect(linesOf([bytes("a")], { maxLineLength: 0 })).rejects.toThrow(RangeError);
     expect(DEFAULT_MAX_LINE_LENGTH).toBe(1_048_576);

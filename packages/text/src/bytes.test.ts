@@ -85,6 +85,10 @@ import { describe, expect, it } from "vitest";
 // predicted before its first measure. `placeAt` goes to `./lines`. That entry had no limit before, and its limit is 850
 // bytes, predicted before its first measure. The entry `./memo` has the memory of the values of a text. It imports `truncate`
 // of `./length`. Its limit is 900 bytes, predicted before its first measure.
+// Each function got a time that grows in proportion to the length of its text, and three entries grew over their limits.
+// `./passage` reads the text part by part and has `passageFinder`: 1321 bytes, more than its 1100 bytes. `./memo` keeps the
+// order of use as a linked list: 929 bytes, more than its 900 bytes. `./typo` counts only the pairs near the diagonal: 1007
+// bytes, more than its 1000 bytes. The new limits are 1380, 960 and 1040 bytes: the measure and a margin of 59, 31 and 33 bytes.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 700 },
   { entry: "redact", file: "./redact.ts", limit: 3120 },
@@ -96,12 +100,12 @@ const ENTRIES = [
   { entry: "plain-text", file: "./plain-text.ts", limit: 9600 },
   { entry: "english", file: "./english.ts", limit: 515 },
   { entry: "search", file: "./search.ts", limit: 900 },
-  { entry: "typo", file: "./typo.ts", limit: 1000 },
+  { entry: "typo", file: "./typo.ts", limit: 1040 },
   { entry: "english-search", file: "./english-search.ts", limit: 450 },
   { entry: "bm25", file: "./bm25.ts", limit: 950 },
   { entry: "word-index", file: "./word-index.ts", limit: 3000 },
   { entry: "word-pairs", file: "./word-pairs.ts", limit: 1300 },
-  { entry: "passage", file: "./passage.ts", limit: 1100 },
+  { entry: "passage", file: "./passage.ts", limit: 1380 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
   { entry: "class-names", file: "./class-names.ts", limit: 250 },
@@ -113,7 +117,7 @@ const ENTRIES = [
   { entry: "chain", file: "./chain.ts", limit: 650 },
   { entry: "case", file: "./case.ts", limit: 450 },
   { entry: "slug", file: "./slug.ts", limit: 300 },
-  { entry: "memo", file: "./memo.ts", limit: 900 },
+  { entry: "memo", file: "./memo.ts", limit: 960 },
   { entry: "lines", file: "./lines.ts", limit: 850 },
   { entry: "plural", file: "./plural.ts", limit: 750 },
   { entry: "unicode", file: "./unicode.ts", limit: 450 },

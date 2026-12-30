@@ -1,7 +1,8 @@
 /**
  * This module finds a passage in a text, for example a quote in the text of its source. The key of a text
  * (`passageKey`) makes the case, the quote marks, the dashes and the white space not significant. `findPassage` gives
- * the span of the passage in the text. `splitPassages` divides a long text into passages of a limit of words. Each function has no I/O.
+ * the span of the passage in the text, and `passageFinder` does this for many passages of one text. `splitPassages`
+ * divides a long text into passages of a limit of words. Each function has no I/O.
  */
 
 import { searchKey } from "./search.ts";
@@ -20,34 +21,81 @@ const SPACE = /^\s+$/u;
 /** The grapheme segmenter of `passageKey` and `findPassage`. The module makes it one time, at the first use. */
 let graphemeSegmenter: Intl.Segmenter | undefined;
 
-/** The key of a text for a passage search, with the start and the end in the text of each code unit of the key. */
-interface PassageParts {
-  readonly key: string;
-  readonly starts: readonly number[];
-  readonly ends: readonly number[];
+/** This function gives the key of one grapheme. A grapheme of white space gives one space. */
+function graphemeKey(segment: string): string {
+  // A joiner is a part of the grapheme before it, so the test of white space comes after the removal.
+  const clean = segment.replace(NO_WIDTH, "");
+  return SPACE.test(clean) ? " " : searchKey(clean).replace(SINGLE_QUOTES, "'").replace(DOUBLE_QUOTES, '"').replace(DASHES, "-");
 }
 
-/** This function gives the key of a text and the place of each code unit of the key in the text. */
-function passageParts(text: string): PassageParts {
-  graphemeSegmenter ??= new Intl.Segmenter("en", { granularity: "grapheme" });
-  let key = "";
-  const starts: number[] = [];
-  const ends: number[] = [];
-  for (const { segment, index } of graphemeSegmenter.segment(text)) {
-    // A joiner is a part of the grapheme before it, so the test of white space comes after the removal.
-    const clean = segment.replace(NO_WIDTH, "");
-    let part: string;
-    if (clean === "") part = "";
-    else if (SPACE.test(clean)) part = key === "" || key.endsWith(" ") ? "" : " ";
-    else part = searchKey(clean).replace(SINGLE_QUOTES, "'").replace(DOUBLE_QUOTES, '"').replace(DASHES, "-");
-    for (let unit = 0; unit < part.length; unit++) {
-      starts.push(index);
-      ends.push(index + segment.length);
+/** The keys of the code units that `isPlain` accepts, by code unit. The function `graphemeKey` is slow. */
+const plainKeys: string[] = [];
+
+/**
+ * This function tells if a code unit is plain. The Latin letters, the digits, the punctuation and the white space are plain.
+ * The dashes and the quote marks from U+2010 to U+2027 are plain too. Two adjacent plain code units are always in two graphemes (Unicode Standard Annex 29).
+ * A carriage return is not plain, because it makes one grapheme with a line feed. The marks start at U+0300.
+ */
+const isPlain = (unit: number): boolean => (unit < 0x300 && unit !== 13) || (unit >= 0x2010 && unit <= 0x2027);
+
+/**
+ * This function reads the graphemes of a text from `from`. It gives the key of each one to `visit`, with its start and its
+ * end in the text. It stops when `visit` gives `true`. A grapheme that adds nothing to the key gets no visit.
+ *
+ * The time is linear in the length of the text. The segmenter reads only the parts of the text that are not plain, because
+ * it is slow. `spaced` tells if a white space at `from` adds nothing: at the start of a key, and after a space of the key.
+ */
+function readKey(text: string, from: number, spaced: boolean, visit: (part: string, start: number, end: number) => boolean): void {
+  let isAfterSpace = spaced;
+  for (let start = from, end = from; start < text.length; start = end) {
+    const first = text.charCodeAt(start);
+    // The part ends between two plain code units, or at the end of the text.
+    let last = isPlain(first);
+    for (end = start + 1; end < text.length; end++) {
+      const next = isPlain(text.charCodeAt(end));
+      if (last && next) break;
+      last = next;
     }
-    key += part;
+    if (last && end === start + 1) {
+      const part = (plainKeys[first] ??= graphemeKey(text.charAt(start)));
+      if (part === "" || (isAfterSpace && part === " ")) continue;
+      isAfterSpace = part === " ";
+      if (visit(part, start, end)) return;
+      continue;
+    }
+    graphemeSegmenter ??= new Intl.Segmenter("en", { granularity: "grapheme" });
+    for (const { segment, index } of graphemeSegmenter.segment(text.slice(start, end))) {
+      const part = graphemeKey(segment);
+      if (part === "" || (isAfterSpace && part === " ")) continue;
+      isAfterSpace = part.endsWith(" ");
+      if (visit(part, start + index, start + index + segment.length)) return;
+    }
   }
-  if (key.endsWith(" ")) return { key: key.slice(0, -1), starts: starts.slice(0, -1), ends: ends.slice(0, -1) };
-  return { key, starts, ends };
+}
+
+/** The count of the parts of a key from one known place in the text to the next one. A part has one unit or more. */
+const PLACE_STEP = 4096;
+
+/**
+ * This function gives the key of a text, with the space at its end. It gives a unit of the key and its place in the
+ * text to `mark`, one time in each `PLACE_STEP` parts. A place for each part takes more time than the key.
+ *
+ * It adds the key in chunks. A string that grows by one character at a time makes an object for each character. Then a long
+ * text takes more time for each character than a short text.
+ */
+function keyOf(text: string, mark?: (unit: number, place: number) => void): string {
+  let key = "";
+  let chunk: string[] = [];
+  readKey(text, 0, true, (part, start) => {
+    if (chunk.length >= PLACE_STEP) {
+      key += chunk.join("");
+      chunk = [];
+      mark?.(key.length, start);
+    }
+    chunk.push(part);
+    return false;
+  });
+  return key + chunk.join("");
 }
 
 /**
@@ -65,7 +113,8 @@ function passageParts(text: string): PassageParts {
  * @returns The key of the text.
  */
 export function passageKey(text: string): string {
-  return passageParts(text).key;
+  const key = keyOf(text);
+  return key.endsWith(" ") ? key.slice(0, -1) : key;
 }
 
 /** The place of a passage in a text, in UTF-16 code units. The passage is `text.slice(start, end)`. */
@@ -81,18 +130,56 @@ export interface PassageSpan {
  * - The result is the first place, from the start of the first grapheme to the end of the last grapheme of the match.
  * - A passage can start or end inside a word, as in `wordSearch`. The caller tests the edges when a word must be whole.
  * - A passage with an empty key, for example only white space, gives `undefined`. It is not a match at 0.
+ * - The time is linear in the length of the text. For many passages of one text, use `passageFinder`.
  *
  * @param text - The text to search, for example the text of a source.
  * @param passage - The passage, for example a quote.
  * @returns The span of the passage in the text, or `undefined` when the text does not hold it.
  */
 export function findPassage(text: string, passage: string): PassageSpan | undefined {
-  const needle = passageKey(passage);
-  if (needle === "") return undefined;
-  const parts = passageParts(text);
-  const at = parts.key.indexOf(needle);
-  if (at < 0) return undefined;
-  return { start: parts.starts[at] ?? 0, end: parts.ends[at + needle.length - 1] ?? 0 };
+  return passageFinder(text)(passage);
+}
+
+/**
+ * This function gives the search of passages in one text, for example of each quote of one source. Each search gives the
+ * result of `findPassage`. The function makes the key of the text one time, at the first search. It has no I/O.
+ *
+ * @example
+ * ```ts
+ * const find = passageFinder(source);
+ * const missing = quotes.filter((quote) => find(quote) === undefined);
+ * ```
+ *
+ * @param text - The text to search, for example the text of a source.
+ * @returns A function that gives the span of a passage in the text, or `undefined` when the text does not hold it.
+ */
+export function passageFinder(text: string): (passage: string) => PassageSpan | undefined {
+  let key: string | undefined;
+  const units: number[] = [0];
+  const places: number[] = [0];
+  return (passage) => {
+    const needle = passageKey(passage);
+    if (needle === "") return undefined;
+    key ??= keyOf(text, (unit, place) => {
+      units.push(unit);
+      places.push(place);
+    });
+    const at = key.indexOf(needle);
+    if (at < 0) return undefined;
+    // The step of a unit is at most its number divided by `PLACE_STEP`. A part of many units can move it back.
+    let step = Math.min(units.length - 1, Math.floor(at / PLACE_STEP));
+    while (units[step]! > at) step--;
+    let unit = units[step]!;
+    let from = 0;
+    let to = 0;
+    readKey(text, places[step]!, unit === 0 || key.charAt(unit - 1) === " ", (part, start, end) => {
+      if (unit <= at) from = start;
+      unit += part.length;
+      to = end;
+      return unit >= at + needle.length;
+    });
+    return { start: from, end: to };
+  };
 }
 
 /** The options of `splitPassages`. */

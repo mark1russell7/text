@@ -20,12 +20,20 @@ export interface TextMemo<T> {
   readonly size: () => number;
 }
 
+/** A kept value of a memo, with its text and its neighbours in the order of the last use. */
+interface Kept<T> {
+  readonly text: string;
+  readonly value: T;
+  older: Kept<T> | undefined;
+  newer: Kept<T> | undefined;
+}
+
 /**
  * This function gives `make` with a memory of its values by text. Use it for a slow function that gets the same texts again.
  * An example is the search words of a record that a page shows many times.
  *
  * - Give a pure function: the value depends only on the text. The memo then gives the same value as the function.
- * - The memo keeps `max` texts. When it is full, the text with the oldest use goes out first.
+ * - The memo keeps `max` texts. When it is full, the text with the oldest use goes out first. The time of a call does not grow with `max`.
  * - The limit counts texts, not bytes. Give a smaller limit for long texts or large values.
  * - The callers share a kept value. Give a value that no caller changes, for example a text or a read-only list.
  * - A call that throws keeps no value. The next call with the text starts the function again.
@@ -45,15 +53,31 @@ export interface TextMemo<T> {
 export function textMemo<T>(make: (text: string) => T, options: TextMemoOptions = {}): TextMemo<T> {
   const max = options.max ?? TEXT_MEMO_MAX;
   if (!Number.isSafeInteger(max) || max < 1) throw new RangeError(`The limit of the memo is ${String(max)}, not a positive whole number.`);
-  // A Map gives its keys in the order of their addition, so the first key has the oldest use.
-  const kept = new Map<string, T>();
+  // The values are in a list by their last use. The first key of a Map is not cheap: each deleted key before it costs a step.
+  const kept = new Map<string, Kept<T>>();
+  let oldest: Kept<T> | undefined;
+  let newest: Kept<T> | undefined;
+  const take = ({ older, newer }: Kept<T>): void => {
+    if (older === undefined) oldest = newer;
+    else older.newer = newer;
+    if (newer === undefined) newest = older;
+    else newer.older = older;
+  };
   const read = (text: string): T => {
-    const old = kept.get(text);
-    const known = old !== undefined || kept.has(text);
-    const value = known ? (old as T) : make(text);
-    if (known) kept.delete(text);
-    kept.set(text, value);
-    if (kept.size > max) kept.delete(kept.keys().next().value as string);
+    const known = kept.get(text);
+    const value = known === undefined ? make(text) : known.value;
+    // The function `make` can call the memo with the same text, so the text can have a value now.
+    const old = known ?? kept.get(text);
+    if (old !== undefined) take(old);
+    const entry: Kept<T> = { text, value, older: newest, newer: undefined };
+    if (newest === undefined) oldest = entry;
+    else newest.newer = entry;
+    newest = entry;
+    kept.set(text, entry);
+    if (kept.size > max && oldest !== undefined) {
+      kept.delete(oldest.text);
+      take(oldest);
+    }
     return value;
   };
   return Object.assign(read, { size: () => kept.size });

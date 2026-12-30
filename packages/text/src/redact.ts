@@ -182,7 +182,8 @@ function contextShapes(place: string): SecretShape[] {
   return [
     contextShapeOf("secret-parameter", "the value of a parameter, a variable or a field with the name of a secret", `(?<!//)${NAME}["']?\\s*[:=]\\s*["']?${place}${VALUE}`),
     contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${NAME}\\s+(?![-<>|])["']?${place}${VALUE}`),
-    contextShapeOf("url-password", "the password in the user part of a URL", `[A-Za-z][A-Za-z0-9+.-]*://[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`),
+    // The match starts at "://", and the pattern reads the scheme before it. A match from the scheme takes quadratic time on "a+a+a+".
+    Object.freeze({ id: "url-password", label: "the password in the user part of a URL", pattern: new RegExp(`://(?<=${NAME_START}[a-z][a-z0-9+.-]*://)[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`, "i") }),
     contextShapeOf(
       "authorization",
       "the credential of an HTTP Authorization header",
