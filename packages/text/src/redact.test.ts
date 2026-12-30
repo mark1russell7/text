@@ -5,11 +5,14 @@ import * as fc from "fast-check";
 import { random, seedOf } from "@mark1russell7/rigor-generators";
 import {
   CONTEXT_SHAPES,
+  contextShapes,
   findSecretShapes,
   findSecretShapesInValue,
   isSecretName,
+  LOG_SHAPES,
   redactSecrets,
   redactSecretShapes,
+  redactValue,
   REFUSE_SHAPES,
   SECRET_SHAPES,
   type SecretShape,
@@ -61,6 +64,78 @@ describe("redactSecrets", () => {
     expect(redactSecrets("key=abc12345", ["abc12345"], { mark: "$&$1***" })).toBe("key=$&$1***");
   });
 
+  it("removes a password from each part of the href of a URL, in either case of the percent escapes", () => {
+    const password = `p#4ss|w^rd{1}"é\u{1f600}'%25+`;
+    const url = new URL("https://h.example/");
+    url.username = "u";
+    url.password = password;
+    url.pathname = `/a/${password}/b`;
+    url.search = `?q=${encodeURIComponent(password)}`;
+    url.searchParams.set("r", password);
+    const raw = new URL(`https://h.example/?q=a|b^c{d}'é`);
+    expect(redactSecrets(raw.href, ["a|b^c{d}'é"])).toBe(`https://h.example/?q=${MARK}`);
+    expect(redactSecrets(url.href, [password])).toBe(`https://u:${MARK}@h.example/a/${MARK}/b?q=${MARK}&r=${MARK}`);
+    const lower = url.href.replace(/%[\dA-F]{2}/g, (escape) => escape.toLowerCase());
+    expect(redactSecrets(lower, [password])).toBe(`https://u:${MARK}@h.example/a/${MARK}/b?q=${MARK}&r=${MARK}`);
+    expect(redactSecrets(encodeURIComponent(encodeURIComponent(password)), [password])).toBe(MARK);
+  });
+
+  it("removes the form of a JSON string, and of JSON inside JSON", () => {
+    const password = 'a"b\\c\nd';
+    expect(redactSecrets(JSON.stringify({ x: password }), [password])).toBe(`{"x":"${MARK}"}`);
+    expect(redactSecrets(JSON.stringify(JSON.stringify({ x: password })), [password])).toBe(JSON.stringify(`{"x":"${MARK}"}`));
+  });
+
+  it("removes the Base64url form of a pair, and a form with no padding", () => {
+    const pair = { user: "u", password: "??>>~~ÿÿ" };
+    const bytes = Buffer.from(`${pair.user}:${pair.password}`, "utf8");
+    expect(bytes.toString("base64url")).toMatch(/[-_]/);
+    for (const form of [bytes.toString("base64url"), bytes.toString("base64").replace(/=+$/, "")]) {
+      expect(redactSecrets(`Basic ${form} end`, [pair])).toBe(`Basic ${MARK} end`);
+    }
+  });
+
+  it("removes a token from the Base64 form of a longer text, at each of the three places", () => {
+    const token = "t0ken-of-20-letters!";
+    for (const before of ["", "a", "ab", "x-access-token:", "user:"]) {
+      for (const after of ["", "z", "zz", ":end of the text"]) {
+        for (const alphabet of ["base64", "base64url"] as const) {
+          const form = Buffer.from(`${before}${token}${after}`, "utf8").toString(alphabet);
+          const out = redactSecrets(`Basic ${form}`, [token]);
+          expect(out, `${before}|${after}`).toContain(MARK);
+          const left = out.slice("Basic ".length).split(MARK);
+          expect(Buffer.from(left[0] ?? "", "base64").toString("latin1"), `${before}|${after}`).toBe(before.slice(0, Buffer.from(left[0] ?? "", "base64").length));
+        }
+      }
+    }
+  });
+
+  it("gives one mark for secrets that overlap, in each order", () => {
+    for (const secrets of [["abcdef", "defghi"], ["defghi", "abcdef"]]) expect(redactSecrets("x abcdefghi y", secrets)).toBe(`x ${MARK} y`);
+  });
+
+  it("removes each form of seeded secrets between seeded strings, and leaves no form", () => {
+    const texts = strings("text/secrets/forms", 300).filter((text) => text.length >= 4 && text.isWellFormed());
+    for (const secret of texts) {
+      const url = new URL("https://h.example/");
+      url.password = secret;
+      const forms = [secret, encodeURIComponent(secret), new URLSearchParams({ a: secret }).toString().slice(2), url.password, JSON.stringify(secret).slice(1, -1), JSON.stringify(JSON.stringify(secret)).slice(3, -3)];
+      for (const form of forms.filter((text) => text !== "")) expect(redactSecrets(`<<${form}>>`, [secret]), form).toBe(`<<${MARK}>>`);
+    }
+  });
+
+  it("reads a list again after a change, and a pair with a different user", () => {
+    const secrets: ({ user: string; password: string } | string)[] = ["first-1", { user: "u", password: "second-2" }];
+    expect(redactSecrets("first-1 second-2 third-3", secrets)).toBe(`${MARK} ${MARK} third-3`);
+    secrets[0] = "third-3";
+    expect(redactSecrets("first-1 second-2 third-3", secrets)).toBe(`first-1 ${MARK} ${MARK}`);
+    secrets[1] = { user: "other", password: "second-2" };
+    const basic = Buffer.from("other:second-2", "utf8").toString("base64");
+    expect(redactSecrets(`Basic ${basic}`, secrets)).toBe(`Basic ${MARK}`);
+    secrets.pop();
+    expect(redactSecrets("second-2 third-3", secrets)).toBe(`second-2 ${MARK}`);
+  });
+
   it("ignores an empty secret and an empty password, and keeps a text with no secrets", () => {
     expect(redactSecrets("a text", [])).toBe("a text");
     expect(redactSecrets("a text", ["", { user: "a", password: "" }])).toBe("a text");
@@ -73,6 +148,20 @@ describe("redactSecrets", () => {
 
 /** 36 letters and digits: the body of a classic token. The tests build each token, so the source holds no token. */
 const BODY = "A1b2C3d4E5f6".repeat(3);
+
+/** A token of a GitHub App with the form `ghs_APPID_JWT`. */
+const LONG_GHS = `ghs_${"123456"}_${"eyJhbGciOiJSUzI1NiJ9"}.${"eyJpc3MiOiIx_-Mj".repeat(20)}.${"c2lnbmF0dXJl_-".repeat(10)}`;
+
+/** One token of each prefix that is not in `SAMPLES`, with its shape. */
+const MORE_SAMPLES: readonly (readonly [string, string])[] = [
+  ["github-app-installation", LONG_GHS],
+  ["aws-access-key", `ASIA${"Q7".repeat(8)}`],
+  ["anthropic", `sk-ant-admin01-${"xY9_-".repeat(10)}`],
+  ...["xoxp-", "xoxa-", "xoxr-", "xoxs-", "xoxc-", "xoxe-1-", "xoxe.xoxb-1-", "xoxe.xoxp-1-", "xapp-1-", "xoxe.xapp-1-", "xwfp-"].map((prefix) => ["slack", `${prefix}${"A01BCDEF23"}-${"4567890123"}`] as const),
+  ["slack", `xoxd-${"abc%2Bdef%2F"}${"123456"}%3D%3D`],
+  ["bearer", `Bearer%20${"abcDEF123%2B%2F".repeat(3)}%3D`],
+  ["bearer", `Bearer+${"abcDEF123%2B%2F".repeat(3)}%3D`],
+];
 
 /** One token of each shape, built from parts. */
 const SAMPLES: Readonly<Record<string, string>> = {
@@ -112,6 +201,40 @@ describe("findSecretShapes", () => {
     }
   });
 
+  it("finds the full token of each prefix of each service, and a period of the sentence stays", () => {
+    for (const [shape, token] of MORE_SAMPLES) {
+      expect(findSecretShapes(`a: ${token}. End`), token).toContainEqual({ shape, start: 3, end: 3 + token.length });
+      expect(redactSecretShapes(`a: ${token}. End`), token).toBe(`a: ${MARK}. End`);
+    }
+  });
+
+  /** Each kind of escape that ends with a letter or a digit. A log or a URL puts it directly before a token. */
+  const ESCAPES = ["\\n", "\\t", "\\r", "\\\\n", "\\u001b", "\\u000a", "\\x1b", "\\033", "%3D", "%3d", "%253D", "%0A", "%20", "\u001b[33m", "\u001b[1;31m", "\u001b[0K", "\u009b33m", "\\u001b[33m", "\\x1b[33m", "^[[33m", "\u001b(B"];
+
+  it("finds each sample directly after each kind of escape, between seeded texts (property, seeded)", async () => {
+    const samples = [...Object.entries(SAMPLES), ...MORE_SAMPLES];
+    for (const escape of ESCAPES) {
+      for (const [shape, token] of samples) {
+        const text = `log ${escape}${token}`;
+        expect(findSecretShapes(text), `${escape} ${shape}`).toContainEqual({ shape, start: text.length - token.length, end: text.length });
+      }
+    }
+    await fc.assert(
+      fc.property(fc.string({ maxLength: 12 }), fc.constantFrom(...ESCAPES), fc.constantFrom(...samples), fc.string({ maxLength: 12 }), (before, escape, [shape, token], after) => {
+        const start = before.length + escape.length;
+        expect(findSecretShapes(`${before}${escape}${token} ${after}`)).toContainEqual({ shape, start, end: start + token.length });
+      }),
+      { seed: seedOf("text/secret-shapes/escapes"), numRuns: 2000 },
+    );
+  });
+
+  it("finds each context after each kind of escape", () => {
+    for (const escape of ESCAPES) {
+      expect(redactSecretShapes(`log ${escape}password=hunter2`, { shapes: CONTEXT_SHAPES }), escape).toBe(`log ${escape}password=${MARK}`);
+      expect(redactSecretShapes(`log ${escape}PWD=/home/u`, { shapes: CONTEXT_SHAPES }), escape).toBe(`log ${escape}PWD=/home/u`);
+    }
+  });
+
   it("passes the near misses: a prefix in a sentence, a short body, a public key", () => {
     const misses = [
       "the shapes of known tokens (github_pat_, ghp_, gho_, ghs_, ghu_, npm_, a Bearer value, a private key block)",
@@ -128,6 +251,8 @@ describe("findSecretShapes", () => {
       "-----BEGIN CERTIFICATE-----",
       "a task-ant-colony-simulation-with-many-words-in-its-name",
       `x${sample("github-classic")}`,
+      `[A${sample("github-classic")}`,
+      `(B${sample("github-classic")}`,
     ];
     for (const text of misses) expect(findSecretShapes(text)).toEqual([]);
   });
@@ -232,6 +357,12 @@ function holdsAnchor({ anchors = [], pattern }: SecretShape, text: string): bool
   return anchors.some((anchor) => fold(text).includes(fold(anchor)));
 }
 
+/** The pattern of a shape with no start rule and no end rule. A generator of texts does not take a look-behind or a look-ahead. */
+function bodyOf({ pattern }: SecretShape): string {
+  const classic = SECRET_SHAPES.find((shape) => shape.id === "github-classic")?.pattern.source ?? "";
+  return pattern.source.replace(classic.slice(0, classic.indexOf("ghp_")), "").replace(/\(\?!\[A-Za-z0-9\]\)$/, "");
+}
+
 describe("the anchors of SECRET_SHAPES", () => {
   it("gives each shape of the catalog its anchors, in a frozen list", () => {
     expect(Object.fromEntries(SECRET_SHAPES.map((shape) => [shape.id, shape.anchors]))).toEqual({
@@ -244,7 +375,7 @@ describe("the anchors of SECRET_SHAPES", () => {
       npm: ["npm_"],
       anthropic: ["sk-ant-"],
       "aws-access-key": ["AKIA", "ASIA"],
-      slack: ["xox"],
+      slack: ["xox", "xapp-", "xwfp-"],
       bearer: ["Bearer"],
       "private-key": ["PRIVATE KEY"],
     });
@@ -252,16 +383,16 @@ describe("the anchors of SECRET_SHAPES", () => {
   });
 
   it("has an anchor of its shape in each sample token", () => {
-    for (const shape of SECRET_SHAPES) expect(holdsAnchor(shape, sample(shape.id)), shape.id).toBe(true);
+    for (const shape of SECRET_SHAPES) {
+      for (const [id, token] of [...Object.entries(SAMPLES), ...MORE_SAMPLES]) if (id === shape.id) expect(holdsAnchor(shape, token), token).toBe(true);
+    }
   });
 
   // A filter skips a text with no anchor, so a match with no anchor is a token that the filter loses. The texts come
   // from the pattern of each shape. Thus a new alternative in a pattern needs its anchor.
   it("has an anchor in each seeded text that a pattern matches", async () => {
     for (const shape of SECRET_SHAPES) {
-      // The generator does not take a look-behind or a look-ahead. These two look only at the text around a token.
-      const body = shape.pattern.source.replace("(?<![A-Za-z0-9])", "").replace("(?![A-Za-z0-9])", "");
-      const token = fc.stringMatching(new RegExp(`^(?:${body})$`));
+      const token = fc.stringMatching(new RegExp(`^(?:${bodyOf(shape)})$`));
       await fc.assert(
         fc.property(shape.pattern.flags.includes("i") ? fc.mixedCase(token) : token, (text) => {
           expect(findSecretShapes(text, [shape]), shape.id).not.toEqual([]);
@@ -296,10 +427,7 @@ describe("redactSecretShapes", () => {
   });
 
   /** A token of each shape of the catalog, from the pattern of the shape. */
-  const token = fc.constantFrom(...SECRET_SHAPES.filter((shape) => shape.id !== "private-key")).chain((shape) => {
-    const body = shape.pattern.source.replace(/^\(\?<!\[A-Za-z0-9\]\)/, "").replace(/\(\?!\[A-Za-z0-9\]\)$/, "");
-    return fc.stringMatching(new RegExp(`^(?:${body})$`));
-  });
+  const token = fc.constantFrom(...SECRET_SHAPES.filter((shape) => shape.id !== "private-key")).chain((shape) => fc.stringMatching(new RegExp(`^(?:${bodyOf(shape)})$`)));
   const secret = fc.oneof({ weight: 9, arbitrary: token }, { weight: 1, arbitrary: fc.constant(sample("private-key")) });
 
   it("leaves nothing that has a shape, for tokens next to each other, to letters and to noise (property, seeded)", async () => {
@@ -327,9 +455,8 @@ describe("redactSecretShapes", () => {
 });
 
 describe("findSecretShapesInValue", () => {
-  it("finds a token at the start of a line, which a scan of the JSON text misses", () => {
+  it("finds a token at the start of a line, with the path of its string", () => {
     const answer = { answer: `$ sh probe.sh\n${sample("github-fine-grained")}\nexit 1`, status: "answered" };
-    expect(findSecretShapes(JSON.stringify(answer))).toEqual([]);
     expect(findSecretShapesInValue(answer)).toEqual([{ shape: "github-fine-grained", start: 14, end: 14 + sample("github-fine-grained").length, path: ["answer"], inKey: false }]);
   });
 
@@ -374,6 +501,89 @@ describe("findSecretShapesInValue", () => {
   });
 });
 
+describe("redactValue", () => {
+  it("redacts each text and each key, and gives a copy", () => {
+    const token = sample("npm");
+    const value = { a: [`x\n${token}`, 1, null, true], [token]: { b: token } };
+    const before = structuredClone(value);
+    expect(redactValue(value)).toEqual({ a: [`x\n${MARK}`, 1, null, true], [MARK]: { b: MARK } });
+    expect(value).toEqual(before);
+    expect(redactValue(token, { mark: "***" })).toBe("***");
+  });
+
+  it("keeps each field when two keys become the same text", () => {
+    const value = { [sample("npm")]: 1, [sample("github-classic")]: 2, [`${MARK} 2`]: 3 };
+    expect(redactValue(value)).toEqual({ [MARK]: 1, [`${MARK} 3`]: 2, [`${MARK} 2`]: 3 });
+  });
+
+  it("removes each text and each number under a key with the name of a secret, when a shape reads names", () => {
+    const value = { password: "hunter2", pin: 1234, apiKeys: ["a", { b: "c", d: false, e: "" }], key: { n: 1n }, Authorization: "Basic abc", name: "x", count: 3 };
+    expect(redactValue(value, { shapes: LOG_SHAPES })).toEqual({ password: MARK, pin: MARK, apiKeys: [MARK, { b: MARK, d: false, e: "" }], key: { n: MARK }, Authorization: MARK, name: "x", count: 3 });
+    expect(redactValue(value)).toEqual(value);
+    expect(redactValue({ widget_key: "v", name: "v" }, { shapes: contextShapes({ names: ["widget_key"] }) })).toEqual({ widget_key: MARK, name: "v" });
+  });
+
+  it("keeps the counts under the name tokens, and removes the texts", () => {
+    const value = { usage: { tokens: 1200 }, tokens: { input: 3, note: "abc" } };
+    expect(redactValue(value, { shapes: LOG_SHAPES })).toEqual({ usage: { tokens: 1200 }, tokens: { input: 3, note: MARK } });
+  });
+
+  it("removes the known secrets, also a number that is a full secret", () => {
+    const value = { id: 7, count: 17, text: "a7", pair: "u:p4ss" };
+    expect(redactValue(value, { secrets: ["7", { user: "u", password: "p4ss" }] })).toEqual({ id: MARK, count: 17, text: `a${MARK}`, pair: `u:${MARK}` });
+  });
+
+  it("keeps the values under skipKeys, and the key too", () => {
+    const token = sample("npm");
+    expect(redactValue({ proof: { sig: token }, note: token, list: [{ proof: token }] }, { skipKeys: ["proof"] })).toEqual({ proof: { sig: token }, note: MARK, list: [{ proof: token }] });
+  });
+
+  it("gives the JSON of JSON.stringify for each kind of object", () => {
+    class Point {
+      x = 1;
+      #hidden = 2;
+      get sum(): number {
+        return this.x + this.#hidden;
+      }
+    }
+    const shared = { a: 1 };
+    const odd = { date: new Date(0), url: new URL("https://h.example/a"), point: new Point(), map: new Map([[1, 2]]), boxed: [Object("a"), Object(1), Object(false)], none: undefined, call: () => 1, list: [undefined, () => 1, NaN], one: shared, two: shared, key: { toJSON: (key: string) => `the key ${key}` } };
+    expect(JSON.stringify(redactValue(odd))).toBe(JSON.stringify(odd));
+    const proto = JSON.parse('{"__proto__": {"a": 1}}') as unknown;
+    expect(JSON.stringify(redactValue(proto))).toBe('{"__proto__":{"a":1}}');
+    const token = sample("npm");
+    const again = { toJSON: () => ({ a: 1, toJSON: () => token }) };
+    expect(JSON.stringify(redactValue(again))).toBe('{"a":1}');
+  });
+
+  it("keeps a cycle and a bigint, so JSON.stringify throws, and copies a deep value with no overflow of the stack", () => {
+    const loop: Record<string, unknown> = { a: 1 };
+    loop["self"] = loop;
+    const copy = redactValue(loop) as typeof loop;
+    expect(copy).not.toBe(loop);
+    expect(copy["self"]).toBe(copy);
+    expect(() => JSON.stringify(redactValue({ n: 1n }))).toThrow(TypeError);
+    let deep: unknown = sample("npm");
+    for (let depth = 0; depth < 100_000; depth += 1) deep = [deep];
+    expect(findSecretShapesInValue(redactValue(deep))).toEqual([]);
+  });
+
+  it("leaves no secret in seeded values, and gives an equal value when there is none (property, seeded)", async () => {
+    const known = 'k9"\\\n/Zz';
+    const plain = fc.jsonValue({ maxDepth: 3 });
+    const secret = fc.constantFrom(known, ...Object.values(SAMPLES));
+    await fc.assert(
+      fc.property(plain, secret, fc.string({ maxLength: 8 }), (value, token, text) => {
+        expect(redactValue(value)).toEqual(value);
+        const copy = redactValue([value, { [`${text} ${token}`]: `${text}\n${token}`, deep: [{ token }] }], { secrets: [known] });
+        expect(findSecretShapesInValue(copy)).toEqual([]);
+        expect(JSON.stringify(copy)).not.toContain(JSON.stringify(token).slice(1, -1));
+      }),
+      { seed: seedOf("text/redact-value"), numRuns: 500 },
+    );
+  });
+});
+
 describe("CONTEXT_SHAPES", () => {
   const all = [...SECRET_SHAPES, ...CONTEXT_SHAPES];
   const redact = (text: string): string => redactSecretShapes(text, { shapes: CONTEXT_SHAPES });
@@ -412,6 +622,85 @@ describe("CONTEXT_SHAPES", () => {
       ["aws_secret_access_key = abc123", "aws_secret_access_key = [secret]"],
     ];
     for (const [text, expected] of cases) expect(redact(text), text).toBe(expected);
+  });
+
+  it("masks the value of each name of a secret, of each form of a value and of each header", () => {
+    const cases: readonly [string, string][] = [
+      // Values
+      ['{\\"password\\":\\"hunter2 x\\",\\"user\\":\\"a\\"}', '{\\"password\\":\\"[secret]\\",\\"user\\":\\"a\\"}'],
+      ['{"password":"a\\"b c","user":"a"}', '{"password":"[secret]","user":"a"}'],
+      ['{"password":"ends\\\\","user":"a"}', '{"password":"[secret]","user":"a"}'],
+      ['{"password":12345,"user":"a"}', '{"password":[secret],"user":"a"}'],
+      ['{"secret":["abcdef","gh]ijkl"],"user":"a"}', '{"secret":[secret],"user":"a"}'],
+      ['{"credentials":{"a":"b}","c":[1,{"d":2}]},"user":"a"}', '{"credentials":[secret],"user":"a"}'],
+      ["password: |\n  line one\n  line two\nuser: a", "password: [secret]\nuser: a"],
+      ["password: >-\r\n  line one\r\n\r\n  line two\r\nuser: a", "password: [secret]\r\nuser: a"],
+      ["password=a,b}c]d next", "password=[secret] next"],
+      ["password := hunter2", "password := [secret]"],
+      ["'password' => 'hunter2'", "'password' => '[secret]'"],
+      ['password="cut by a limit', 'password="[secret]'],
+      ["/cb?next=%2Fp%3Fpassword%3Dhunter2", "/cb?next=%2Fp%3Fpassword%3D[secret]"],
+      ["\u001b[34mpassword\u001b[0m: \u001b[32mhunter2", "\u001b[34mpassword\u001b[0m: \u001b[32m[secret]"],
+      // Headers
+      ['curl -H "Authorization: Custom abc def" x', 'curl -H "Authorization: [secret]" x'],
+      ['Authorization: Digest username="u", response="abc"', "Authorization: Digest [secret]"],
+      ["curl -H 'Authorization: AWS4-HMAC-SHA256 Credential=a/b, Signature=ff' x", "curl -H 'Authorization: AWS4-HMAC-SHA256 [secret]' x"],
+      ['{"Authorization":"ApiKey abc def","x":1}', '{"Authorization":"ApiKey [secret]","x":1}'],
+      ["Authorization: Key=abc", "Authorization: [secret]"],
+      ["Authorization: Bearer abc and the rest", "Authorization: Bearer [secret] and the rest"],
+      ["Cookie: sid=abc; other=def", "Cookie: [secret]"],
+      ['curl -H "Cookie: sid=abc; other=def" x', 'curl -H "Cookie: [secret]" x'],
+      ["Set-Cookie: sid=abc; Path=/", "Set-Cookie: [secret]"],
+      // The options of commands
+      ['curl -u "admin:two words" x', 'curl -u "admin:[secret]" x'],
+      [`curl -u 'admin:a"b' x`, "curl -u 'admin:[secret]' x"],
+      ['curl -u admin:"two words" x', "curl -u admin:[secret] x"],
+      ["curl -uadmin:hunter2 x", "curl -uadmin:[secret] x"],
+      ["curl -su admin:hunter2 x", "curl -su admin:[secret] x"],
+      ["curl --proxy-user admin:hunter2 x", "curl --proxy-user admin:[secret] x"],
+      ["curl --oauth2-bearer abc x", "curl --oauth2-bearer [secret] x"],
+      ["sshpass -p hunter2 ssh root@host", "sshpass -p [secret] ssh root@host"],
+      ["mysql -u root -phunter2 db", "mysql -u root -p[secret] db"],
+      ["mysql -e 'a|b' -phunter2 db", "mysql -e 'a|b' -p[secret] db"],
+      ["tokens=12ab", "tokens=[secret]"],
+      ["mysqldump -p'two words' db", "mysqldump -p'[secret]' db"],
+      ["redis-cli -h host -a hunter2 ping", "redis-cli -h host -a [secret] ping"],
+    ];
+    for (const [text, expected] of cases) {
+      expect(redact(text), text).toBe(expected);
+      expect(redact(expected), expected).toBe(expected);
+    }
+    const misses = ["rsync -avu src:path dst", "mysql -h x -P3306 -p db", "redis-cli -n 1 ping", "bypass=1 compass=2 spin=3 obsession=4", "keys=a", "tokens: 1200", '{"tokens": 1200}', "mysqldump app | ssh -p2222 backup@host", "the header `Authorization: Basic` of HTTP"];
+    for (const text of misses) expect(findSecretShapes(text, CONTEXT_SHAPES), text).toEqual([]);
+  });
+
+  it("takes more names of secrets from the caller", () => {
+    const shapes = contextShapes({ names: ["widget_key", "a.b", ""] });
+    expect(Object.isFrozen(shapes)).toBe(true);
+    expect(shapes.map((shape) => shape.id)).toEqual(CONTEXT_SHAPES.map((shape) => shape.id));
+    const text = 'ACME_WIDGET_KEY=v1 --widget-key v2 {"widgetKey": "v3"} A-B=v4 aXb=v5 password=v6';
+    expect(redact(text)).toBe(text.replace("v6", MARK));
+    expect(redactSecretShapes(text, { shapes })).toBe(`ACME_WIDGET_KEY=${MARK} --widget-key ${MARK} {"widgetKey": "${MARK}"} A-B=${MARK} aXb=v5 password=${MARK}`);
+    expect(contextShapes().map((shape) => shape.pattern.source)).toEqual(CONTEXT_SHAPES.map((shape) => shape.pattern.source));
+  });
+
+  it("is in LOG_SHAPES after SECRET_SHAPES", () => {
+    expect(LOG_SHAPES).toEqual(all);
+    expect(Object.isFrozen(LOG_SHAPES)).toBe(true);
+  });
+
+  // This test catches only a pattern with exponential steps. Such a pattern does not come to its end here.
+  it("comes to the end of each long text of repeated parts", () => {
+    // With a pattern that goes back over each part, this test does not end.
+    const parts = ["a-", "key_", "pass", "[", '["a",', '\\"', "\\", " ", "mysql ", "curl -u ", "-u '", "%25", "1;", "password: |\n", '"Authorization: Basic ', "a://", "cookie:", "token1"];
+    let ended = 0;
+    for (const start of ["", "password=", '"password":', "secret: {", "x%", "\u001b[", 'curl -u "']) {
+      for (const part of parts) {
+        findSecretShapes(start + part.repeat(3000), LOG_SHAPES);
+        ended += 1;
+      }
+    }
+    expect(ended).toBe(7 * parts.length);
   });
 
   it("passes the near misses: names that hold no secret, a flag with no value, a URL with no password", () => {
@@ -537,6 +826,7 @@ describe("REFUSE_SHAPES", () => {
       ["curl -u admin:hunter2 https://x", "user-password", "hunter2"],
       ["sshpass -p hunter2 ssh root@host", "sshpass-password", "hunter2"],
       ["sshpass -v -p'hunter2' ssh host", "sshpass-password", "hunter2"],
+      ["mysql -phunter2 db", "client-password", "hunter2"],
       [`curl -d ${"aB3".repeat(11)} https://x`, "opaque-token", "aB3".repeat(11)],
     ];
     for (const [text, id, secret] of cases) {
@@ -560,6 +850,10 @@ describe("REFUSE_SHAPES", () => {
       'curl -H "Authorization: Bearer $TOKEN" x',
       "sshpass -f ~/.pw ssh host",
       "sshpass -e ssh -p 22 host",
+      'mysql -p"$DB_PASSWORD" db',
+      'curl -H "Authorization: Bearer  $TOKEN" x',
+      'password:  "$DB_PASSWORD"',
+      'curl -u admin:"$PASS" https://x',
       "ssh -t user@agents-1 sudo -iu agent claude auth login",
       "git checkout 0123456789abcdef0123456789abcdef01234567",
       "tool --password | tee",
@@ -590,9 +884,13 @@ describe("REFUSE_SHAPES", () => {
 describe("isSecretName", () => {
   it("knows the names of secrets by their last word, with no case", () => {
     const names = ["GITHUB_TOKEN", "PGPASSWORD", "accessToken", "X-Api-Key", "client_secret", "MYSQL_PWD", "key", "sig", "X-Amz-Signature", "passphrase", "auth"];
+    names.push("DB_PASS", "SMTP_PASS", "TS_AUTHKEY", "auth_key", "JWT", "PASSCODE", "PIN", "PASSWORDS", "tokens", "GH_PAT", "deploy_key", "AccountKey", "storage_key");
+    names.push("session_key", "bearer", "session", "token_value", "password1", "TOKEN_1", "Cookie", "Set-Cookie", "Authorization", "access_tokens", "api.keys");
     for (const name of names) expect(isSecretName(name), name).toBe(true);
-    const others = ["PWD", "sort_key", "monkey", "tokens", "token_type", "password_hash", "name", "", "keys", "GITHUB_TOKEN "];
+    const others = ["PWD", "sort_key", "monkey", "max_tokens", "bypass", "compass", "spin", "path", "token_type", "password_hash", "name", "", "keys", "GITHUB_TOKEN "];
     for (const name of others) expect(isSecretName(name), name).toBe(false);
+    expect(isSecretName("ACME-Widget-Key", { names: ["widget_key"] })).toBe(true);
+    expect(isSecretName("widget", { names: ["widget_key"] })).toBe(false);
   });
 
   it("agrees with the shape secret-parameter for each seeded name", () => {

@@ -23,16 +23,20 @@ ANONYMOUS_HOME_NAMES: ./redact#ANONYMOUS_HOME_NAMES
 CONTEXT_SHAPES: ./redact#CONTEXT_SHAPES
 HomeFolderMatch: ./redact#HomeFolderMatch
 HomeFolderOptions: ./redact#HomeFolderOptions
+LOG_SHAPES: ./redact#LOG_SHAPES
 REFUSE_SHAPES: ./redact#REFUSE_SHAPES
 RedactHomeOptions: ./redact#RedactHomeOptions
 RedactOptions: ./redact#RedactOptions
 RedactShapeOptions: ./redact#RedactShapeOptions
+RedactValueOptions: ./redact#RedactValueOptions
 SECRET_SHAPES: ./redact#SECRET_SHAPES
 Secret: ./redact#Secret
+SecretNameOptions: ./redact#SecretNameOptions
 SecretShape: ./redact#SecretShape
 SecretShapeMatch: ./redact#SecretShapeMatch
 ValueScanOptions: ./redact#ValueScanOptions
 ValueShapeMatch: ./redact#ValueShapeMatch
+contextShapes: ./redact#contextShapes
 findHomeFolders: ./redact#findHomeFolders
 findSecretShapes: ./redact#findSecretShapes
 findSecretShapesInValue: ./redact#findSecretShapesInValue
@@ -41,6 +45,7 @@ redactAddressUsers: ./redact#redactAddressUsers
 redactHomeFolders: ./redact#redactHomeFolders
 redactSecretShapes: ./redact#redactSecretShapes
 redactSecrets: ./redact#redactSecrets
+redactValue: ./redact#redactValue
 
 ## ./length (build/length.d.ts): names
 
@@ -630,6 +635,7 @@ export interface PrinterOptions {
   readonly out: TextSink;
   readonly err?: TextSink;
   readonly secrets?: readonly Secret[];
+  readonly shapes?: readonly SecretShape[];
 }
 
 ### ./print#StatusState
@@ -669,6 +675,9 @@ export interface HomeFolderOptions {
   readonly anonymous?: readonly string[];
 }
 
+### ./redact#LOG_SHAPES
+export declare const LOG_SHAPES: readonly SecretShape[];
+
 ### ./redact#REFUSE_SHAPES
 export declare const REFUSE_SHAPES: readonly SecretShape[];
 
@@ -687,6 +696,11 @@ export interface RedactShapeOptions extends RedactOptions {
   readonly shapes?: readonly SecretShape[];
 }
 
+### ./redact#RedactValueOptions
+export interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions {
+  readonly secrets?: readonly Secret[];
+}
+
 ### ./redact#SECRET_SHAPES
 export declare const SECRET_SHAPES: readonly SecretShape[];
 
@@ -695,6 +709,11 @@ export type Secret = string | {
   readonly user: string;
   readonly password: string;
 };
+
+### ./redact#SecretNameOptions
+export interface SecretNameOptions {
+  readonly names?: readonly string[];
+}
 
 ### ./redact#SecretShape
 export interface SecretShape {
@@ -722,6 +741,9 @@ export interface ValueShapeMatch extends SecretShapeMatch {
   readonly inKey: boolean;
 }
 
+### ./redact#contextShapes
+export declare function contextShapes(options?: SecretNameOptions): readonly SecretShape[];
+
 ### ./redact#findHomeFolders
 export declare function findHomeFolders(text: string, options?: HomeFolderOptions): HomeFolderMatch[];
 
@@ -732,7 +754,7 @@ export declare function findSecretShapes(text: string, shapes?: readonly SecretS
 export declare function findSecretShapesInValue(value: unknown, shapes?: readonly SecretShape[], options?: ValueScanOptions): ValueShapeMatch[];
 
 ### ./redact#isSecretName
-export declare function isSecretName(name: string): boolean;
+export declare function isSecretName(name: string, options?: SecretNameOptions): boolean;
 
 ### ./redact#redactAddressUsers
 export declare function redactAddressUsers(text: string, options?: RedactHomeOptions): string;
@@ -745,6 +767,9 @@ export declare function redactSecretShapes(text: string, options?: RedactShapeOp
 
 ### ./redact#redactSecrets
 export declare function redactSecrets(text: string, secrets: readonly Secret[], options?: RedactOptions): string;
+
+### ./redact#redactValue
+export declare function redactValue(value: unknown, options?: RedactValueOptions): unknown;
 
 ### ./references#ReferenceOptions
 export interface ReferenceOptions {

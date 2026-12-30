@@ -94,9 +94,13 @@ import { describe, expect, it } from "vitest";
 // (1040). `scanHtml` skips an element in an element of the same name: `./html` has 1198 bytes (1100). `decodeReferences` has
 // the rule of an attribute value: `./plain-text` has 9792 bytes (9600). `findHomeFolders` knows the drive folders of WSL and
 // Git Bash: `./redact` has 3219 bytes (3120). Each new limit is the measure and a margin of 45 to 58 bytes.
+// The context shapes of `./redact` read a secret after each escape, in JSON in JSON, in a list, in a YAML block and in the
+// options of a command, and `redactValue` redacts the texts of a value. A secret that stays in a log costs more than these
+// bytes, so the code stays: `./redact` has 5606 bytes (3270 before). `./print` imports it and writes the causes of an error:
+// 5891 bytes (3800). Each new limit is the measure and a margin of 54 bytes.
 const ENTRIES = [
   { entry: "root", file: "./index.ts", limit: 840 },
-  { entry: "redact", file: "./redact.ts", limit: 3270 },
+  { entry: "redact", file: "./redact.ts", limit: 5660 },
   { entry: "length", file: "./length.ts", limit: 850 },
   { entry: "parts", file: "./parts.ts", limit: 450 },
   { entry: "order", file: "./order.ts", limit: 400 },
@@ -118,7 +122,7 @@ const ENTRIES = [
   { entry: "links", file: "./links.ts", limit: 400 },
   { entry: "base64", file: "./base64.ts", limit: 400 },
   { entry: "template", file: "./template.ts", limit: 400 },
-  { entry: "print", file: "./print.ts", limit: 3800 },
+  { entry: "print", file: "./print.ts", limit: 5945 },
   { entry: "chain", file: "./chain.ts", limit: 650 },
   { entry: "case", file: "./case.ts", limit: 450 },
   { entry: "slug", file: "./slug.ts", limit: 300 },

@@ -279,16 +279,16 @@ placeAt("one\ntwo three", 8); // { line: 2, column: 5 }
 
 ## The output of a command-line tool
 
-`createPrinter({ out, err?, secrets? })` gives a printer of the output of a command-line tool, for a person. `out` and `err` are streams with `write(text)`, for example `process.stdout` and `process.stderr`. The default of `err` is `out`. The entry imports no `node:` module, so a test can give a buffer in place of a stream.
+`createPrinter({ out, err?, secrets?, shapes? })` gives a printer of the output of a command-line tool, for a person. `out` and `err` are streams with `write(text)`, for example `process.stdout` and `process.stderr`. The default of `err` is `out`. The entry imports no `node:` module, so a test can give a buffer in place of a stream.
 
 - `line(text?)` writes a line to `out`.
 - `table(rows, { head?, align?, gap? })` writes a table to `out`. It measures each cell in graphemes, and a line has no spaces at its end. The align `end` puts a column at the right, for numbers.
 - `status(state, text)` writes `OK`, `INFO`, `WARN` or `FAIL` and the text. The state `fail` goes to `err`, and the other states go to `out`.
 - `warn(text)` writes `warning: ` and the text to `err`.
-- `error(thrown, context?)` writes the text of a thrown value (`errorMessage`) to `err`. A context comes before the text. It does not throw.
-- `json(value)` writes the value as JSON with two spaces, to `out`.
+- `error(thrown, context?)` writes the text of a thrown value, of its causes and of the errors of an `AggregateError` (`errorChain`) to `err`. A context comes before the text. It does not throw.
+- `json(value)` writes the value as JSON with two spaces, to `out`. It removes the secrets from each text and each key before it makes the JSON (`redactValue`). Thus the output is always JSON.
 
-Before each write, the printer puts `[secret]` in place of each known secret of `secrets` (`redactSecrets`) and each shape of a token (`redactSecretShapes`).
+Before each write, the printer puts `[secret]` in place of each known secret of `secrets` (`redactSecrets`) and each shape of a token (`redactSecretShapes`). The option `shapes` gives other shapes. With `LOG_SHAPES` of `./redact`, a password in a URL and a value with the name of a secret go too.
 
 ```ts
 import { createPrinter } from "@mark1russell7/text/print";
@@ -593,6 +593,7 @@ errorMessage(Object.create(null)); // "[object Object]"
 | Value | Text |
 | --- | --- |
 | An object with a `message` text, also an `Error` from a `vm` context or an `iframe` | The message |
+| An object with an empty `message` | Its `name`, for example `AggregateError` |
 | An `Error` of any realm with a `message` that is not a text | `String(message)` |
 | Each other value | `String(value)` |
 | A value that makes `String` throw | The tag of `Object.prototype.toString`, for example `[object Object]` |
@@ -608,6 +609,7 @@ errorChain(new TypeError("fetch failed", { cause })); // "fetch failed: getaddri
 ```
 
 - Each link gives its message, its text `code` when the message does not hold it, and at most 3 errors of an `AggregateError`.
+- A link with an empty message gives its code and its errors. A chain with no text at all gives the name of the error.
 - A colon and a space join the links. A link with the same text as the link before it does not repeat.
 - The function reads at most `ERROR_CHAIN_DEPTH` (5) causes, and it stops at a cause that it read before.
 
@@ -622,7 +624,12 @@ A secret goes into a text in more than one form. The function removes each of th
 | The raw form | `k/y!` | A header, a body, a message |
 | The form of `encodeURIComponent` | `k%2Fy!` | The path or the query of a URL |
 | The form of `URLSearchParams` | `k%2Fy%21` | A query, or the body of an HTML form |
-| The Base64 form of `user:password` | `dXNlcjprL3kh` | The value of an `Authorization: Basic` header |
+| The forms of the `href` of a `URL` | `k%2Fy!` in the user part, `k/y!` in the path | A URL that a program writes |
+| The form of a JSON string, also of JSON inside JSON | `k/y!`, and `a\"b` for the secret `a"b` | A log record or a body |
+| The Base64 form of `user:password`, also Base64url and with no padding | `dXNlcjprL3kh` | The value of an `Authorization: Basic` header |
+| The Base64 form of a longer text with the secret | `dG9rZW46…` | The header of `x-access-token:<token>` |
+
+The case of a percent escape is free: `%2f` is the same as `%2F`. An escape of an escape, for example `%252F`, agrees too. The last row needs a secret of 8 bytes or more, because a shorter one agrees with other texts.
 
 A `Secret` is a string, or a pair `{ user, password }` for HTTP Basic. For a pair, the function removes the password and the Base64 form of the pair. The user stays, because a user name is not a secret. `RedactOptions` has `mark`, the text in place of each secret. The default mark is `[secret]`.
 
@@ -636,7 +643,7 @@ const options: RedactOptions = { mark: "***" };
 redactSecrets("token=k/y!", secrets, options); // "token=***"
 ```
 
-The function examines the text one time. At each position, it removes the longest form that agrees, so a secret in a secret gives one mark. It ignores an empty secret.
+At each position, the function removes the longest form that agrees. Forms that overlap give one mark, so a secret in a secret gives one mark. It ignores an empty secret. A second call with the same secrets is fast, because the module keeps the patterns of the last call until the next garbage collection.
 
 ### The shapes of tokens
 
@@ -645,17 +652,22 @@ The function examines the text one time. At each position, it removes the longes
 | Shape | What it is |
 | --- | --- |
 | `github-fine-grained` | `github_pat_` and 82 or more characters |
-| `github-classic`, `github-oauth`, `github-app-user`, `github-app-installation`, `github-app-refresh` | `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_`, and 36 or more letters and digits |
+| `github-classic`, `github-oauth`, `github-app-user`, `github-app-refresh` | `ghp_`, `gho_`, `ghu_` or `ghr_`, and 36 or more letters and digits |
+| `github-app-installation` | `ghs_` and 36 or more letters, digits, `_`, `-` and dots. The new form is `ghs_APPID_JWT`, with approximately 520 characters |
 | `npm` | `npm_` and 36 or more letters and digits |
 | `anthropic` | `sk-ant-` and 32 or more characters |
 | `aws-access-key` | `AKIA` or `ASIA`, and 16 capital letters and digits |
-| `slack` | `xoxb-`, `xoxp-` and the other `xox` prefixes, and 10 or more characters |
-| `bearer` | `Bearer` and a value of 20 or more characters, as in an `Authorization` header |
+| `slack` | `xapp-`, `xwfp-`, `xoxb-`, `xoxp-` and the other `xox` prefixes, also after `xoxe.`, and 10 or more characters |
+| `bearer` | `Bearer` and a value of 20 or more characters, as in an `Authorization` header or in a URL (`Bearer%20`) |
 | `private-key` | A `PRIVATE KEY` block, to its end line or to the end of the text |
+
+The source of each shape, with the date of the read, is a comment at the shape in `redact.ts`. Most sources give only the prefix, so the least length is a rule of this package.
+
+A token can start directly after an escape. Examples are `\n` or `\u001b` of a JSON string, `%3D` of a URL, and a color code of a terminal. A token directly after a different letter or digit is not a match.
 
 `SECRET_SHAPES` is the catalog. Each `SecretShape` has `id`, `label` and `pattern`, and it can have `anchors`. To find more shapes, give your own list. `redactSecretShapes(text, options?)` puts a mark in place of each match. Matches that overlap give one mark. `RedactShapeOptions` has `mark` and `shapes`.
 
-`findSecretShapesInValue(value, shapes?, options?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text. An escape, for example `\n`, puts a letter directly before a token at the start of a line. Then the token is not a match.
+`findSecretShapesInValue(value, shapes?, options?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text, because a match in that text can go over the end of a string. To redact a value, use `redactValue`.
 
 The option `skipKeys` names the keys that the scan skips at each level, with each value under them. Use it for a field with bytes in Base64, for example a signature. Such a text can have the shape of a token. Since 0.0.50.
 
@@ -672,7 +684,7 @@ findSecretShapes("the prefix ghp_ in a sentence"); // []
 
 ### The shapes of a secret by its context
 
-A password or a key of a service that is not in the table has no shape. Its context can still tell that it is a secret. The context is the name of a parameter, a flag, a field or a header, or the user part of a URL. `CONTEXT_SHAPES` has these shapes. A match is the value only, so the name stays. Use these shapes with `SECRET_SHAPES` on a log line or a command line. Do not use them to refuse a text, because they can match a text with no secret, for example `token: none`.
+A password or a key of a service that is not in the table has no shape. Its context can still tell that it is a secret. The context is the name of a parameter, a flag, a field or a header, or the user part of a URL. `CONTEXT_SHAPES` has these shapes. A match is the value only, so the name stays. Use these shapes with `SECRET_SHAPES` on a log line or a command line: `LOG_SHAPES` is the two lists together. Do not use them to refuse a text, because they can match a text with no secret, for example `token: none`.
 
 To refuse a text, use `REFUSE_SHAPES` (the next section).
 
@@ -681,22 +693,55 @@ To refuse a text, use `REFUSE_SHAPES` (the next section).
 | `secret-parameter` | The value after a name of a secret and `=` or `:`, for example `?access_token=v`, `GITHUB_TOKEN=v`, `"apiKey": "v"` and `X-Api-Key: v` |
 | `secret-flag` | The value after a flag with a name of a secret and a space, for example `--password v`. A value that starts with `-`, `<`, `>` or `\|` is not a match |
 | `url-password` | The password in `scheme://user:password@host` |
-| `authorization` | The credential of an `Authorization` or `Proxy-Authorization` header, after its scheme |
-| `user-password` | The password of `user:password` after the curl flag `-u`, `--user` or `--proxy-user` |
+| `authorization` | The credential of an `Authorization` or `Proxy-Authorization` header, after its scheme. An unknown scheme goes with the credential |
+| `cookie` | The full value of a `Cookie` or `Set-Cookie` header |
+| `user-password` | The password of `user:password` after the curl flag `-u`, `--user` or `--proxy-user`. After the word `curl`, also `-uuser:v` and `-su user:v` |
+| `sshpass-password` | The password after the option `-p` of `sshpass` |
+| `client-password` | The password in `mysql -pv` and in `redis-cli -a v` |
 
-A name of a secret ends in one of these words, with no case: `token`, `secret`, `password`, `passwd`, `passphrase`, `credential`, `credentials`, `signature`, `sig` or `auth`. It can also end in `pwd` with one character before it. Or it can end in `key` after `api`, `access`, `secret`, `private`, `signing`, `encryption`, `master`, `license`, `ssh` or `client`. `key` alone is also a name. `isSecretName(name)` tells if a name agrees with this rule, for example the key of a field of a document.
+A value can be in quotes, also in JSON inside JSON. With no end quote, it goes to the end of the line. A list, an object or a YAML block (`|` or `>`) goes as one value.
+
+A name of a secret ends in one of these words. Case is not significant, and a number can follow the word, for example `TOKEN_2`.
+
+| Word | Before the word |
+| --- | --- |
+| `token`, `secret`, `secrets`, `password`, `passwords`, `passwd`, `passphrase`, `passcode`, `credential`, `credentials`, `signature`, `sig`, `auth`, `jwt`, `cookie`, `bearer`, `token_value`, `secret_value`, `password_value` | Anything |
+| `pass`, `pat`, `pin`, `session` | Nothing or a separator, for example `DB_PASS`. Also `dbpass`, `smtppass` and `userpass` |
+| `pwd` | One character or more, because the variable `PWD` holds a folder |
+| `key`, `keys` | A word that names a secret key, for example `api`, `access`, `auth`, `deploy`, `private`, `session`, `ssh`, `storage` or `webhook`. `key` alone is also a name |
+| `tokens` | Nothing, or `access`, `api`, `app`, `auth`, `bearer`, `bot`, `refresh`, `secret` or `session`. Thus `max_tokens` is not a name. A number after `tokens` alone is a count, so it stays |
+
+`isSecretName(name)` tells if a name agrees with this rule, for example the key of a field of a document. To add names, use `contextShapes({ names })` and `isSecretName(name, { names })`. In a name that you give, case is not significant, and `_`, `-` and `.` are the same.
 
 A shape of your own can give the span of a part of its match: give the part a group with the name `secret`.
 
 ```ts
-import { CONTEXT_SHAPES, isSecretName, redactSecretShapes, SECRET_SHAPES } from "@mark1russell7/text/redact";
+import { contextShapes, isSecretName, LOG_SHAPES, redactSecretShapes, SECRET_SHAPES } from "@mark1russell7/text/redact";
 
-const shapes = [...SECRET_SHAPES, ...CONTEXT_SHAPES];
+const shapes = LOG_SHAPES;
 redactSecretShapes("PGPASSWORD=hunter2 psql --token abc123", { shapes }); // "PGPASSWORD=[secret] psql --token [secret]"
 redactSecretShapes("git clone https://user:p%40ss@example.com/r.git", { shapes }); // "git clone https://user:[secret]@example.com/r.git"
 isSecretName("client_secret"); // true
 isSecretName("PWD"); // false
+const more = [...SECRET_SHAPES, ...contextShapes({ names: ["widget_key"] })];
+redactSecretShapes("ACME_WIDGET_KEY=v1", { shapes: more }); // "ACME_WIDGET_KEY=[secret]"
 ```
+
+### The secrets of a value
+
+`redactValue(value, options?)` gives a copy of a value with a mark in place of each secret in each text and in each key. Use it before `JSON.stringify`, for a log record or the JSON output of a tool. The options are `mark`, `shapes`, `secrets` and `skipKeys`. The default shapes are `SECRET_SHAPES`. A JSON value with no secret gives an equal value.
+
+```ts
+import { LOG_SHAPES, redactValue } from "@mark1russell7/text/redact";
+
+redactValue({ log: "token: k/y!", rows: [1, 2] }, { secrets: ["k/y!"] }); // { log: "token: [secret]", rows: [1, 2] }
+redactValue({ user: "a", password: 12345 }, { shapes: LOG_SHAPES }); // { user: "a", password: "[secret]" }
+```
+
+- With `LOG_SHAPES`, each text and each number under a key with the name of a secret goes. That is also true in a list or an object under the key.
+- A number goes when it is the full text of a known secret. Each other number stays.
+- Two keys that become the same text get a number, for example `[secret] 2`, so no field goes away.
+- The copy has the form that `JSON.stringify` reads: a `Date` gives its text, and a `Map` gives an empty object. A cycle and a bigint stay, so `JSON.stringify` throws for them.
 
 ### The shapes of a check that refuses a text
 
@@ -704,8 +749,7 @@ A saved command or a record that people copy holds no secret. It can name the pl
 
 | Shape | What it refuses |
 | --- | --- |
-| `secret-parameter`, `secret-flag`, `url-password`, `authorization`, `user-password` | The value of the shape of `CONTEXT_SHAPES`. A value that starts with `$`, `<`, `%`, `{`, `@`, `/`, `~` or `.` names a place, so it passes |
-| `sshpass-password` | The password after the option `-p` of `sshpass`. The options `-f` and `-e` pass |
+| The shapes of `CONTEXT_SHAPES` | The value of the shape. A value that starts with `$`, `<`, `%`, `{`, `@`, `/`, `~` or `.` names a place, so it passes. The options `-f` and `-e` of `sshpass` pass too |
 | `opaque-token` | A string of 32 or more letters, digits, `_` and `-` with an upper-case letter, a lower-case letter and a digit |
 
 These shapes can refuse a text with no secret, for example `token: none`. A check that refuses a text accepts that cost.
@@ -923,10 +967,12 @@ The same search gave 20 copies of a count with a noun and 6 copies of a list wit
 - `pluralOf` uses the most common form of software texts: `index` gives `indexes`, not `indices`.
 - `createPrinter` does not color the output and does not wrap a long line.
 - `listOf` does not change the parts. A part with a comma makes a list that a reader cannot split again.
-- `errorMessage` gives only the message. It does not add the name of the error, its `cause` or its stack.
-- `redactSecrets` removes only the forms in its table. A secret in a JSON string with escapes, or in a different encoding, stays.
-- `findSecretShapes` knows only the shapes in its table. A token directly after a letter or a digit is not a match. A token of a service that is not in the table stays.
-- `CONTEXT_SHAPES` needs the name of a secret before the value. A value with a name that is not in the rule stays, and so does a quoted value that holds its own quote. A value with no quotes ends at a space, a quote, `&` or `#`.
+- `errorMessage` gives only the message. It gives the name of an error only for an empty message. It does not give the `cause` or the stack. `errorChain` gives the causes.
+- `redactSecrets` removes only the forms in its table. A secret in a different encoding, for example hexadecimal, stays. So does a part of a secret, for example in a text that a limit cut.
+- `findSecretShapes` knows only the shapes in its table. A token directly after a letter or a digit is not a match, unless an escape ends there. A token of a service that is not in the table stays.
+- `CONTEXT_SHAPES` needs the name of a secret before the value. A value with a name that is not in the rule stays. A value with no quotes ends at a space, a quote, `&` or `#`.
+- `CONTEXT_SHAPES` can remove a text that is not a secret. Examples are the group in `docker run -u 1000:1000`, and an object of counts with the name `tokens` in a JSON text.
+- `CONTEXT_SHAPES` does not find a secret in a list of arguments in JSON, for example `["--password", "v"]`. A quoted value of more than one line goes only to the end of its first line.
 - `textLength`, `truncate` and `pad` count graphemes with the `Intl.Segmenter` of the runtime. An old runtime can count a new emoji as more than one grapheme.
 - In `pad`, a grapheme of the fill can join the text or the next copy of the fill. A combining mark and a lone regional indicator do this. Then the result has fewer graphemes than the width.
 - `partsAt` counts in code units, as `String.prototype.slice` does. A range can cut a surrogate pair or a grapheme.

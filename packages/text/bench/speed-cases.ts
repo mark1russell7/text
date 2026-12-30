@@ -75,6 +75,13 @@ export const PACKAGE_CASES: Readonly<Record<string, SpeedCase>> = {
     const text = logOf(5000).join("\n");
     return armOf(() => redactSecretShapes(text));
   },
+  "redact the token shapes and the context shapes of 500 lines": async (folder) => {
+    // A base commit before 0.1.0 has no list of the two together.
+    const { CONTEXT_SHAPES, redactSecretShapes, SECRET_SHAPES } = await load<Redact>(folder, "redact.ts");
+    const shapes = [...SECRET_SHAPES, ...CONTEXT_SHAPES];
+    const lines = logOf(500);
+    return armOf(() => lines.map((line) => redactSecretShapes(line, { shapes })));
+  },
   "redact the context shapes of 500 lines": async (folder) => {
     const { CONTEXT_SHAPES, redactSecretShapes } = await load<Redact>(folder, "redact.ts");
     const lines = logOf(500);
