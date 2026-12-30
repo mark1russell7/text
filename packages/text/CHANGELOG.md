@@ -1,5 +1,32 @@
 # Changelog of @mark1russell7/text
 
+## 0.1.0
+
+### Minor Changes
+
+- 72078c5: Four functions gave a wrong answer, and each one is now correct.
+  
+  - `scanHtml` of `./html` skips an element with an element of the same name in it as a whole. Before, it ended at the first end tag. An element with no end tag, for example the first item of `<li>a<li>b</li>`, is now text.
+  - `decodeReferences` of `./references` has the option `{ in: "attribute" }` with the rule of the HTML standard for an attribute value: `?a=1&copy=2` stays as it is. The new option `decodeAttribute` of `scanHtml` applies a decoder to each attribute value. The default does not change a value.
+  - `searchKey` changes each curly quote to a straight quote, each dash to a hyphen-minus and the fraction slash to `/`, and it removes the characters with no width. Thus `wordSearch("don't")` finds "don’t", and "1/2" finds "½". `passageKey` uses the same fold.
+  - `findHomeFolders` and `redactHomeFolders` of `./redact` find `/mnt/c/Users/<name>` of WSL, `/c/Users/<name>` of Git Bash, `/cygdrive/c/Users/<name>` of Cygwin and `/var/home/<name>`.
+  
+  Make each stored key of `searchKey`, `matchKey`, `searchWords` or `passageKey` again, because a key of a text with these characters is different. The version is a minor version, because a changed key is a breaking change and the package is before 1.0.0.
+
+### Patch Changes
+
+- 72078c5: No function gets slow on a long text. The time of each function in this list now grows in proportion to the length of the text. This change gives the same results as before. The same release also changes the marks of a search key, and a separate note tells how.
+  
+  - `passageKey` and `findPassage` of `./passage`. The new function `passageFinder(text)` searches many passages of one text and makes the key of the text one time.
+  - `redactSecretShapes` of `./redact` with the shape `url-password`.
+  - `truncate` of `./length` with the boundary `word`.
+  - `textLines` of `./lines`. The message of a line that is too long now has the number of the line.
+  - `wordSearch` of `./search`. It makes the key of the text one time for all the words of the query.
+  - `textMemo` of `./memo`, when the memo is full.
+  - `editDistance` of `./typo` with a limit.
+  
+  A new gate in CI fits the power of the growth at four sizes for each of them. This change alone is a patch, because the package is before 1.0.0 and the change adds an export and changes no result.
+
 ## 0.0.52
 
 ### Patch Changes
