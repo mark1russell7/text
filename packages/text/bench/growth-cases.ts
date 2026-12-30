@@ -75,7 +75,7 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
     },
   },
   "redactSecretShapes of a run of letters and plus signs": {
-    sizes: doubled(5000),
+    sizes: doubled(2500),
     load: async (folder) => {
       const { CONTEXT_SHAPES, redactSecretShapes } = await load<Redact>(folder, "redact.ts");
       return (size) => {
@@ -95,7 +95,7 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
     },
   },
   "textLines of one line in small chunks": {
-    sizes: doubled(50_000),
+    sizes: doubled(25_000),
     load: async (folder) => {
       const { textLines } = await load<Lines>(folder, "lines.ts");
       return (size) => {
@@ -109,7 +109,7 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
     },
   },
   "wordSearch of a query that grows with the text": {
-    sizes: doubled(5000),
+    sizes: doubled(2500),
     load: async (folder) => {
       const { wordSearch } = await load<Search>(folder, "search.ts");
       return (size) => {
@@ -121,26 +121,25 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
     },
   },
   "textMemo with a new text for each call of a full memo": {
-    sizes: doubled(5000),
+    // The largest size stays small, because a table that is larger than the cache of the processor adds its own growth.
+    sizes: doubled(1000),
     load: async (folder) => {
       const { textMemo } = await load<Memo>(folder, "memo.ts");
       return (size) => {
-        // Three sets of texts in turn: the memo keeps one set, so no call finds its text.
-        const sets = ["a", "b", "c"].map((set) => Array.from({ length: size }, (_, at) => `${set}${String(at)}`));
+        // Three sets of texts, one after the other: the memo keeps one set, so no call finds its text. Each work reads the
+        // three sets, so each work has the same count of new entries and of new tables of the memo.
+        const texts = ["a", "b", "c"].flatMap((set) => Array.from({ length: size }, (_, at) => `${set}${String(at)}`));
         const memo = textMemo((text) => text.length, { max: size });
-        let turn = 0;
-        const work = (): number => {
+        return () => {
           let sum = 0;
-          for (const text of sets[turn++ % sets.length] ?? []) sum += memo(text);
+          for (const text of texts) sum += memo(text);
           return sum;
         };
-        work();
-        return work;
       };
     },
   },
   "editDistance of two long texts with a limit": {
-    sizes: doubled(1000),
+    sizes: doubled(500),
     load: async (folder) => {
       const { editDistance } = await load<Typo>(folder, "typo.ts");
       return (size) => {

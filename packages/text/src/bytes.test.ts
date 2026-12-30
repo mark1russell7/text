@@ -86,9 +86,9 @@ import { describe, expect, it } from "vitest";
 // bytes, predicted before its first measure. The entry `./memo` has the memory of the values of a text. It imports `truncate`
 // of `./length`. Its limit is 900 bytes, predicted before its first measure.
 // Each function got a time that grows in proportion to the length of its text, and three entries grew over their limits.
-// `./passage` reads the text part by part and has `passageFinder`: 1321 bytes, more than its 1100 bytes. `./memo` keeps the
-// order of use as a linked list: 929 bytes, more than its 900 bytes. `./typo` counts only the pairs near the diagonal: 1007
-// bytes, more than its 1000 bytes. The new limits are 1380, 960 and 1040 bytes: the measure and a margin of 59, 31 and 33 bytes.
+// `./passage` reads the text part by part and has `passageFinder`: 1457 bytes, more than its 1100 bytes. `./memo` keeps the
+// order of use as a linked list: 947 bytes, more than its 900 bytes. `./typo` counts only the pairs near the diagonal: 1007
+// bytes, more than its 1000 bytes. The new limits are 1510, 980 and 1040 bytes: the measure and a margin of 53, 33 and 33 bytes.
 // Four wrong answers got a correction, and six entries grew over their limits. `searchKey` has the one fold of the quote marks
 // and the dashes, which `./passage` had: the root entry has 789 bytes (700 before), `./search` 905 (900) and `./typo` 1125
 // (1040). `scanHtml` skips an element in an element of the same name: `./html` has 1198 bytes (1100). `decodeReferences` has
@@ -110,7 +110,7 @@ const ENTRIES = [
   { entry: "bm25", file: "./bm25.ts", limit: 950 },
   { entry: "word-index", file: "./word-index.ts", limit: 3000 },
   { entry: "word-pairs", file: "./word-pairs.ts", limit: 1300 },
-  { entry: "passage", file: "./passage.ts", limit: 1380 },
+  { entry: "passage", file: "./passage.ts", limit: 1510 },
   { entry: "shell", file: "./shell.ts", limit: 250 },
   { entry: "space", file: "./space.ts", limit: 150 },
   { entry: "class-names", file: "./class-names.ts", limit: 250 },
@@ -122,7 +122,7 @@ const ENTRIES = [
   { entry: "chain", file: "./chain.ts", limit: 650 },
   { entry: "case", file: "./case.ts", limit: 450 },
   { entry: "slug", file: "./slug.ts", limit: 300 },
-  { entry: "memo", file: "./memo.ts", limit: 960 },
+  { entry: "memo", file: "./memo.ts", limit: 980 },
   { entry: "lines", file: "./lines.ts", limit: 850 },
   { entry: "plural", file: "./plural.ts", limit: 750 },
   { entry: "unicode", file: "./unicode.ts", limit: 450 },

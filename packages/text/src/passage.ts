@@ -29,16 +29,41 @@ const plainKeys: string[] = [];
  */
 const isPlain = (unit: number): boolean => (unit < 0x300 && unit !== 13) || (unit >= 0x2010 && unit <= 0x2027);
 
+/** The count of units of a text or a key from one known place in the text to the next one. */
+const PLACE_STEP = 4096;
+
+/**
+ * A run of common characters: ASCII, the letters of Latin-1, the no-break space, the dashes, the quote marks and the ellipsis.
+ * The key of a run is the keys of its characters in their order, because no two of them join in a normalization.
+ */
+const COMMON_RUN = /[\0-\x7F\xA0\xC0-\xFF\u2010-\u2015\u2018-\u201F\u2026]{1,4096}/uy;
+
 /**
  * This function reads the graphemes of a text from `from`. It gives the key of each one to `visit`, with its start and its
  * end in the text. It stops when `visit` gives `true`. A grapheme that adds nothing to the key gets no visit.
  *
  * The time is linear in the length of the text. The segmenter reads only the parts of the text that are not plain, because
  * it is slow. `spaced` tells if a white space at `from` adds nothing: at the start of a key, and after a space of the key.
+ * With `runs`, the function gives the key of a run of common characters to `visit` one time. This is some times faster.
  */
-function readKey(text: string, from: number, spaced: boolean, visit: (part: string, start: number, end: number) => boolean): void {
+function readKey(text: string, from: number, spaced: boolean, runs: boolean, visit: (part: string, start: number, end: number) => boolean): void {
   let isAfterSpace = spaced;
   for (let start = from, end = from; start < text.length; start = end) {
+    if (runs) {
+      COMMON_RUN.lastIndex = start;
+      const run = COMMON_RUN.exec(text)?.[0] ?? "";
+      // The last character can be a part of a grapheme with the next one, for example with an accent.
+      const length = start + run.length < text.length ? run.length - 1 : run.length;
+      if (length > 0) {
+        end = start + length;
+        let part = searchKey(run.slice(0, length)).replace(/\s+/gu, " ");
+        if (isAfterSpace && part.startsWith(" ")) part = part.slice(1);
+        if (part === "") continue;
+        isAfterSpace = part.endsWith(" ");
+        if (visit(part, start, end)) return;
+        continue;
+      }
+    }
     const first = text.charCodeAt(start);
     // The part ends between two plain code units, or at the end of the text.
     let last = isPlain(first);
@@ -64,12 +89,9 @@ function readKey(text: string, from: number, spaced: boolean, visit: (part: stri
   }
 }
 
-/** The count of the parts of a key from one known place in the text to the next one. A part has one unit or more. */
-const PLACE_STEP = 4096;
-
 /**
  * This function gives the key of a text, with the space at its end. It gives a unit of the key and its place in the
- * text to `mark`, one time in each `PLACE_STEP` parts. A place for each part takes more time than the key.
+ * text to `mark`, one time in each `PLACE_STEP` units or more. A place for each part takes more time than the key.
  *
  * It adds the key in chunks. A string that grows by one character at a time makes an object for each character. Then a long
  * text takes more time for each character than a short text.
@@ -77,13 +99,16 @@ const PLACE_STEP = 4096;
 function keyOf(text: string, mark?: (unit: number, place: number) => void): string {
   let key = "";
   let chunk: string[] = [];
-  readKey(text, 0, true, (part, start) => {
-    if (chunk.length >= PLACE_STEP) {
+  let size = 0;
+  readKey(text, 0, true, true, (part, start) => {
+    if (size >= PLACE_STEP) {
       key += chunk.join("");
       chunk = [];
+      size = 0;
       mark?.(key.length, start);
     }
     chunk.push(part);
+    size += part.length;
     return false;
   });
   return key + chunk.join("");
@@ -162,7 +187,7 @@ export function passageFinder(text: string): (passage: string) => PassageSpan | 
     let unit = units[step]!;
     let from = 0;
     let to = 0;
-    readKey(text, places[step]!, unit === 0 || key.charAt(unit - 1) === " ", (part, start, end) => {
+    readKey(text, places[step]!, unit === 0 || key.charAt(unit - 1) === " ", false, (part, start, end) => {
       if (unit <= at) from = start;
       unit += part.length;
       to = end;

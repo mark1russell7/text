@@ -22,8 +22,8 @@ export interface TextMemo<T> {
 
 /** A kept value of a memo, with its text and its neighbours in the order of the last use. */
 interface Kept<T> {
-  readonly text: string;
-  readonly value: T;
+  text: string;
+  value: T;
   older: Kept<T> | undefined;
   newer: Kept<T> | undefined;
 }
@@ -67,17 +67,22 @@ export function textMemo<T>(make: (text: string) => T, options: TextMemoOptions 
     const known = kept.get(text);
     const value = known === undefined ? make(text) : known.value;
     // The function `make` can call the memo with the same text, so the text can have a value now.
-    const old = known ?? kept.get(text);
-    if (old !== undefined) take(old);
-    const entry: Kept<T> = { text, value, older: newest, newer: undefined };
+    let entry = known ?? kept.get(text);
+    if (entry === undefined && kept.size >= max && oldest !== undefined) {
+      // The entry with the oldest use holds the new text. Thus a full memo makes no new object.
+      entry = oldest;
+      kept.delete(entry.text);
+    }
+    if (entry === undefined) entry = { text, value, older: undefined, newer: undefined };
+    else take(entry);
+    entry.text = text;
+    entry.value = value;
+    entry.older = newest;
+    entry.newer = undefined;
     if (newest === undefined) oldest = entry;
     else newest.newer = entry;
     newest = entry;
     kept.set(text, entry);
-    if (kept.size > max && oldest !== undefined) {
-      kept.delete(oldest.text);
-      take(oldest);
-    }
     return value;
   };
   return Object.assign(read, { size: () => kept.size });

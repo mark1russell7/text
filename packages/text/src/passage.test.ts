@@ -110,6 +110,24 @@ describe("the short way of the plain code units", () => {
     }
   });
 
+  it("gives the key and the span of the segmenter in long runs of common characters", () => {
+    const r = random("text/common-runs");
+    const words = ["Boil", " ", " ", "\r\n", "\n", "\t", "water", "\u2019s", "\u201C", "\u2026", "Stra\u00DFe", "\u00E9", "\u00A0", "\u2014"];
+    for (const odd of ["e\u0301", "\u4E2D", "\u00AD", "\u00A8", "\u2017", "\u200D", "\u0600", "\r"]) {
+      const text = Array.from({ length: 6000 }, (_, at) => (at % 1500 === 1499 ? odd : r.pick(words))).join("");
+      const { key, starts, ends } = model(text);
+      expect(passageKey(text)).toBe(key);
+      const find = passageFinder(text);
+      for (let run = 0; run < 100; run++) {
+        const place = r.int(0, key.length - 40);
+        const passage = text.slice(starts[place], ends[place + 39]);
+        const needle = model(passage).key;
+        const at = key.indexOf(needle);
+        expect(find(passage), JSON.stringify([odd, passage])).toEqual({ start: starts[at], end: ends[at + needle.length - 1] });
+      }
+    }
+  });
+
   it("finds many passages at each place of a long text with one finder", () => {
     const r = random("text/passage-finder");
     const text = Array.from({ length: 30_000 }, () => r.pick(PARTS)).join("");
