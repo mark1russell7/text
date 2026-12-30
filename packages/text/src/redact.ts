@@ -396,8 +396,8 @@ function shapesAt(place: string, options?: SecretNameOptions): SecretShape[] {
     contextShapeOf(
       "secret-parameter",
       "the value of a parameter, a variable or a field with the name of a secret",
-      // The first look is for speed: most words of a text have no separator after them.
-      `(?<!//)(?=[\\w.-]+(?:\\\\*["'])?${SEPARATOR})${name}(?:\\\\*["'])?${SEPARATOR}${QUOTE}${place}${FIELD_VALUE}`,
+      // The first look is for speed: most words of a text have no separator after them. It reads each word one time, up to its end.
+      `(?<!//)(?=[\\w.-]+(?![\\w.-])(?:\\\\*["'])?${SEPARATOR})${name}(?:\\\\*["'])?${SEPARATOR}${QUOTE}${place}${FIELD_VALUE}`,
       "i",
       RUN_START,
     ),
