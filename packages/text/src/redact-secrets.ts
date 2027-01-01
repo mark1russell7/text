@@ -39,7 +39,7 @@ function urlPattern(text: string): string {
 
 /** This function gives the pattern of a Base64 text with no padding, in the standard alphabet or the alphabet of a URL. */
 function base64Pattern(text: string): string {
-  return text.replaceAll("+", `(?:[+-]|${escapePattern("%2B")})`).replaceAll("/", `(?:[/_]|${escapePattern("%2F")})`);
+  return text.replaceAll("+", () => `(?:[+-]|${escapePattern("%2B")})`).replaceAll("/", () => `(?:[/_]|${escapePattern("%2F")})`);
 }
 
 /** The padding of a Base64 text. */

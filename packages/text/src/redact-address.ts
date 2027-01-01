@@ -7,10 +7,10 @@ import { ANONYMOUS_HOME_NAMES, type RedactHomeOptions } from "./redact-home.ts";
 const URL_USER = /(?<=\/\/)[^\s/@:]+:[^\s/@]*(?:@[^\s/@"'<>]*(?=@))*(?=@)/gu;
 
 /**
- * The user of an address `user@host`. In a URL, the `@` can be `%40`. The host starts with a letter, a digit, `_` or the `[` of an
- * address in brackets. The characters `!`, `#`, `'`, `*`, `^` and `~` are a part of the user only between two other characters,
- * because a quote or a mark can come before an address. The other characters that an email address permits (`/`, `=`, `&`, `?`,
- * `{`, `|`, `}`, `$` and the backtick) separate the words of a command or a URL, so they end a user.
+ * The user of an address `user@host`. In a URL, the `@` can be `%40`. The host starts with a letter, a digit or `_`. An address
+ * in brackets starts with `[`. The characters `!`, `#`, `'`, `*`, `^` and `~` are a part of the user only between two other characters.
+ * The reason is that a quote or a mark can come before an address. An email address also permits `/=&?{|}$` and
+ * the backtick. These characters separate the words of a command or a URL, so they end a user.
  */
 const ADDRESS_USER = /(?<![\p{L}\p{M}\p{N}._%+-][!#'*^~]?)[\p{L}\p{M}\p{N}._%+-]+(?:[!#'*^~][\p{L}\p{M}\p{N}._%+-]+)*(?=(?:@|%40)[\p{L}\p{N}_[])/gu;
 

@@ -167,7 +167,7 @@ The entry `@mark1russell7/text/links` has `textLinks`. Since 0.0.35.
 
 - A link ends at white space, `<`, `>`, `"` or a backtick.
 - It also ends at the punctuation of Chinese and Japanese, because these languages write no space after it.
-- The punctuation of a sentence after a link is not part of it: `.`, `,`, `:`, `;`, `!`, `?`, `'`, `*`, `_`, `~`, `…` and the typographic quotes.
+- The punctuation of a sentence after a link is not part of it. The characters are `.,:;!?'*_~…` and the typographic quotes.
 - A closing bracket at the end is part of the link only when the link has its opening bracket.
 
 The rules start from the extended autolinks of GitHub Flavored Markdown. The doc comment of the function has the differences. One of them is that a link with no scheme, for example `www.example.com`, is not a link.
@@ -835,7 +835,7 @@ A path in a log line or a crawled document can hold the home folder of a person.
 | Linux | `/home/<name>`, `/var/home/<name>` | `/home/`, also directly after `/var` |
 | Windows in WSL, Git Bash and Cygwin | `/mnt/c/Users/<name>`, `/c/Users/<name>`, `/cygdrive/c/Users/<name>` | `/Users/` directly after a drive letter in either case, with `/mnt`, `/cygdrive` or no folder before it |
 
-A name stops at a slash, a space, a quote or a character that a path does not have. After a drive letter and a colon, a name can have spaces when the path goes on after it: `C:\Users\Ada Example\src`. Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a digit, `_`, `.`, `~` and `-`. Thus the function does not change `~/home/x`.
+A name stops at a slash, a space, a quote or a character that a path does not have. After a drive letter and a colon, a name can have spaces when the path goes on after it: `C:\Users\<first> <last>\src`. Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a digit, `_`, `.`, `~` and `-`. Thus the function does not change `~/home/x`.
 
 `ANONYMOUS_HOME_NAMES` has the names that name no person, for example `runner`, `ubuntu` and `user`. The function keeps them, in each case. Periods after such a name do not count, because they can end a sentence.
 

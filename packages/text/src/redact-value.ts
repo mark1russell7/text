@@ -31,8 +31,8 @@ function pathOf(node: WalkNode): (string | number)[] {
 const ERROR_FIELDS = ["message", "stack", "cause", "errors"];
 
 /**
- * This function gives the entries of an object that a scan reads. An entry of a Map has its key when that is a text, or else
- * its position, with the key and the value as a list. An object with no field, for example a `URL`, gives its JSON value with no key.
+ * This function gives the entries of an object that a scan reads. An entry of a Map has its key when that is a text.
+ * Other entries have their position, with the key and the value as a list. An object with no field, for example a `URL`, gives its JSON value with no key.
  */
 function entriesOf(value: object): (readonly [string | number | undefined, unknown])[] {
   // `Array.from` also reads a hole of a list.

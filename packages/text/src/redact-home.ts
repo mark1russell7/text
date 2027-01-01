@@ -93,7 +93,7 @@ const VAR_FOLDERS = [/\/var$/];
  */
 export function findHomeFolders(text: string, options: HomeFolderOptions = {}): HomeFolderMatch[] {
   const anonymous = new Set([...ANONYMOUS_HOME_NAMES, ...(options.anonymous ?? [])].map((name) => name.toLowerCase()));
-  /** This function tells if a name names no person. A name of periods only, as in `/home/...`, is no name. */
+  /** This function tells if a name names no person. A name of periods only is no name. */
   const isAnonymous = (name: string): boolean => {
     let end = name.length;
     while (name.charAt(end - 1) === ".") end -= 1;

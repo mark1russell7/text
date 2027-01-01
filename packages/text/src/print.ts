@@ -131,10 +131,10 @@ function cellText(cell: unknown): string {
 /** This function gives the JSON of a value with two spaces, as parts. The join of the parts is the text of `JSON.stringify`. */
 function jsonParts(value: unknown): string[] {
   // The type of `JSON.stringify` does not tell that a function and `undefined` have no JSON.
-  const textOf = (part: unknown): string => String(JSON.stringify(part, null, 2) as string | undefined).replace(/[\u007f-\u009f]/g, (character) => `\\u00${character.charCodeAt(0).toString(16)}`);
-  if (!Array.isArray(value) || value.length <= JSON_GROUP) return [textOf(value)];
+  const jsonText = (part: unknown): string => String(JSON.stringify(part, null, 2) as string | undefined).replace(/[\u007f-\u009f]/g, (character) => `\\u00${character.charCodeAt(0).toString(16)}`);
+  if (!Array.isArray(value) || value.length <= JSON_GROUP) return [jsonText(value)];
   const parts: string[] = [];
-  for (let at = 0; at < value.length; at += JSON_GROUP) parts.push(`${at === 0 ? "[" : ","}${textOf(value.slice(at, at + JSON_GROUP)).slice(1, -2)}`);
+  for (let at = 0; at < value.length; at += JSON_GROUP) parts.push(`${at === 0 ? "[" : ","}${jsonText(value.slice(at, at + JSON_GROUP)).slice(1, -2)}`);
   return [...parts, "\n]"];
 }
 
@@ -142,7 +142,7 @@ function jsonParts(value: unknown): string[] {
  * This function makes a printer that writes to the streams of `options`. Each write puts a mark in place of each known
  * secret and of each shape of a token (`redactSecretShapes`), and ends with a new line.
  *
- * A control character of a text goes as its escape, for example `\x1b`, so a text from outside cannot clear the screen or move the
+ * A control character of a text goes as its escape, for example `\x1b`. Thus a text from outside cannot clear the screen or move the
  * cursor. A tab and a line end stay. The option `colors` keeps the colors of a caller.
  *
  * @param options - The streams, the known secrets and the shapes.

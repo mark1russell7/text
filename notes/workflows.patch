@@ -1,0 +1,66 @@
+This patch is for the workflows of this repository. A person or the maintainer applies it with `git apply notes/workflows.patch`.
+
+- ci.yml runs the checks on Node.js 22.12, the lowest version of `engines`, and on 26. No run has tested 22.12 before.
+- secret-shapes.yml starts scripts/secret-shape-dates.ts one time each month. It fails when a source of a token shape has an old date.
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 6dd551d..caf1a18 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1,5 +1,5 @@
+ # The CI of this repository. The job ci is the shared CI of mark1russell7 (reusable-ci.yml, CI.md)
+-# with its default inputs: it runs each standard script that package.json has (format:check,
++# with two versions of Node.js: it runs each standard script that package.json has (format:check,
+ # typecheck, lint, check:conventions, test, build in each package that has it, check:boundaries, check:api and lint:ste).
+ name: CI
+ 
+@@ -27,6 +27,9 @@ defaults:
+ jobs:
+   ci:
+     uses: mark1russell7/template/.github/workflows/reusable-ci.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++    with:
++      # The lowest version of the field `engines` of the package, and the version of the release
++      node-versions: '["22.12", "26"]'
+     secrets:
+       CONVENTIONS_PRIVATE_NAMES: ${{ secrets.CONVENTIONS_PRIVATE_NAMES }}
+ 
+diff --git a/.github/workflows/secret-shapes.yml b/.github/workflows/secret-shapes.yml
+new file mode 100644
+index 0000000..a25e9a8
+--- /dev/null
++++ b/.github/workflows/secret-shapes.yml
+@@ -0,0 +1,34 @@
++# The dates of the sources of the token shapes. The services change their formats, so a person reads each source again after
++# 180 days. The run fails and names each old source. Then read the source, correct the shape and write the new date in
++# packages/text/test/secret-shape-sources.json.
++name: Secret shapes
++
++on:
++  schedule:
++    - cron: "23 6 3 * *"
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: secret-shapes-${{ github.ref }}
++  cancel-in-progress: true
++
++defaults:
++  run:
++    shell: bash
++
++jobs:
++  dates:
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
++        with:
++          node-version: 26
++          package-manager-cache: false
++      - run: node scripts/secret-shape-dates.ts

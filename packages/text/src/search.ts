@@ -77,7 +77,7 @@ export function matchKey(text: string, separator = " "): string {
 }
 
 /**
- * This function gives the words of a search, as search keys: it makes the key of the search with `searchKey`, and it splits the key at
+ * This function gives the words of a search, as search keys. It makes the key of the search with `searchKey`. Then it splits the key at
  * each run of white space. `wordSearch` and `typoSearch` of the entry `./typo` use it.
  *
  * @param query - The search, as a person types it.

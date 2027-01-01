@@ -23,7 +23,7 @@ export interface Bm25Options {
   readonly b?: number | undefined;
 }
 
-/** The BM25 score of one document of a corpus for a query: 0 or more, and 0 when the document has no term of the query. */
+/** The BM25 score of one document of a corpus for a query. It is 0 or more. It is 0 when the document has no term of the query. */
 export type Bm25Score = RankScore;
 
 /** The options of `bm25Rank`. */
