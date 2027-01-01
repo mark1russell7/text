@@ -69,7 +69,8 @@ const keyWords = (key: string): string[] => (key === "" ? [] : key.split(" "));
 
 /** This function gives the words of a text, as search keys, in their order. */
 export function textWords(text: string): string[] {
-  if (UNSPACED.test(text)) return searchWords(text).flatMap((word) => keyWords(matchKey(word)));
+  // `searchWords` turns the signs of a trade mark and a service mark into letters, so a space takes their place first, as in `matchKey`
+  if (UNSPACED.test(text)) return searchWords(text.replace(/[\u2122\u2120]/g, " ")).flatMap((word) => keyWords(matchKey(word)));
   return keyWords(matchKey(text));
 }
 

@@ -134,12 +134,18 @@ function nameOf({ names = [] }: SecretNameOptions = {}): string {
 
 /**
  * The space between a name, its separator and its value. It can hold color codes, as in the output of `jq -C`. It holds no
- * line end, because the next line of a text is not the value of a name at the end of a line.
+ * line end. The next line of a text is usually not the value of a name at the end of a line.
  */
 const SPACE = String.raw`(?:[^\S\r\n]|(?:\x1b|\\u001b)\[[\d;:]*m)`;
 
+/**
+ * The line end and the indentation before a value that stands alone on the next line, as in YAML and in code with long lines. The
+ * value is one text in quotes that is not a name, or one word with no `:` or open bracket at its end.
+ */
+const NEXT_LINE = String.raw`[^\S\r\n]*\r?\n[ \t]+(?=(?:"[^"\r\n]*"|'[^'\r\n]*')(?!\s*:)|[^\s"']+(?<![:{([])[ \t]*(?:[\r\n]|$))`;
+
 /** The separator between a name and its value: `:`, `=`, `:=`, `==` or `=>`, or the percent escape of `:` or `=` in a URL. No space stays after it. */
-const SEPARATOR = `${SPACE}*(?:[:=]{1,3}>?|%(?:25)*3[AD])${SPACE}*(?!${SPACE})`;
+const SEPARATOR = `${SPACE}*(?:[:=]{1,3}>?|%(?:25)*3[AD])(?:${SPACE}*(?!${SPACE})|${NEXT_LINE})`;
 
 /** The open quote of a value. In JSON inside JSON, it has one or more backslashes before it. */
 const QUOTE = String.raw`(?:(?<esc>\\*)(?<quote>["']))?`;

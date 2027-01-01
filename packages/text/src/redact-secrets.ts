@@ -83,7 +83,8 @@ function patternsOf(user: string | undefined, password: string): SecretPatterns 
   const encoder = new TextEncoder();
   const trimmed = password.trim();
   const texts = trimmed === password || trimmed === "" ? [password] : [password, trimmed];
-  const pairs = !user ? [] : texts.map((text) => base64Pattern(encodeBase64(encoder.encode(`${user}:${text}`)).replace(/=+$/, "")) + PADDING);
+  // With no user and no password, the pair is the text `:` only. Its Base64 form `Og` agrees with other texts.
+  const pairs = user === undefined || (user === "" && password === "") ? [] : texts.map((text) => base64Pattern(encodeBase64(encoder.encode(`${user}:${text}`)).replace(/=+$/, "")) + PADDING);
   // The pair of an empty password can be short. Thus it must be a whole Base64 text, not a part of a word.
   if (password === "") return { user, password, forms: pairs[0] === undefined ? undefined : new RegExp(`(?<![\\w+/-])${pairs[0]}(?![\\w+/=-])`, "g"), inner: undefined };
   const forms = texts.flatMap((text) => {

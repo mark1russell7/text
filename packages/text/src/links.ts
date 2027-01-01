@@ -4,8 +4,9 @@
  */
 
 // Each candidate: `http://` or `https://` after a character that is not a letter, a digit or `_`, then each character up
-// to white space, `<`, `>`, `"`, a backtick or the punctuation of Chinese and Japanese (the block U+3001 to U+303F and its full-width signs).
-const CANDIDATE = /\bhttps?:\/\/[^\s<>"`\u3001-\u303f\uff01\uff08\uff09\uff0c\uff1a\uff1b\uff1f]+/gi;
+// to white space, `<`, `>`, `"`, a backtick or the punctuation of Chinese and Japanese. The block of that punctuation also has letters and numerals, for example
+// U+3005 and U+3007. They are a part of the link.
+const CANDIDATE = /\bhttps?:\/\/[^\s<>"`\u3001-\u3004\u3008-\u3020\u3030\u303d-\u303f\uff01\uff08\uff09\uff0c\uff1a\uff1b\uff1f]+/gi;
 
 // The characters that end a sentence, a quote or an emphasis of Markdown. At the end of a candidate, they are not part of the link.
 const TRAILING = /[.,:;!?'*_~\u2026\p{Pi}\p{Pf}]/u;

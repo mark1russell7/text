@@ -65,6 +65,12 @@ describe("textLinks", () => {
     }
   });
 
+  it("keeps the letters and the numerals that stand in the block of the punctuation", () => {
+    for (const url of ["https://ja.wikipedia.org/wiki/佐々木", "https://example.com/〆切", "https://example.com/二〇二七", "https://example.com/〡〼"]) {
+      expect(urls(`${url}。`)).toEqual([url]);
+    }
+  });
+
   it("keeps an entity reference at the end, and finds no link with no scheme, unlike GitHub Flavored Markdown", () => {
     expect(urls("https://example.com/?a=1&amp;")).toEqual(["https://example.com/?a=1&amp"]);
     expect(urls("www.example.com")).toEqual([]);

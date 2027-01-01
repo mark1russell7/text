@@ -142,7 +142,8 @@ export interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions
 export function redactValue(value: unknown, options: RedactValueOptions = {}): unknown {
   const { mark = "[secret]", shapes = SECRET_SHAPES, secrets = [], skipKeys } = options;
   const skipped = new Set(skipKeys);
-  const passwords = new Set(secrets.map((secret) => (typeof secret === "string" ? secret : secret.password)));
+  // White space at the ends of a secret is not significant, as in `redactSecrets`. A number has none.
+  const passwords = new Set(secrets.map((secret) => (typeof secret === "string" ? secret : secret.password).trim()));
   const clean = (text: string): string => redactSecretShapes(redactSecrets(text, secrets, { mark }), { mark, shapes });
 
   const finds = (key: string, item: string): boolean => findSecretShapes(`${key}=${item}`, shapes).some((match) => match.start === key.length + 1);

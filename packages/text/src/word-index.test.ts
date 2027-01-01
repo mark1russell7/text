@@ -16,6 +16,7 @@ describe("the words of a text", () => {
 
   it("gives the words of a text with no spaces", () => {
     expect(textWords("東京都に住む").length).toBeGreaterThan(1);
+    expect(textWords("Acme\u2122Labs One\u2120Two 東京")).toEqual(["acme", "labs", "one", "two", "東京"]);
   });
 
   it("reads each word of a search one time, and no more characters than the limit", () => {

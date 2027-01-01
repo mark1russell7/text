@@ -2,13 +2,13 @@
 "@mark1russell7/text": minor
 ---
 
-The package repairs 72 small findings of a review. This is a MINOR version before 1.0.0, because some outputs change and there are new exports.
+The package repairs the small findings of a review. This is a MINOR version before 1.0.0, because some outputs change and there are new exports.
 
 The redaction (`./redact`):
 
 - `SECRET_SHAPES` finds the tokens of more services and each JWT. `test/secret-shape-sources.json` has the source of each shape.
 - `redactSecrets` removes a secret with a percent escape in small letters, with white space at its ends, and as the user of a Basic pair. A secret that is not a text gives an error that names its place.
-- The context shapes read a password with `@`, `/` or a space, and a token in the user part of a URL.
+- The context shapes read a password with `@`, `/` or a space, and a token in the user part of a URL. A value on the next line is a match only when it stands alone there, after an indentation.
 - `findSecretShapesInValue` reads the names of the fields, a `Map`, a `Set`, an `Error` with its causes and a `URL`.
 - `findHomeFolders` reads a Windows name with spaces. Periods after a name of no person do not make it a person.
 - `redactAddressUsers` reads more characters of a user, a host in brackets and the form `user%40host`.

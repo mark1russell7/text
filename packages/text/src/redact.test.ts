@@ -143,6 +143,8 @@ describe("redactSecrets", () => {
       const basic = (password: string): string => Buffer.from(`user:${password}`, "utf8").toString("base64");
       for (const password of [secret, "hunter22"]) expect(redactSecrets(`Basic ${basic(password)}`, [{ user: "user", password: secret }]), secret).toBe(`Basic ${MARK}`);
     }
+    // The number of a secret with a line end goes too
+    expect(redactValue({ id: 12345678, text: "12345678", other: 1234 }, { secrets: ["12345678\n"] })).toEqual({ id: MARK, text: MARK, other: 1234 });
     // White space only has no shorter form, and the full secret goes as one mark
     expect(redactSecrets("a\n\nb", ["\n\n"])).toBe(`a${MARK}b`);
     expect(redactSecrets("< hunter22>", [" hunter22"])).toBe(`<${MARK}>`);
@@ -165,6 +167,8 @@ describe("redactSecrets", () => {
   it("ignores an empty secret and an empty password, and keeps a text with no secrets", () => {
     expect(redactSecrets("a text", [])).toBe("a text");
     expect(redactSecrets("a text", ["", { user: "a", password: "" }, { user: "", password: "" }])).toBe("a text");
+    // A pair with no user still has the Basic form of its password
+    expect(redactSecrets(`Basic ${Buffer.from(":hunter2").toString("base64")}`, [{ user: "", password: "hunter2" }])).toBe(`Basic ${MARK}`);
   });
 
   it("removes a secret with a lone surrogate in its raw form", () => {
@@ -723,7 +727,17 @@ describe("CONTEXT_SHAPES", () => {
       ["https://0123456789abcdef0123:x-oauth-basic@host/o/r", "https://[secret]:[secret]@host/o/r"],
       ["https://0123456789abcdef0123:@host/o/r", "https://[secret]:@host/o/r"],
       ["token:\nthe next line", "token:\nthe next line"],
-      ["the password =\r\n  indented", "the password =\r\n  indented"],
+      ["the password =\r\n  two words", "the password =\r\n  two words"],
+      ["password:\n  user: a", "password:\n  user: a"],
+      ["password:\n  user:\n    a", "password:\n  user:\n    a"],
+      ['{"password":\n  "user" : 1}', '{"password":\n  "user" : 1}'],
+      ["password:\nhunter2", "password:\nhunter2"],
+      // A value can stand alone on the next line, after its indentation
+      ["password:\n  hunter2", "password:\n  [secret]"],
+      ["password: \r\n\thunter2 \r\nuser: a", "password: \r\n\t[secret] \r\nuser: a"],
+      ['const password =\n  "hunter2 a";', 'const password =\n  "[secret]";'],
+      ["const password =\n  'hunter2';", "const password =\n  '[secret]';"],
+      ['{"password":\n  "hunter2"}', '{"password":\n  "[secret]"}'],
       ["gh api -H 'authorization: token abc123' /user", "gh api -H 'authorization: token [secret]' /user"],
       ["Proxy-Authorization: Negotiate abc123", "Proxy-Authorization: Negotiate [secret]"],
       ["Authorization: abc123", "Authorization: [secret]"],

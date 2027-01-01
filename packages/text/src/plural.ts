@@ -19,7 +19,7 @@ const FORMS: ReadonlyMap<string, string> = new Map(
 );
 
 /** The words that end in "man" or "ech" with a plain "s". A man is not a part of "human". The "ch" of "tech" has the sound k. */
-const PLAIN = /(?:hu|ger|ro|nor|otto|talis|sha|cai)man$|(?:t|cz)ech$/;
+const PLAIN = /(?:hu|ger|ro|nor|otto|talis|sha|cai|cay|dober|brah)man$|(?:t|cz)ech$/;
 /** The irregular nouns that are also the last part of a longer word, for example of "grandchild" and "policeman". */
 const LAST_PART = /(?:child|man|person)$/;
 
