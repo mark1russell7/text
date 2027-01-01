@@ -9,7 +9,9 @@
  */
 import { errorChain } from "./chain.ts";
 import { pad, textLength } from "./length.ts";
-import { redactSecretShapes, redactSecrets, redactValue, SECRET_SHAPES, type Secret, type SecretShape } from "./redact.ts";
+import { redactSecrets, type Secret } from "./redact-secrets.ts";
+import { redactSecretShapes, SECRET_SHAPES, type SecretShape } from "./redact-shapes.ts";
+import { redactValue } from "./redact-value.ts";
 
 /** A stream of text, for example `process.stdout`. The printer uses only its `write`. */
 export interface TextSink {
