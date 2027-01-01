@@ -137,6 +137,13 @@ describe("scanHtml", () => {
     expect(words(scanHtml("a<!-->b<!--->c<!---->d"))).toBe("a b c d");
   });
 
+  it("ends a comment at --!> also, as a browser does", () => {
+    expect(words(scanHtml("a<!-- b --!>c<!-- d --!> e --> f"))).toBe("a c e --> f");
+    expect(words(scanHtml("a<!-- b --> c --!> d"))).toBe("a c --!> d");
+    // The dashes of the start are not the dashes of this end
+    expect(words(scanHtml("a<!--!>b-->c<!---!>d-->e"))).toBe("a c e");
+  });
+
   it("keeps a \"<\" that does not start a tag as text, and ends at a tag with no end", () => {
     expect(words(scanHtml("<p>1 < 2 and 3 > 2</p>"))).toBe("1 < 2 and 3 > 2");
     expect(words(scanHtml("<p>x<3, a <= b, <- go, <é</p>"))).toBe("x<3, a <= b, <- go, <é");

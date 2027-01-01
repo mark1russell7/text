@@ -3,8 +3,11 @@
  * regular expression, one line of Markdown and a GitHub Actions workflow command. Each function changes only the characters that have a meaning in its target.
  */
 
-const HTML: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
-const ATTRIBUTE: Readonly<Record<string, string>> = { ...HTML, '"': "&quot;", "'": "&#39;" };
+/**
+ * The references of the two HTML escapes. The pattern of each escape selects its characters. A second table with a spread of
+ * the first one stays in each bundle that imports this module, also when it uses no escape.
+ */
+const REFERENCES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 /**
  * This function escapes a text for the content of an HTML element. It changes `&`, `<` and `>` to named character
@@ -14,7 +17,7 @@ const ATTRIBUTE: Readonly<Record<string, string>> = { ...HTML, '"': "&quot;", "'
  * @returns The text with `&amp;`, `&lt;` and `&gt;` in place of the three characters.
  */
 export function escapeHtml(text: string): string {
-  return text.replace(/[&<>]/g, (char) => HTML[char] ?? char);
+  return text.replace(/[&<>]/g, (char) => REFERENCES[char] ?? char);
 }
 
 /**
@@ -25,7 +28,7 @@ export function escapeHtml(text: string): string {
  * @returns The text with `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&#39;` in place of the five characters.
  */
 export function escapeAttribute(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => ATTRIBUTE[char] ?? char);
+  return text.replace(/[&<>"']/g, (char) => REFERENCES[char] ?? char);
 }
 
 /**

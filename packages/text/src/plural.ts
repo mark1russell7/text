@@ -8,7 +8,7 @@
 // letter of its noun.
 const FORMS: ReadonlyMap<string, string> = new Map(
   (
-    "person people,child children,man men,woman women,foot feet,tooth teeth,goose geese,mouse mice,ox oxen," +
+    "person people,child children,man men,foot feet,tooth teeth,goose geese,mouse mice,ox oxen," +
     "criterion criteria,phenomenon phenomena,datum data,matrix matrices,vertex vertices,quiz quizzes," +
     "leaf leaves,half halves,shelf shelves,self selves,wolf wolves,calf calves,loaf loaves,thief thieves,knife knives,life lives,wife wives," +
     "series series,species species,news news,means means,chassis chassis,aircraft aircraft,sheep sheep,fish fish," +
@@ -18,10 +18,18 @@ const FORMS: ReadonlyMap<string, string> = new Map(
     .map((pair) => pair.split(" ") as [string, string]),
 );
 
+/** The words that end in "man" or "ech" with a plain "s". A man is not a part of "human". The "ch" of "tech" has the sound k. */
+const PLAIN = /(?:hu|ger|ro|nor|otto|talis|sha|cai|cay|dober|brah)man$|(?:t|cz)ech$/;
+/** The irregular nouns that are also the last part of a longer word, for example of "grandchild" and "policeman". */
+const LAST_PART = /(?:child|man|person)$/;
+
 /** This function gives the plural form of one word in small letters, from the list or from the rule of its ending. */
 function pluralWord(word: string): string {
   const form = FORMS.get(word);
   if (form !== undefined) return form;
+  if (PLAIN.test(word)) return `${word}s`;
+  const part = LAST_PART.exec(word);
+  if (part !== null) return word.slice(0, part.index) + FORMS.get(part[0])!;
   if (/(?:[^aeiou]|qu)y$/.test(word)) return `${word.slice(0, -1)}ies`;
   if (/[sx]is$/.test(word)) return `${word.slice(0, -2)}es`;
   return /(?:[sxz]|[cs]h)$/.test(word) ? `${word}es` : `${word}s`;
@@ -40,6 +48,7 @@ function lastWord(noun: string): string {
  * word changes, for example `status checks`.
  *
  * - The rule of the ending gives the form of most nouns. A short list gives the form of the common irregular nouns.
+ *   A noun that ends in `child`, `man` or `person` has the form of that word, for example `policemen`, but not `human` and `German`.
  * - The case of the letters stays, for example `People`. A word that ends in a capital letter is an acronym. It gets a
  *   small `s`, or `es` after S, X and Z, for example `URLs` and `OSes`.
  * - A noun that does not end in an ASCII letter gets an `s`. The empty text stays.

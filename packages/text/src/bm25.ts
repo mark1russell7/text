@@ -4,23 +4,34 @@
  * the synonyms of a word with their weights, and the words that start with it. Each function has no I/O.
  */
 
+import type { RankScore } from "./rank.ts";
+
 /** The format of a BM25 index. A change of the shape of the index changes the format. */
 export const BM25_FORMAT = "bm25/1";
+
+/** The default of `k1`, the saturation of the count of a term. */
+export const BM25_K1 = 1.2;
+
+/** The default of `b`, the effect of the length of a document. */
+export const BM25_B = 0.75;
 
 /** The parameters of BM25. */
 export interface Bm25Options {
   /** The saturation of the count of a term: 0 or more. The default is 1.2. A count above approximately `k1` adds little. */
-  readonly k1?: number;
+  readonly k1?: number | undefined;
   /** The effect of the length of a document: 0 to 1. The default is 0.75. With 0, the length has no effect. */
-  readonly b?: number;
+  readonly b?: number | undefined;
 }
 
-/** The BM25 score of one document of a corpus for a query. */
-export interface Bm25Score {
-  /** The position of the document in the corpus. */
-  readonly index: number;
-  /** The BM25 score: 0 or more, and 0 when the document has no term of the query. */
-  readonly score: number;
+/** The BM25 score of one document of a corpus for a query. It is 0 or more. It is 0 when the document has no term of the query. */
+export type Bm25Score = RankScore;
+
+/** The options of `bm25Rank`. */
+export interface Bm25RankOptions {
+  /** With `true`, the result has only the documents with a score above 0. Use it for a list of hits and for `fuseRanks`. The default is `false`. */
+  readonly hits?: boolean | undefined;
+  /** The most documents of the result: an integer of 0 or more. The default is each document. */
+  readonly limit?: number | undefined;
 }
 
 /** A BM25 index of a corpus, as plain data. */
@@ -48,8 +59,8 @@ export interface Bm25Index {
  * @throws RangeError when `k1` is not a finite number of 0 or more, or `b` is not from 0 to 1.
  */
 export function bm25Index(corpus: readonly (readonly string[])[], options: Bm25Options = {}): Bm25Index {
-  const k1 = options.k1 ?? 1.2;
-  const b = options.b ?? 0.75;
+  const k1 = options.k1 ?? BM25_K1;
+  const b = options.b ?? BM25_B;
   if (!(Number.isFinite(k1) && k1 >= 0)) throw new RangeError(`bm25Index: k1 is ${k1}. It must be a finite number of 0 or more.`);
   if (!(b >= 0 && b <= 1)) throw new RangeError(`bm25Index: b is ${b}. It must be from 0 to 1.`);
   const postings = new Map<string, [number, number][]>();
@@ -81,7 +92,20 @@ function eachScore(index: Bm25Index, list: Postings, add: (document: number, sco
   }
 }
 
-const bestFirst = (scores: readonly number[]): Bm25Score[] => scores.map((score, index) => ({ index, score })).sort((a, b) => b.score - a.score);
+/** This function refuses an index of a different format, for example a JSON file of an old version. */
+function checkFormat(index: Bm25Index, name: string): void {
+  const format: unknown = index.format;
+  if (format !== BM25_FORMAT) throw new RangeError(`${name}: the index has the format ${String(format)}, and this version reads ${BM25_FORMAT}. Make the index again.`);
+}
+
+/** This function gives the result of a rank function: the scores, the best first, with the options of the caller. */
+function bestFirst(scores: readonly number[], { hits = false, limit = Infinity }: Bm25RankOptions, name: string): Bm25Score[] {
+  if (!(limit === Infinity || (Number.isInteger(limit) && limit >= 0))) throw new RangeError(`${name}: limit is ${limit}. It must be an integer of 0 or more.`);
+  const ranked: Bm25Score[] = [];
+  for (const [index, score] of scores.entries()) if (!hits || score > 0) ranked.push({ index, score });
+  ranked.sort((a, b) => b.score - a.score);
+  return ranked.length > limit ? ranked.slice(0, limit) : ranked;
+}
 
 /**
  * This function ranks the documents of a BM25 index for a query.
@@ -93,16 +117,19 @@ const bestFirst = (scores: readonly number[]): Bm25Score[] => scores.map((score,
  *
  * @param index - The index, from `bm25Index` or from a JSON copy of it.
  * @param query - The words of the query.
+ * @param options - Only the documents with a score above 0, and the most documents of the result.
  * @returns The score of each document, best first.
+ * @throws RangeError when the index has a different format, or `limit` is not an integer of 0 or more.
  */
-export function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[] {
+export function bm25Rank(index: Bm25Index, query: readonly string[], options: Bm25RankOptions = {}): Bm25Score[] {
+  checkFormat(index, "bm25Rank");
   const scores = index.lengths.map(() => 0);
   for (const term of new Set(query)) {
     eachScore(index, postingsOf(index, term), (document, score) => {
       scores[document] = (scores[document] ?? 0) + score;
     });
   }
-  return bestFirst(scores);
+  return bestFirst(scores, options, "bm25Rank");
 }
 
 /** One word that agrees with a term of a query, with the weight of its score. */
@@ -124,7 +151,7 @@ export interface Bm25Prefix {
 }
 
 /** The options of `bm25RankTerms`. */
-export interface Bm25TermOptions {
+export interface Bm25TermOptions extends Bm25RankOptions {
   /** With this option, a word of the query also agrees with each longer word that starts with it. Thus "boot" finds "bootstrap". */
   readonly prefix?: Bm25Prefix | undefined;
 }
@@ -148,11 +175,13 @@ export interface Bm25TermOptions {
  *
  * @param index - The index, from `bm25Index` or from a JSON copy of it.
  * @param terms - The terms of the query.
- * @param options - The option `prefix`. Without it, only the same word agrees.
+ * @param options - The option `prefix`, and the options of `bm25Rank`. Without `prefix`, only the same word agrees.
  * @returns The score of each document, best first. A tie keeps the order of the corpus.
  * @throws RangeError when a weight is not a finite number of 0 or more, or `prefix.min` is not an integer of 1 or more.
+ *   It also throws one for an index of a different format and for a wrong `limit`.
  */
 export function bm25RankTerms(index: Bm25Index, terms: readonly Bm25Term[], options: Bm25TermOptions = {}): Bm25Score[] {
+  checkFormat(index, "bm25RankTerms");
   const checked = (weight: number): number => {
     if (weight >= 0 && weight < Infinity) return weight;
     throw new RangeError(`bm25RankTerms: a weight is ${weight}. It must be a finite number of 0 or more.`);
@@ -179,5 +208,5 @@ export function bm25RankTerms(index: Bm25Index, terms: readonly Bm25Term[], opti
     }
     for (const [document, score] of best) scores[document] = (scores[document] ?? 0) + score;
   }
-  return bestFirst(scores);
+  return bestFirst(scores, options, "bm25RankTerms");
 }

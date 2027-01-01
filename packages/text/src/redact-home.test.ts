@@ -1,3 +1,4 @@
+import { seedOf } from "@mark1russell7/rigor-generators";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ANONYMOUS_HOME_NAMES, findHomeFolders, redactHomeFolders } from "./redact.ts";
@@ -26,7 +27,7 @@ describe("redactHomeFolders", () => {
   });
 
   it("keeps each name that names no person, in each form and in each case", () => {
-    // A name stops at a space, so the name `all users` is only a word of the list, as in the conventions check
+    // Only a Windows folder has names with a space. The next test reads `all users`
     const names = ANONYMOUS_HOME_NAMES.filter((name) => !name.includes(" "));
     expect(names).toHaveLength(ANONYMOUS_HOME_NAMES.length - 1);
     for (const folder of FOLDERS) {
@@ -36,6 +37,30 @@ describe("redactHomeFolders", () => {
         expect(redactHomeFolders(text.toUpperCase().replace("/USERS/", "/Users/").replace("/HOME/", "/home/"))).not.toContain("<user>");
       }
     }
+  });
+
+  it("reads a Windows name with spaces when the path goes on after it", () => {
+    for (const [home, slash] of [[WINDOWS, "\\"], [WINDOWS_JSON, "\\\\"], [WINDOWS_SLASH, "/"]] as const) {
+      expect(redactHomeFolders(`cd ${home}ada example${slash}src`)).toBe(`cd ${home}<user>${slash}src`);
+      expect(redactHomeFolders(`cd ${home}ada van der berg${slash}src`)).toBe(`cd ${home}<user>${slash}src`);
+      for (const kept of ["All Users", "runner", "runner and x", "..."]) expect(redactHomeFolders(`cd ${home}${kept}${slash}src`), kept).toBe(`cd ${home}${kept}${slash}src`);
+      // With no separator after the words, or with a line end, the name is the first word
+      expect(redactHomeFolders(`${home}ada is here`)).toBe(`${home}<user> is here`);
+      expect(redactHomeFolders(`${home}ada\nb${slash}src`)).toBe(`${home}<user>\nb${slash}src`);
+    }
+    expect(redactHomeFolders(`${WINDOWS}ada and ${LINUX}blair`)).toBe(`${WINDOWS}<user> and ${LINUX}<user>`);
+    expect(redactHomeFolders(`${LINUX}ada example/src`)).toBe(`${LINUX}<user> example/src`);
+  });
+
+  it("does not count the periods at the end of a name that names no person", () => {
+    for (const home of FOLDERS) {
+      for (const name of ["runner.", "ubuntu...", "...", "."]) expect(redactHomeFolders(`It is in ${home}${name}`)).toBe(`It is in ${home}${name}`);
+      expect(redactHomeFolders(`It is in ${home}ada.`)).toBe(`It is in ${home}<user>`);
+    }
+  });
+
+  it("takes linear time for a long text of repeated parts", () => {
+    for (const part of [WINDOWS, `${WINDOWS}a `, "a ", `${LINUX}a`, `${WINDOWS}a b c d `, "."]) expect(findHomeFolders(`${WINDOWS}${part.repeat(50_000)}`).length, part).toBeGreaterThanOrEqual(0);
   });
 
   it("replaces the full name, also with a dot, a hyphen, an underscore or digits", () => {
@@ -148,7 +173,7 @@ describe("findHomeFolders", () => {
 });
 
 const anonymous = new Set(ANONYMOUS_HOME_NAMES);
-const personName = fc.stringMatching(/^[A-Za-z][A-Za-z0-9._-]{1,11}$/).filter((name) => !anonymous.has(name.toLowerCase()));
+const personName = fc.stringMatching(/^[A-Za-z][A-Za-z0-9._-]{1,11}$/).filter((name) => !anonymous.has(name.toLowerCase().replace(/\.+$/, "")));
 const folder = fc.constantFrom(...FOLDERS);
 const piece = fc.oneof(fc.string({ maxLength: 6 }), fc.constantFrom(...FOLDERS, "/mnt", "/c", "/cygdrive", "/var", "/", "\\", " ", ":", "~", ".", "<user>", "runner"), personName);
 const text = fc.array(piece, { maxLength: 14 }).map((pieces) => pieces.join(""));
@@ -161,7 +186,7 @@ describe("the properties of redactHomeFolders", () => {
         expect(findHomeFolders(once)).toEqual([]);
         expect(redactHomeFolders(once)).toBe(once);
       }),
-      { numRuns: 1000 },
+      { seed: seedOf("text/redact-home/twice"), numRuns: 1000 },
     );
   });
 
@@ -171,7 +196,7 @@ describe("the properties of redactHomeFolders", () => {
       fc.property(text, folder, personName, end, (before, home, name, after) => {
         expect(redactHomeFolders(`${before} ${home}${name}${after}`).endsWith(` ${home}<user>${after}`)).toBe(true);
       }),
-      { numRuns: 1000 },
+      { seed: seedOf("text/redact-home/name"), numRuns: 1000 },
     );
   });
 });
