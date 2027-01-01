@@ -7,9 +7,12 @@ import { bm25Index, bm25Rank } from "./bm25.ts";
 
 /** The score of two texts by their words. */
 export interface PairScore {
-  /** The smaller direction, from 0 to 1. With 1, each text has the words of the other text. */
+  /** The smaller direction, from 0 to 1. Two texts with the same words give 1. */
   readonly both: number;
-  /** The larger direction, from 0 to 1. With 1, one text has the words of the other text. */
+  /**
+   * The larger direction, from 0 to 1. It is high when one text has the words of the other text. It goes down with the length of the
+   * longer text, because BM25 divides the count of a word by the length. Two texts with the same words give 1.
+   */
   readonly either: number;
   /** The count of the different words of the shorter text. A high score of a short text tells little. */
   readonly words: number;

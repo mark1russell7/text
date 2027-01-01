@@ -1,0 +1,43 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/** The field `exports` is the one list of the entries. These tests hold each other list to it. */
+const read = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+
+const manifest = JSON.parse(read("package.json")) as {
+  readonly version: string;
+  readonly description: string;
+  readonly exports: Readonly<Record<string, string>>;
+  readonly publishConfig: { readonly exports: Readonly<Record<string, unknown>> };
+};
+const entries = Object.entries(manifest.exports).filter(([, file]) => file.endsWith(".ts"));
+const readme = read("README.md");
+
+/** This function gives the anchor that GitHub makes from a heading. */
+const anchorOf = (heading: string): string => heading.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replaceAll(" ", "-");
+
+describe("the lists of the entries", () => {
+  it("publishes each entry from the file of the build with its name", () => {
+    const published = Object.fromEntries(
+      entries.map(([entry, file]) => {
+        const built = file.replace("./src/", "./build/").replace(/\.ts$/, "");
+        return [entry, { types: `${built}.d.ts`, default: `${built}.js` }];
+      }),
+    );
+    expect(manifest.publishConfig.exports).toEqual({ ...published, "./package.json": "./package.json" });
+  });
+
+  it("has a row in the README for each entry, with a link to a section that exists", () => {
+    const anchors = new Set([...readme.matchAll(/^#+ (.+)$/gm)].map(([, heading]) => anchorOf(heading!)));
+    const rows = [...readme.matchAll(/^\| \[`(\.[^`]*)`\]\(#([^)]+)\) \| \S.* \|$/gm)].map(([, entry, anchor]) => [entry, anchors.has(anchor!)]);
+    expect(rows).toEqual(entries.map(([entry]) => [entry, true]));
+  });
+
+  it("has one sentence as the description of the package", () => {
+    expect(manifest.description).toMatch(/^[^.]{20,200}\.$/);
+  });
+
+  it("has a section in the changelog for the version of the package", () => {
+    expect(read("CHANGELOG.md").split("\n")).toContain(`## ${manifest.version}`);
+  });
+});
