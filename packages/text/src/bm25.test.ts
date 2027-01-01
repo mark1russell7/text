@@ -1,7 +1,7 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BM25_FORMAT, bm25Index, bm25Rank, bm25RankTerms, type Bm25Index, type Bm25Score, type Bm25Term } from "./bm25.ts";
+import { BM25_B, BM25_FORMAT, BM25_K1, bm25Index, bm25Rank, bm25RankTerms, type Bm25Index, type Bm25Score, type Bm25Term } from "./bm25.ts";
 import { searchWords } from "./search.ts";
 
 const corpus = [["water", "boil", "water"], ["water", "store"], ["fire"]];
@@ -228,5 +228,41 @@ describe("the order of the corpus", () => {
       }),
       { seed: seedOf("text/bm25/order"), numRuns: 1000 },
     );
+  });
+});
+
+describe("the options of a rank by words", () => {
+  const index = bm25Index([["a", "b"], ["c"], ["a", "a"], ["d"], ["a", "c", "c"]]);
+  it("gives only the hits, and at most the limit, in the order of the full rank", () => {
+    const full = bm25Rank(index, ["a", "c"]);
+    expect(full).toHaveLength(5);
+    const hits = bm25Rank(index, ["a", "c"], { hits: true });
+    expect(hits).toEqual(full.filter((one) => one.score > 0));
+    expect(hits).toHaveLength(4);
+    expect(bm25Rank(index, ["a", "c"], { hits: true, limit: 2 })).toEqual(full.slice(0, 2));
+    expect(bm25Rank(index, ["a"], { limit: 0 })).toEqual([]);
+    expect(bm25Rank(index, ["z"], { hits: true })).toEqual([]);
+    const terms = [[{ word: "a" }]];
+    expect(bm25RankTerms(index, terms, { hits: true, limit: 2 })).toEqual(bm25RankTerms(index, terms).slice(0, 2));
+    expect(bm25RankTerms(index, terms, { hits: true })).toHaveLength(3);
+  });
+
+  it("refuses a wrong limit", () => {
+    for (const limit of [-1, 1.5, Number.NaN]) {
+      expect(() => bm25Rank(index, ["a"], { limit })).toThrow("bm25Rank: limit");
+      expect(() => bm25RankTerms(index, [], { limit })).toThrow("bm25RankTerms: limit");
+    }
+  });
+
+  it("refuses an index of a different format, and names the two formats", () => {
+    const old = { ...index, format: "bm25/0" } as unknown as Bm25Index;
+    expect(() => bm25Rank(old, ["a"])).toThrow(/bm25Rank: .*bm25\/0.*bm25\/1/);
+    expect(() => bm25RankTerms(old, [])).toThrow(RangeError);
+    expect(() => bm25Rank({} as Bm25Index, ["a"])).toThrow("undefined");
+  });
+
+  it("exports the defaults of the parameters", () => {
+    expect([index.k1, index.b]).toEqual([BM25_K1, BM25_B]);
+    expect([BM25_K1, BM25_B]).toEqual([1.2, 0.75]);
   });
 });

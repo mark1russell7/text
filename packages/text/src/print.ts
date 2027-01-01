@@ -24,19 +24,19 @@ export interface PrinterOptions {
   /** The stream of the output, for example `process.stdout`. */
   readonly out: TextSink;
   /** The stream of the errors and warnings, for example `process.stderr`. The default is `out`. */
-  readonly err?: TextSink;
+  readonly err?: TextSink | undefined;
   /** The known secrets, for example the tokens of the command. The printer puts a mark in place of each before a write. */
-  readonly secrets?: readonly Secret[];
+  readonly secrets?: readonly Secret[] | undefined;
   /**
    * The shapes of secrets to remove from each write. The default is `SECRET_SHAPES`, the tokens of known services. With
    * `LOG_SHAPES` of `./redact`, a password in a URL and each value with the name of a secret go too.
    */
-  readonly shapes?: readonly SecretShape[];
+  readonly shapes?: readonly SecretShape[] | undefined;
   /**
    * With `true`, the color and style sequences of a terminal (`ESC [ … m`) in a text go to the stream. The default is `false`:
    * the printer shows them as text, as each other control character. Use `true` only when no text from outside can hold such a sequence.
    */
-  readonly colors?: boolean;
+  readonly colors?: boolean | undefined;
 }
 
 /** A stream that tells its errors, for example `process.stdout`. */
@@ -69,11 +69,11 @@ export type ColumnAlign = "start" | "end";
 /** The options of `Printer.table`. */
 export interface TableOptions {
   /** The head of each column. The printer writes it as the first row. */
-  readonly head?: readonly string[];
+  readonly head?: readonly string[] | undefined;
   /** The side of each column. The default is `start` for each column. */
-  readonly align?: readonly ColumnAlign[];
+  readonly align?: readonly ColumnAlign[] | undefined;
   /** The text between two columns. The default is two spaces. */
-  readonly gap?: string;
+  readonly gap?: string | undefined;
 }
 
 /** The state of a status line. */

@@ -57,7 +57,7 @@ export interface ValueScanOptions {
    * The keys that the scan skips at each level of the value, with each value under them. Use it for a field that holds
    * bytes in Base64, for example a signature. Such a text can have the shape of a token, and no person wrote it.
    */
-  readonly skipKeys?: readonly string[];
+  readonly skipKeys?: readonly string[] | undefined;
 }
 
 /**
@@ -118,7 +118,7 @@ type Level = 0 | 1 | 2;
 /** The options of `redactValue`. */
 export interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions {
   /** The known secrets, as for `redactSecrets`. */
-  readonly secrets?: readonly Secret[];
+  readonly secrets?: readonly Secret[] | undefined;
 }
 
 /**

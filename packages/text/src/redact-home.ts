@@ -30,13 +30,13 @@ export const ANONYMOUS_HOME_NAMES: readonly string[] = Object.freeze([
 /** The options of `findHomeFolders`. */
 export interface HomeFolderOptions {
   /** More names that name no person, after `ANONYMOUS_HOME_NAMES`. Case is not significant. */
-  readonly anonymous?: readonly string[];
+  readonly anonymous?: readonly string[] | undefined;
 }
 
 /** The options of `redactHomeFolders`. */
 export interface RedactHomeOptions extends HomeFolderOptions {
   /** The text in place of each name. The default is `<user>`. */
-  readonly mark?: string;
+  readonly mark?: string | undefined;
 }
 
 /** A home folder in a text: the span of the folder and the span of the name of its user. */

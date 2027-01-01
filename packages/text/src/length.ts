@@ -3,6 +3,7 @@
  * unit is a UTF-16 code unit, a Unicode code point or a grapheme. A grapheme is one character as a person sees it, for
  * example a letter with an accent, a flag or an emoji sequence. A cut can also keep each word whole.
  */
+import { segmenterOf } from "./segments.ts";
 
 /**
  * The unit of a length. `code-unit` is the unit of `String.prototype.length`. `code-point` is one Unicode code point,
@@ -20,34 +21,32 @@ export type TextBoundary = "code-point" | "grapheme" | "word";
 /** The options of `truncate`. */
 export interface TruncateOptions {
   /** The unit of the length `max`. The default is `code-unit`. */
-  readonly unit?: TextUnit;
+  readonly unit?: TextUnit | undefined;
   /** The part of the text that the cut keeps whole. The default is `grapheme`. */
-  readonly boundary?: TextBoundary;
+  readonly boundary?: TextBoundary | undefined;
   /** The text at the end of a text that the function cuts. The default is the ellipsis "…" (U+2026). */
-  readonly mark?: string;
+  readonly mark?: string | undefined;
 }
 
 /** The options of `pad`. */
 export interface PadOptions {
   /** The unit of the width. The default is `code-unit`. */
-  readonly unit?: TextUnit;
+  readonly unit?: TextUnit | undefined;
   /** The part of the fill that the function keeps whole. The default is `grapheme`. */
-  readonly boundary?: TextBoundary;
+  readonly boundary?: TextBoundary | undefined;
   /** The text that the function adds. It can have more than one unit. The default is one space. */
-  readonly fill?: string;
+  readonly fill?: string | undefined;
   /**
    * The side of the fill. `both` puts the half of the fill at each side. For an odd count, the end gets one more unit.
    * The default is `end`.
    */
-  readonly side?: "start" | "end" | "both";
+  readonly side?: "start" | "end" | "both" | undefined;
 }
-
-const segmenters: { grapheme?: Intl.Segmenter; word?: Intl.Segmenter } = {};
 
 /** This function gives the parts of a text at a boundary, in their order. */
 function* partsOf(text: string, boundary: TextBoundary): Generator<string> {
   if (boundary === "code-point") yield* text;
-  else for (const { segment } of (segmenters[boundary] ??= new Intl.Segmenter(undefined, { granularity: boundary })).segment(text)) yield segment;
+  else for (const { segment } of segmenterOf(boundary).segment(text)) yield segment;
 }
 
 /** This function gives the count of units in a part of a text, with no check of the unit. */

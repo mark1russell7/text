@@ -16,7 +16,7 @@ export interface FoldSpaceOptions {
    * (U+0080 to U+009F). Then a text that quotes a damaged file (NUL bytes) or a terminal (escape codes) stays on one line.
    * The default is false.
    */
-  readonly controls?: boolean;
+  readonly controls?: boolean | undefined;
 }
 
 /**

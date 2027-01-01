@@ -5,7 +5,7 @@
 /** The options of `redactSecrets`. */
 export interface RedactOptions {
   /** The text in place of each secret. The default is `[secret]`. */
-  readonly mark?: string;
+  readonly mark?: string | undefined;
 }
 
 /** The span of a part of a text to remove. */

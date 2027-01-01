@@ -266,6 +266,13 @@ describe("rankerOf", () => {
 });
 
 describe("matchKey", () => {
+  it("does not read the sign of a trade mark or a service mark as letters", () => {
+    expect(matchKey("Acme\u2122 Inc")).toBe(matchKey("Acme Inc"));
+    expect(matchKey("Acme\u2120")).toBe("acme");
+    expect(matchKey("Acme\u2122Labs")).toBe("acme labs");
+    expect(matchKey("ATM")).toBe("atm");
+  });
+
   it("gives one key for the spellings of one name", () => {
     expect(matchKey("ACME, Inc.")).toBe("acme inc");
     expect(matchKey("  acme   INC ")).toBe("acme inc");

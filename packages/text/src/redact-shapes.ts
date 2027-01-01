@@ -41,7 +41,7 @@ export interface SecretShapeMatch {
 /** The options of `redactSecretShapes`. */
 export interface RedactShapeOptions extends RedactOptions {
   /** The shapes to remove. The default is `SECRET_SHAPES`. */
-  readonly shapes?: readonly SecretShape[];
+  readonly shapes?: readonly SecretShape[] | undefined;
 }
 
 /**
@@ -111,7 +111,7 @@ export interface SecretNameOptions {
    * More names of secrets, for example `["widget_key"]`. They add to the names that the module knows. Case is not
    * significant, `_`, `-` and `.` are the same, and any letters can come before a name. An empty name has no effect.
    */
-  readonly names?: readonly string[];
+  readonly names?: readonly string[] | undefined;
 }
 
 /**

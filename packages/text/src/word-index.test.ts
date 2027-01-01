@@ -72,6 +72,36 @@ describe("the marks and the snippet", () => {
     expect(() => snippetOf("text", [], { lead: -1 })).toThrow(RangeError);
   });
 
+  it("has the first mark in the snippet, also when the lead is more than the most characters", () => {
+    const field = `${"word ".repeat(40)}needle ${"more ".repeat(40)}`;
+    for (const max of [12, 20, 30, 50, 51, 180]) expect(snippetOf(field, ["needle"], { max }).marks, String(max)).toHaveLength(1);
+    expect(snippetOf(`${"a".repeat(100)}\u2014needle`, ["needle"], { max: 30 }).marks).toHaveLength(1);
+  });
+
+  it("keeps each grapheme whole at its two ends", () => {
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
+    const flag = "\u{1F1E8}\u{1F1ED}";
+    for (const part of ["\u{1F600}", family, flag, "e\u0301"]) {
+      const field = `${part.repeat(60)}needle${part.repeat(60)}`;
+      for (let max = 40; max < 60; max += 1) {
+        const text = snippetOf(field, ["needle"], { max, lead: 15 }).text.replaceAll("\u2026", "");
+        expect(text.length).toBeGreaterThan(5);
+        expect(text.replace("needle", "").replaceAll(part, ""), `${part} ${max}`).toBe("");
+        expect(text.isWellFormed()).toBe(true);
+      }
+    }
+  });
+
+  it("marks and counts a word with a typo with the option near", () => {
+    const field = `${"word ".repeat(60)}the scheduler here ${"more ".repeat(60)}`;
+    expect(markRanges("the scheduler", ["shceduler"])).toEqual([]);
+    expect(markRanges("the scheduler", ["shceduler"], { near: true })).toEqual([[4, 13]]);
+    expect(termsIn("the scheduler", ["shceduler", "teh"])).toBe(0);
+    expect(termsIn("the scheduler", ["shceduler", "teh"], { near: true })).toBe(1);
+    const { text, marks } = snippetOf(field, ["shceduler"], { near: true });
+    expect(marks.map(([start, end]) => text.slice(start, end))).toEqual(["scheduler"]);
+  });
+
   it("gives a snippet that holds its limit and marks only agreeing words, for each seeded text", () => {
     const r = random("text/word-index-snippet");
     for (const text of strings("text/word-index-snippet-texts", 300)) {
@@ -114,6 +144,26 @@ describe("the word index", () => {
     put(index, "a", "the scheduler");
     expect(index.search(["shceduler"]).hits).toEqual([]);
     expect(index.search(["shceduler"], { near: true }).hits.map((hit) => hit.id)).toEqual(["a"]);
+  });
+
+  it("counts the edits of a near word in code points", () => {
+    const index = new WordIndex();
+    // Each letter of this script has two code units.
+    const word = "\u{10428}\u{10429}\u{1042A}\u{1042B}\u{1042C}\u{1042D}\u{1042E}\u{1042F}";
+    put(index, "a", word);
+    expect(index.search([word.slice(0, -4).slice(2) + word.slice(-4)], { near: true }).hits).toHaveLength(1);
+    expect(index.search([word.slice(4)], { near: true }).hits).toHaveLength(0);
+    expect(index.search([`${word}\u{10430}\u{10431}`], { near: true }).hits).toHaveLength(1);
+    expect(index.search([`${word}\u{10430}\u{10431}\u{10432}`], { near: true }).hits).toHaveLength(0);
+  });
+
+  it("refuses a count that is not finite with no change, and leaves out a word with a count of 0 or less", () => {
+    const index = new WordIndex();
+    put(index, "a", "relay");
+    for (const count of [Number.NaN, Infinity, -Infinity]) expect(() => index.set("a", "g", new Map([["relay", 1], ["x", count]]))).toThrow(RangeError);
+    expect(index.search(["relay"]).hits).toHaveLength(1);
+    index.set("a", "g", new Map([["relay", 0], ["slow", -2], ["site", 0.2]]));
+    expect([index.search(["relay"]).hits.length, index.search(["slow"]).hits.length, index.search(["site"]).hits.length]).toEqual([0, 0, 1]);
   });
 
   it("gives no hit for a search with no words, and for an empty index", () => {

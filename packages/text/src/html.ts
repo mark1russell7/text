@@ -32,13 +32,13 @@ export interface HtmlScan {
 /** The options of `scanHtml`. */
 export interface HtmlScanOptions {
   /** The names of the elements whose content gives no text and no element. The default is `HTML_SKIP`. */
-  readonly skip?: readonly string[];
+  readonly skip?: readonly string[] | undefined;
   /**
    * This function gives the value of an attribute from its text in the HTML. The default is the text with no change.
    * Give `decodeReferences(value, { in: "attribute" })` of the entry `./references` for the values that a browser gives.
    * The scan does not import that function, because its table of names is larger than the scan.
    */
-  readonly decodeAttribute?: (value: string) => string;
+  readonly decodeAttribute?: ((value: string) => string) | undefined;
 }
 
 /** The elements that the scan skips by default. A script and a style hold code, not text, and a template is not on the page. */

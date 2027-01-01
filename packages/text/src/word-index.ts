@@ -13,19 +13,18 @@
  * - The number of documents, their mean length and the count of each word come only from the documents that the caller searches.
  *   Thus a group that a reader does not see does not change the rank of that reader.
  * - With `near`, a word of the search also agrees with a word that is at most `typoEdits` edits from it (entry `./typo`).
+ *   Give `near` to `markRanges`, `termsIn` and `snippetOf` too. Then such a word also has its mark.
  * - `markRanges` and `snippetOf` give the marks of a hit and a short part of a field around its first mark.
  * - This module has no I/O.
  */
-import { bm25Rank, type Bm25Index } from "./bm25.ts";
+import { BM25_B, BM25_FORMAT, BM25_K1, bm25Rank, type Bm25Index } from "./bm25.ts";
+import { UNSPACED } from "./scripts.ts";
 import { matchKey, searchKey, searchWords } from "./search.ts";
+import { segmenterOf } from "./segments.ts";
 import { editDistance, typoEdits } from "./typo.ts";
 
 /** A word of the search with fewer characters agrees only with the same word. */
 const PREFIX_MIN = 2;
-
-/** The parameters of BM25. They are the defaults of `bm25Index`. */
-const K1 = 1.2;
-const B = 0.75;
 
 /** The most occurrences of one word in one document that the index counts. A posting packs the document and this count in one number. */
 const COUNT_MAX = 1023;
@@ -40,12 +39,21 @@ export const SNIPPET_LEAD = 50;
 /** The default most characters of a snippet. */
 export const SNIPPET_MAX = 180;
 
+/** The options of `markRanges` and `termsIn`. */
+export interface AgreeOptions {
+  /** True when a word with a typo also agrees, as in `WordSearchOptions.near`. Give it for the hits of a search with `near`. */
+  readonly near?: boolean | undefined;
+}
+
 /** The options of `snippetOf`. */
-export interface SnippetOptions {
+export interface SnippetOptions extends AgreeOptions {
   /** The most characters of the snippet, with its two ellipses: 3 or more. The default is `SNIPPET_MAX`. */
-  readonly max?: number;
-  /** The characters before the first mark, when the field has more: 0 or more. The default is `SNIPPET_LEAD`. */
-  readonly lead?: number;
+  readonly max?: number | undefined;
+  /**
+   * The characters before the first mark, when the field has more: 0 or more. The default is `SNIPPET_LEAD`. The snippet uses at most one
+   * third of `max` for it, so that the first mark fits.
+   */
+  readonly lead?: number | undefined;
 }
 
 /** A snippet: a short part of a field, and the ranges of its marks. */
@@ -56,9 +64,6 @@ export interface Snippet {
 
 /** A range of characters of a text: the start, and the end after the last character. */
 export type TextMark = readonly [start: number, end: number];
-
-/** A script that puts no space between two words. `searchWords` finds the words of such a text. */
-const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 
 const keyWords = (key: string): string[] => (key === "" ? [] : key.split(" "));
 
@@ -78,6 +83,24 @@ export function wordAgrees(word: string, term: string): boolean {
   return word === term || (term.length >= PREFIX_MIN && word.startsWith(term));
 }
 
+/** A surrogate. A character outside the Basic Multilingual Plane has two of them. */
+const SURROGATE = /[\ud800-\udfff]/;
+
+/** This function tells if a word is at most `edits` edits from a term. The lengths refuse most words before the edit distance. */
+function isNear(word: string, term: string, edits: number): boolean {
+  if (edits === 0) return false;
+  const more = Math.abs(word.length - term.length);
+  // One edit adds one code point, and that is at most two code units.
+  if (more > edits && (more > 2 * edits || !(SURROGATE.test(word) || SURROGATE.test(term)))) return false;
+  return editDistance(term, word, edits) <= edits;
+}
+
+/** This function gives the test of a word of a text for each word of a search, with the option `near`. */
+function agreementOf(terms: readonly string[], { near }: AgreeOptions): (word: string, at: number) => boolean {
+  const edits = terms.map((term) => (near === true ? typoEdits(term) : 0));
+  return (word, at) => wordAgrees(word, terms[at]!) || isNear(word, terms[at]!, edits[at]!);
+}
+
 /** One text of a document, with its weight: each word of the text counts `weight` times. */
 export interface WeightedText {
   readonly text: string;
@@ -93,31 +116,32 @@ export function wordCounts(texts: Iterable<WeightedText>): Map<string, number> {
 
 /** A word of a text. A character with no width in a word, for example a soft hyphen, is a part of it, because `searchKey` removes it. */
 const WORD_RUN = /[\p{L}\p{M}\p{N}]+(?:[\u00AD\u200B-\u200D\u2060\uFEFF]+[\p{L}\p{M}\p{N}]+)*/gu;
-const segmenter = new Intl.Segmenter("en", { granularity: "word" });
 
-/** This function gives the ranges of the words of a text that agree with a word of a search (`wordAgrees`), in their order. */
-export function markRanges(text: string, terms: readonly string[]): TextMark[] {
+/** This function gives the ranges of the words of a text that agree with a word of a search (`wordAgrees`), in their order. With `near`, a word with a typo agrees too. */
+export function markRanges(text: string, terms: readonly string[], options: AgreeOptions = {}): TextMark[] {
   if (terms.length === 0 || text === "") return [];
   const marks: TextMark[] = [];
+  const agrees = agreementOf(terms, options);
   const add = (start: number, word: string): void => {
     const key = searchKey(word);
-    if (terms.some((term) => wordAgrees(key, term))) marks.push([start, start + word.length]);
+    if (terms.some((_, at) => agrees(key, at))) marks.push([start, start + word.length]);
   };
   for (const run of text.matchAll(WORD_RUN)) {
     if (!UNSPACED.test(run[0])) add(run.index, run[0]);
-    else for (const part of segmenter.segment(run[0])) add(run.index + part.index, part.segment);
+    else for (const part of segmenterOf("word", "en").segment(run[0])) add(run.index + part.index, part.segment);
   }
   return marks;
 }
 
-/** This function counts the words of a search that a text has (`wordAgrees`). */
-export function termsIn(text: string, terms: readonly string[]): number {
+/** This function counts the words of a search that a text has (`wordAgrees`). With `near`, a word with a typo agrees too. */
+export function termsIn(text: string, terms: readonly string[], options: AgreeOptions = {}): number {
   if (text === "") return 0;
   const words = new Set(textWords(text));
+  const agrees = agreementOf(terms, options);
   let count = 0;
-  for (const term of terms) {
+  for (const at of terms.keys()) {
     for (const word of words) {
-      if (wordAgrees(word, term)) {
+      if (agrees(word, at)) {
         count++;
         break;
       }
@@ -126,9 +150,20 @@ export function termsIn(text: string, terms: readonly string[]): number {
   return count;
 }
 
+/** A character of ASCII. Each place between two of them, but not between CR and LF, is an edge of a grapheme. */
+const ASCII = /[\0-\x7f]/;
+
+/** This function gives the grapheme that has a place of a text in it, or `undefined` when the place is an edge of a grapheme. */
+function graphemeAround(text: string, at: number): { readonly start: number; readonly end: number } | undefined {
+  if (at <= 0 || at >= text.length || (ASCII.test(text[at]!) && text[at] !== "\n" && ASCII.test(text[at - 1]!))) return undefined;
+  const found = segmenterOf("grapheme").segment(text).containing(at)!;
+  return found.index === at ? undefined : { start: found.index, end: found.index + found.segment.length };
+}
+
 /**
  * This function cuts a field around its first mark, at a white space, and gives the snippet with its marks.
  * A snippet has at most `max` characters. Each white space of the snippet becomes one space.
+ * A cut with no white space near it keeps each grapheme whole, for example an emoji.
  *
  * @throws RangeError when `max` is less than 3 or `lead` is less than 0
  */
@@ -137,12 +172,13 @@ export function snippetOf(field: string, terms: readonly string[], options: Snip
   const lead = options.lead ?? SNIPPET_LEAD;
   if (!Number.isInteger(max) || max < 3) throw new RangeError(`The most characters of a snippet must be an integer of 3 or more, not ${max}`);
   if (!Number.isInteger(lead) || lead < 0) throw new RangeError(`The lead of a snippet must be an integer of 0 or more, not ${lead}`);
-  const first = markRanges(field, terms)[0];
-  let start = first === undefined ? 0 : Math.max(0, first[0] - lead);
+  const first = markRanges(field, terms, options)[0];
+  let start = first === undefined ? 0 : Math.max(0, first[0] - Math.min(lead, Math.floor(max / 3)));
   if (start > 0 && first !== undefined) {
     // The cut starts after the first white space at or after `start`, when that space comes before the first mark.
     const space = field.slice(start, first[0]).search(/\s/u);
     if (space >= 0) start += space + 1;
+    start = Math.min(first[0], graphemeAround(field, start)?.end ?? start);
   }
   let end = Math.min(field.length, start + max - 2);
   if (end < field.length) {
@@ -156,11 +192,14 @@ export function snippetOf(field: string, terms: readonly string[], options: Snip
       }
     }
     if (space > start && (first === undefined || space >= first[1])) end = space;
+    const edge = graphemeAround(field, end)?.start ?? end;
+    // A grapheme that is longer than the snippet has no edge in it.
+    if (edge > start) end = edge;
   }
   // Each white space becomes one space. The length stays, so the ranges of the cut part stay right.
   const cut = field.slice(start, end).replace(/\s/gu, " ");
   const text = `${start > 0 ? "…" : ""}${cut.trimEnd()}${end < field.length ? "…" : ""}`;
-  return { text, marks: markRanges(text, terms) };
+  return { text, marks: markRanges(text, terms, options) };
 }
 
 /** One document that agrees with a search. */
@@ -222,12 +261,19 @@ export class WordIndex {
     return this.places.keys();
   }
 
-  /** This function puts a document into the index, in place of the document with the same id. */
+  /**
+   * This function puts a document into the index, in place of the document with the same id. A word with a count of 0 or less is not in
+   * the document. Each other count becomes a whole number of 1 or more.
+   *
+   * @throws RangeError when a count is not a finite number. The index then does not change.
+   */
   set(id: string, group: string, counts: ReadonlyMap<string, number>): void {
+    for (const [word, many] of counts) if (!Number.isFinite(many)) throw new RangeError(`WordIndex: the count of the word ${JSON.stringify(word)} is ${many}. It must be a finite number.`);
     this.delete(id);
     const slot = this.slots.length;
     let length = 0;
     for (const [word, many] of counts) {
+      if (many <= 0) continue;
       const count = Math.max(1, Math.min(COUNT_MAX, Math.round(many)));
       length += count;
       const list = this.postings.get(word);
@@ -280,7 +326,7 @@ export class WordIndex {
         const term = terms[i]!;
         if (word === term) continue;
         if (wordAgrees(word, term)) found[i]!.push(word);
-        else if (edits[i]! > 0 && Math.abs(word.length - term.length) <= edits[i]! && editDistance(term, word, edits[i]!) <= edits[i]!) found[i]!.push(word);
+        else if (isNear(word, term, edits[i]!)) found[i]!.push(word);
       }
     }
     return found;
@@ -332,7 +378,7 @@ export class WordIndex {
       if (all.length === 0) return { hits: [], searched };
       for (const [at] of all) agrees[at]!++;
     }
-    const index: Bm25Index = { format: "bm25/1", k1: K1, b: B, lengths, average: total / searched, postings: Object.fromEntries(lists) };
+    const index: Bm25Index = { format: BM25_FORMAT, k1: BM25_K1, b: BM25_B, lengths, average: total / searched, postings: Object.fromEntries(lists) };
     const hits = bm25Rank(index, [...lists.keys()])
       .filter((one) => agrees[one.index] === terms.length)
       .map((one): WordHit => ({ id: read[one.index]!.id, group: read[one.index]!.group, score: one.score }));
