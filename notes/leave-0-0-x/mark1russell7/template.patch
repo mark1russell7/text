@@ -23,10 +23,10 @@ index dfa6d636..5c7b1eb8 100644
  | `typed-files` | Each TypeScript file that git keeps (`.ts`, `.tsx`, `.mts`, `.cts`, not `.d.ts`) is in the program of a tsconfig that a `typecheck` script names: the tests, the e2e specs, the scripts, the benches and the configs too. The rule reads the configs of each `tsc`, `tsgo` or `vue-tsc` (`-p`, `--project`, `-b`, or `tsconfig.json`) and of `svelte-check --tsconfig`, follows their `references`, and lists the files with `tsc --listFilesOnly`. A file that a covered file imports is covered. A config that does not exist, and a repository where no typecheck names a config, are a break. | private `fail-closed` (a decision of 2026-10-30). |
 diff --git a/packages/conventions/src/first-version.test.ts b/packages/conventions/src/first-version.test.ts
 new file mode 100644
-index 00000000..137205d8
+index 00000000..c30ae262
 --- /dev/null
 +++ b/packages/conventions/src/first-version.test.ts
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,89 @@
 +/**
 + * The rule `first-version` on fixture repositories: a published package at a version 0.0.x needs a minor bump that waits,
 + * and a new package cannot have its first release below 0.1.0.
@@ -42,13 +42,13 @@ index 00000000..137205d8
 +let count = 0;
 +
 +/** This function checks a repository of one package `@x/lib` at `version`, with these changesets. */
-+function check(version: string, changesets: readonly string[] = [], today = "2027-01-22", more: Record<string, unknown> = {}): RuleResult {
++function check(version: string, changesets: readonly string[] = [], today = "2027-01-22", more: Record<string, unknown> = {}, config: unknown = { baseBranch: "main" }): RuleResult {
 +  const root = join(temp, String(count++));
 +  const files: Record<string, unknown> = {
 +    "package.json": { name: "root", private: true },
 +    "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
 +    "packages/lib/package.json": { name: "@x/lib", version, ...more },
-+    ".changeset/config.json": { baseBranch: "main" },
++    ".changeset/config.json": config,
 +    ".changeset/README.md": '---\n"@x/lib": minor\n---\n',
 +    ...Object.fromEntries(changesets.map((text, index) => [`.changeset/change-${index}.md`, text])),
 +  };
@@ -69,7 +69,6 @@ index 00000000..137205d8
 +    expect(result.status).toBe("break");
 +    expect(result.breaks).toMatchObject([{ file: "packages/lib/package.json", line: 3 }]);
 +    expect(result.breaks[0]?.message).toContain("its first release is 0.0.1");
-+    expect(check("0.0.0-bootstrap.0", [changeset("patch")]).status).toBe("break");
 +  });
 +
 +  it("accepts a new package whose first release is 0.1.0, and one with no release that waits", () => {
@@ -87,6 +86,23 @@ index 00000000..137205d8
 +    expect(check("0.0.18", [changeset("major").replaceAll("\n", "\r\n")]).breaks).toEqual([]);
 +  });
 +
++  it("refuses each bump of a prerelease of 0.0.0, because the bump gives 0.0.0", () => {
++    for (const bump of ["patch", "minor", "major"]) {
++      expect(check("0.0.0-bootstrap.0", [changeset(bump)]).breaks[0]?.message).toContain("its first release is 0.0.0. Set the version to 0.0.0");
++    }
++    expect(check("0.0.0-bootstrap.0").breaks).toEqual([]);
++    expect(check("0.0.1-rc.0", [changeset("minor")]).breaks).toEqual([]);
++  });
++
++  it("gives a package the bump of its fixed group, and of its linked group only with a bump of its own", () => {
++    const group = (field: string, changesets: readonly string[]): number => check("0.0.5", changesets, undefined, {}, { [field]: [["@x/*"]] }).breaks.length;
++    expect(group("fixed", [changeset("minor", "@x/other")])).toBe(0);
++    expect(group("fixed", [changeset("patch", "@x/other")])).toBe(1);
++    expect(group("fixed", [changeset("minor", "@y/other")])).toBe(1);
++    expect(group("linked", [changeset("minor", "@x/other")])).toBe(1);
++    expect(group("linked", [changeset("minor", "@x/other"), changeset("patch")])).toBe(0);
++  });
++
 +  it("accepts 0.1.0, 0.10.0 and 10.0.0, and does not read a private package", () => {
 +    for (const version of ["0.1.0", "0.10.0", "10.0.0"]) expect(check(version, [changeset("patch")]).breaks).toEqual([]);
 +    expect(check("0.0.5", [], undefined, { private: true }).status).toBe("skipped");
@@ -102,25 +118,31 @@ index 00000000..137205d8
 +});
 diff --git a/packages/conventions/src/rules/first-version.ts b/packages/conventions/src/rules/first-version.ts
 new file mode 100644
-index 00000000..4d300049
+index 00000000..db22e468
 --- /dev/null
 +++ b/packages/conventions/src/rules/first-version.ts
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,116 @@
 +/**
 + * The rule `first-version`: a published package has its first release at `0.1.0` or higher. A caret range of a version
 + * `0.0.x` accepts only that one version, so no dependent gets a fix without an edit.
 + */
 +import { readdirSync, readFileSync } from "node:fs";
 +import { join } from "node:path";
++import inc from "semver/functions/inc.js";
 +import { parse } from "yaml";
 +import { hasFile, lineOf, versionedPackages, type Break, type Rule } from "../rule.ts";
++import { globToRegExp } from "../workspace.ts";
 +import { CHANGESET_CONFIG } from "./changesets-config.ts";
 +
 +/** The folder of the changesets. */
 +const CHANGESETS = ".changeset";
 +
-+/** A bump that takes a version `0.0.x` to `0.1.0` or higher. */
-+const LEAVES: ReadonlySet<unknown> = new Set(["minor", "major"]);
++/** A version below 0.1.0. */
++const BELOW = /^0\.0\.\d/;
++
++/** The bumps of a changeset, from the smallest to the largest. */
++const BUMPS = ["patch", "minor", "major"] as const;
++type Bump = (typeof BUMPS)[number];
 +
 +/** This function gives the releases of the text of a changeset. A text with no front matter that reads as a map gives none. */
 +function releasesOf(text: string): Readonly<Record<string, unknown>> {
@@ -134,13 +156,45 @@ index 00000000..4d300049
 +  }
 +}
 +
-+/** This function gives the bumps of each package in the changesets that wait in the folder. */
-+function waitingBumps(root: string): ReadonlyMap<string, ReadonlySet<unknown>> {
-+  const bumps = new Map<string, Set<unknown>>();
++/** This function gives the larger of two bumps. An absent bump is smaller than each other one. */
++const larger = (a: Bump | undefined, b: Bump | undefined): Bump | undefined => BUMPS[Math.max(a === undefined ? -1 : BUMPS.indexOf(a), b === undefined ? -1 : BUMPS.indexOf(b))];
++
++/** This function gives the groups of a field of the configuration of Changesets, each as a test of a package name. */
++function groupsOf(config: unknown, field: "fixed" | "linked"): readonly ((name: string) => boolean)[] {
++  const groups = typeof config === "object" && config !== null ? (config as Readonly<Record<string, unknown>>)[field] : undefined;
++  if (!Array.isArray(groups)) return [];
++  return groups.filter(Array.isArray).map((group: readonly unknown[]) => {
++    const tests = group.filter((glob) => typeof glob === "string").map((glob) => globToRegExp(glob));
++    return (name) => tests.some((test) => test.test(name));
++  });
++}
++
++/**
++ * This function gives the bump that the waiting changesets give to each package. A `fixed` group gives its largest bump to
++ * each of its packages. A `linked` group gives it only to the packages that have a bump.
++ */
++function waitingBumps(root: string, packages: readonly string[]): ReadonlyMap<string, Bump> {
++  const bumps = new Map<string, Bump>();
 +  if (!hasFile(root, CHANGESET_CONFIG)) return bumps;
++  const raise = (name: string, bump: Bump | undefined): void => {
++    const next = larger(bumps.get(name), bump);
++    if (next !== undefined) bumps.set(name, next);
++  };
 +  for (const file of readdirSync(join(root, CHANGESETS)).filter((name) => name.endsWith(".md") && name !== "README.md")) {
 +    for (const [name, bump] of Object.entries(releasesOf(readFileSync(join(root, CHANGESETS, file), "utf8")))) {
-+      bumps.set(name, (bumps.get(name) ?? new Set()).add(bump));
++      raise(name, BUMPS.find((known) => known === bump));
++    }
++  }
++  let config: unknown;
++  try {
++    config = JSON.parse(readFileSync(join(root, CHANGESET_CONFIG), "utf8"));
++  } catch {
++    return bumps; // The release itself stops on a configuration that does not parse
++  }
++  for (const field of ["fixed", "linked"] as const) {
++    for (const inGroup of groupsOf(config, field)) {
++      const top = [...bumps].filter(([name]) => inGroup(name)).reduce<Bump | undefined>((high, [, bump]) => larger(high, bump), undefined);
++      for (const name of packages) if (inGroup(name) && (field === "fixed" || bumps.has(name))) raise(name, top);
 +    }
 +  }
 +  return bumps;
@@ -160,25 +214,26 @@ index 00000000..4d300049
 +  check(context) {
 +    const packages = versionedPackages(context);
 +    if (packages.length === 0) return { skipped: "no package has a release version" };
-+    const waiting = waitingBumps(context.root);
++    const waiting = waitingBumps(context.root, packages.map((pkg) => String(pkg.manifest["name"])));
 +    const breaks: Break[] = [];
 +    for (const pkg of packages) {
 +      const name = String(pkg.manifest["name"]);
 +      const version = String(pkg.manifest["version"]);
-+      if (!/^0\.0\.\d/.test(version)) continue;
-+      const bumps = waiting.get(name) ?? new Set();
-+      if ([...bumps].some((bump) => LEAVES.has(bump))) continue;
-+      // The version 0.0.0 is a placeholder before the first release. With no patch that waits, no release comes yet
++      if (!BELOW.test(version)) continue;
++      const bump = waiting.get(name);
++      // Changesets makes the next version with the same function of semver
++      const next = bump === undefined ? undefined : inc(version, bump);
++      if (typeof next === "string" && !BELOW.test(next)) continue;
++      // The version 0.0.0 is a placeholder before the first release. With no bump that waits, no release comes yet
 +      const placeholder = /^0\.0\.0(?:[-+]|$)/.test(version);
-+      if (placeholder && !bumps.has("patch")) continue;
++      if (placeholder && bump === undefined) continue;
 +      const line = lineOf(pkg.text, '"version"');
-+      breaks.push({
-+        file: pkg.file,
-+        ...(line === undefined ? {} : { line }),
-+        message: placeholder
++      const message = !placeholder
++        ? `${name} is at ${version}. A caret range of this version accepts no other version, so a dependent gets no fix.`
++        : version === "0.0.0"
 +          ? `The changesets give ${name} only a patch, so its first release is 0.0.1. Give it a minor bump: the first release is then 0.1.0.`
-+          : `${name} is at ${version}. A caret range of this version accepts no other version, so a dependent gets no fix.`,
-+      });
++          : `A ${bump} bump of ${name} only removes the end of ${version}, so its first release is ${next}. Set the version to 0.0.0 and give it a minor bump: the first release is then 0.1.0.`;
++      breaks.push({ file: pkg.file, ...(line === undefined ? {} : { line }), message });
 +    }
 +    return breaks;
 +  },
@@ -203,3 +258,17 @@ index 7340b4ca..25289c85 100644
    releaseBreakMark,
    typedScripts,
    typedFiles,
+diff --git a/packages/conventions/src/semver.d.ts b/packages/conventions/src/semver.d.ts
+index dce1ca36..46053db3 100644
+--- a/packages/conventions/src/semver.d.ts
++++ b/packages/conventions/src/semver.d.ts
+@@ -1,4 +1,8 @@
+-/** The one function of `semver` that the package uses. The package `semver` has no types of its own. */
++/** The functions of `semver` that the package uses. The package `semver` has no types of its own. */
+ declare module "semver/functions/satisfies.js" {
+   export default function satisfies(version: string, range: string): boolean;
+ }
++
++declare module "semver/functions/inc.js" {
++  export default function inc(version: string, release: "major" | "minor" | "patch"): string | null;
++}

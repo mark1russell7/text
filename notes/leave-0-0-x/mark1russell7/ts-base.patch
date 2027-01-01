@@ -1,6 +1,6 @@
 diff --git a/.changeset/leave-0-0-x.md b/.changeset/leave-0-0-x.md
 new file mode 100644
-index 0000000..64dc942
+index 0000000..c02360b
 --- /dev/null
 +++ b/.changeset/leave-0-0-x.md
 @@ -0,0 +1,5 @@
@@ -8,4 +8,4 @@ index 0000000..64dc942
 +"@mark1russell7/ts-base": minor
 +---
 +
-+The package leaves the versions `0.0.x`. A caret range of such a version accepts only that one version, so each release needed an edit in each dependent. From `0.1.0`, the range `^0.1.0` gets each fix. The API does not change: raise the range of the package one time.
++The package leaves the versions `0.0.x`. A caret range of such a version accepts only that one version, so each release needed an edit in each dependent. From `0.1.0`, the range `^0.1.0` gets each fix. The API does not change: raise the range of the package one time. This release has breaking changes only for the range: `^0.0.x` does not accept it.
