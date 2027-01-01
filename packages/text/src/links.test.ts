@@ -51,6 +51,31 @@ describe("textLinks", () => {
     expect(textLinks("https:// and https://. and https://)")).toEqual([]);
   });
 
+  it("leaves a typographic quote and an ellipsis at the end out of a link", () => {
+    for (const mark of ["\u2019", "\u201d", "\u00bb", "\u203a", "\u201c", "\u2018", "\u00ab", "\u2026", ".\u201d"]) {
+      expect(urls(`\u201chttps://example.com/a${mark} then`), mark).toEqual(["https://example.com/a"]);
+    }
+    expect(urls("https://example.com/it\u2019s")).toEqual(["https://example.com/it\u2019s"]);
+  });
+
+  it("ends a link at the punctuation of Chinese and Japanese, also with no space after it", () => {
+    for (const mark of ["\u3002", "\u3001", "\uff0c", "\uff01", "\uff1f", "\uff1b", "\uff1a", "\uff09", "\u300d", "\u300b", "\u3011"]) {
+      expect(urls(`\u89c1https://example.com/a${mark}`), mark).toEqual(["https://example.com/a"]);
+      expect(urls(`\u89c1 https://example.com/a${mark}\u7136\u540e`), mark).toEqual(["https://example.com/a"]);
+    }
+  });
+
+  it("keeps the letters and the numerals that stand in the block of the punctuation", () => {
+    for (const url of ["https://ja.wikipedia.org/wiki/佐々木", "https://example.com/〆切", "https://example.com/二〇二七", "https://example.com/〡〼"]) {
+      expect(urls(`${url}。`)).toEqual([url]);
+    }
+  });
+
+  it("keeps an entity reference at the end, and finds no link with no scheme, unlike GitHub Flavored Markdown", () => {
+    expect(urls("https://example.com/?a=1&amp;")).toEqual(["https://example.com/?a=1&amp"]);
+    expect(urls("www.example.com")).toEqual([]);
+  });
+
   it("accepts a scheme with capital letters, and characters of other scripts", () => {
     expect(urls("HTTPS://Example.com/A")).toEqual(["HTTPS://Example.com/A"]);
     expect(urls("https://例え.jp/日本😀.")).toEqual(["https://例え.jp/日本😀"]);
@@ -90,10 +115,9 @@ describe("textLinks", () => {
     }
   });
 
-  it("trims a long run of closing brackets in linear time", () => {
+  // The growth gate in CI has the time of this text.
+  it("trims a long run of closing brackets", () => {
     const text = `https://example.com/a${")".repeat(200_000)}`;
-    const start = performance.now();
     expect(urls(text)).toEqual(["https://example.com/a"]);
-    expect(performance.now() - start).toBeLessThan(1000);
   });
 });

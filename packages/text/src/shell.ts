@@ -14,6 +14,8 @@ const SAFE = /^[A-Za-z0-9_@%+=:,./-]+$/;
  * - Each other text goes in single quotes. Each single quote of the text becomes `'\''`.
  * - The empty text becomes `''`.
  *
+ * A word that starts with `-`, for example `-rf`, is still an option of the command. Put `--` before a word from outside.
+ *
  * A shell word cannot hold the NUL character. Thus the function throws a `RangeError` for a text with NUL.
  *
  * @param text - The plain text.

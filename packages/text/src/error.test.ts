@@ -106,7 +106,7 @@ describe("errorChain", () => {
   it("gives the code and the errors of an AggregateError with no message", () => {
     const errors = [new Error("connect ETIMEDOUT 192.0.2.1:443"), new Error("connect ENETUNREACH 2001:db8::1:443"), new Error("c"), new Error("d")];
     const cause = Object.assign(new AggregateError(errors, ""), { code: "ETIMEDOUT" });
-    expect(errorChain(new TypeError("fetch failed", { cause }))).toBe("fetch failed: (ETIMEDOUT) [connect ETIMEDOUT 192.0.2.1:443, connect ENETUNREACH 2001:db8::1:443, c]");
+    expect(errorChain(new TypeError("fetch failed", { cause }))).toBe("fetch failed: (ETIMEDOUT) [connect ETIMEDOUT 192.0.2.1:443, connect ENETUNREACH 2001:db8::1:443, c, and 1 more]");
   });
 
   it("gives the message alone for a value with no cause, and does not repeat a link", () => {
@@ -132,7 +132,28 @@ describe("errorChain", () => {
     expect(errorChain(a)).toBe("a: b");
     let deep: Error = new Error("0");
     for (let index = 1; index <= ERROR_CHAIN_DEPTH + 3; index += 1) deep = new Error(String(index), { cause: deep });
-    expect(errorChain(deep).split(": ")).toHaveLength(ERROR_CHAIN_DEPTH + 1);
+    expect(errorChain(deep)).toBe("8: 7: 6: 5: 4: 3: and more causes");
+    let exact: Error = new Error("0");
+    for (let index = 1; index <= ERROR_CHAIN_DEPTH; index += 1) exact = new Error(String(index), { cause: exact });
+    expect(errorChain(exact)).toBe("5: 4: 3: 2: 1: 0");
+  });
+
+  it("gives the causes and the code of each error of an AggregateError, and tells how many more there are", () => {
+    const inner = Object.assign(new Error("connect", { cause: new Error("no route") }), { code: "EHOSTUNREACH" });
+    expect(errorChain(new AggregateError([inner, new Error("b")], "all failed"))).toBe("all failed [connect (EHOSTUNREACH): no route, b]");
+    const many = ["a", "b", "c", "d", "e"].map((text) => new Error(text));
+    expect(errorChain(new AggregateError(many, "all failed", { cause: new Error("why") }))).toBe("all failed [a, b, c, and 2 more]: why");
+    expect(errorChain(new AggregateError(many.slice(0, 3)))).toBe("[a, b, c]");
+    expect(errorChain(new AggregateError([undefined, null, "text"]))).toBe("[undefined, null, text]");
+  });
+
+  it("ends for errors that hold each other, and for a deep tree of errors", () => {
+    const outer = new AggregateError([], "outer");
+    outer.errors = [Object.assign(new Error("inner"), { cause: outer }), outer];
+    expect(errorChain(outer)).toBe("outer [inner]");
+    let tree: Error = new Error("leaf");
+    for (let index = 0; index < 50; index += 1) tree = new AggregateError([tree], String(index));
+    expect(errorChain(tree)).toBe("49 [48 [47 [46 [45 [44 [and more causes]]]]]]");
   });
 
   it("does not throw for a cause getter that throws or for a revoked Proxy", () => {

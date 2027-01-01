@@ -14,6 +14,7 @@ type Lines = typeof import("../src/lines.ts");
 type Search = typeof import("../src/search.ts");
 type Memo = typeof import("../src/memo.ts");
 type Typo = typeof import("../src/typo.ts");
+type Links = typeof import("../src/links.ts");
 
 /** The work of a case at one size. A result that is a promise makes the child wait for it. */
 export type GrowthWork = () => unknown;
@@ -71,6 +72,16 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
       return (size) => {
         const text = sourceOf(size);
         return () => findPassage(text, QUOTE);
+      };
+    },
+  },
+  "redactSecretShapes of a run of header names": {
+    sizes: doubled(20_000),
+    load: async (folder) => {
+      const { CONTEXT_SHAPES, redactSecretShapes } = await load<Redact>(folder, "redact.ts");
+      return (size) => {
+        const text = "cookie:".repeat(Math.ceil(size / 7));
+        return () => redactSecretShapes(text, { shapes: CONTEXT_SHAPES }).length;
       };
     },
   },
@@ -155,6 +166,16 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
         const text = sourceOf(size);
         const [left, right] = [`x${text}x`, `y${text}y`];
         return () => editDistance(left, right, 8);
+      };
+    },
+  },
+  "textLinks of a link with a run of closing brackets": {
+    sizes: doubled(25_000),
+    load: async (folder) => {
+      const { textLinks } = await load<Links>(folder, "links.ts");
+      return (size) => {
+        const text = `https://example.com/a${")".repeat(size)}`;
+        return () => textLinks(text).length;
       };
     },
   },

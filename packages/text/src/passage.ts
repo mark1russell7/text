@@ -5,13 +5,12 @@
  * divides a long text into passages of a limit of words. Each function has no I/O.
  */
 
+import { UNSPACED } from "./scripts.ts";
 import { searchKey } from "./search.ts";
+import { segmenterOf } from "./segments.ts";
 
 /** The key of a grapheme of white space only. */
 const SPACE = /^\s+$/u;
-
-/** The grapheme segmenter of `passageKey` and `findPassage`. The module makes it one time, at the first use. */
-let graphemeSegmenter: Intl.Segmenter | undefined;
 
 /** This function gives the key of one grapheme. A grapheme of white space gives one space, also with a joiner in it. */
 function graphemeKey(segment: string): string {
@@ -79,8 +78,7 @@ function readKey(text: string, from: number, spaced: boolean, runs: boolean, vis
       if (visit(part, start, end)) return;
       continue;
     }
-    graphemeSegmenter ??= new Intl.Segmenter("en", { granularity: "grapheme" });
-    for (const { segment, index } of graphemeSegmenter.segment(text.slice(start, end))) {
+    for (const { segment, index } of segmenterOf("grapheme").segment(text.slice(start, end))) {
       const part = graphemeKey(segment);
       if (part === "" || (isAfterSpace && part === " ")) continue;
       isAfterSpace = part.endsWith(" ");
@@ -200,9 +198,9 @@ export function passageFinder(text: string): (passage: string) => PassageSpan | 
 /** The options of `splitPassages`. */
 export interface SplitOptions {
   /** The most words of one passage: a whole number of 1 or more. The default is 120. */
-  readonly maxWords?: number;
+  readonly maxWords?: number | undefined;
   /** The words that a cut of a long paragraph repeats from the passage before it: a whole number from 0 to `maxWords` - 1. The default is 0. */
-  readonly overlapWords?: number;
+  readonly overlapWords?: number | undefined;
 }
 
 /** One passage of a text: its position in the list, its span in the text, its text and its count of words. */
@@ -217,8 +215,40 @@ export interface TextPassage {
   readonly words: number;
 }
 
-/** A word of `splitPassages`: a run of characters that are not white space. */
-const WORD = /\S+/gu;
+/** A run of characters that are not white space. In a script with spaces, it is one word of `splitPassages`. */
+const RUN = /\S+/gu;
+
+/** The span of a word in a text. */
+interface WordSpan {
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * This function gives the words of a text for `splitPassages`. A run with a script that has no spaces gives the words of the segmenter.
+ * The punctuation goes with the word before it, or with the first word of the run.
+ */
+function* wordSpans(text: string): Generator<WordSpan> {
+  const spaced = !UNSPACED.test(text);
+  for (const run of text.matchAll(RUN)) {
+    const end = run.index + run[0].length;
+    if (spaced || !UNSPACED.test(run[0])) {
+      yield { start: run.index, end };
+      continue;
+    }
+    let start = run.index;
+    let found = false;
+    for (const { index, isWordLike } of segmenterOf("word", "en").segment(run[0])) {
+      if (isWordLike !== true) continue;
+      if (found) {
+        yield { start, end: run.index + index };
+        start = run.index + index;
+      }
+      found = true;
+    }
+    yield { start, end };
+  }
+}
 /** A blank line: a line break, white space with no line break, and a second line break. It separates two paragraphs. */
 const BLANK_LINE = /\n[^\S\n]*\n/u;
 
@@ -230,7 +260,9 @@ function checkWhole(name: string, value: number, min: number, max: number): void
 /**
  * This function divides a text into passages of at most `maxWords` words, for example the parts of a source for a search. It has no I/O.
  *
- * - A word is a run of characters that are not white space. A blank line separates two paragraphs.
+ * - A word is a run of characters that are not white space. Chinese, Japanese, Thai, Lao, Khmer and Burmese put no space between two
+ *   words, so a run of them has the words of `Intl.Segmenter`. A long address or a block of Base64 is one word, with no limit of length.
+ * - A blank line separates two paragraphs.
  * - The function puts whole paragraphs into one passage while the sum of their words is `maxWords` or less.
  * - It cuts a paragraph of more than `maxWords` words into windows of `maxWords` words. Each window after the first repeats `overlapWords` words.
  * - Each passage starts at a word and ends at a word. Its text is the span of the text, with the white space inside it.
@@ -246,24 +278,22 @@ export function splitPassages(text: string, options: SplitOptions = {}): TextPas
   const overlap = options.overlapWords ?? 0;
   checkWhole("maxWords", maxWords, 1, Number.MAX_SAFE_INTEGER);
   checkWhole("overlapWords", overlap, 0, maxWords - 1);
-  const paragraphs: { start: number; end: number }[][] = [];
+  const paragraphs: WordSpan[][] = [];
   let last = -1;
-  for (const match of text.matchAll(WORD)) {
-    const start = match.index;
-    const word = { start, end: start + match[0].length };
+  for (const word of wordSpans(text)) {
     const current = paragraphs.at(-1);
-    if (current === undefined || BLANK_LINE.test(text.slice(last, start).replace(/\r/gu, ""))) paragraphs.push([word]);
+    if (current === undefined || BLANK_LINE.test(text.slice(last, word.start).replace(/\r/gu, ""))) paragraphs.push([word]);
     else current.push(word);
     last = word.end;
   }
   const out: TextPassage[] = [];
-  const emit = (words: readonly { start: number; end: number }[]): void => {
+  const emit = (words: readonly WordSpan[]): void => {
     const first = words[0];
     const end = words.at(-1);
     if (first === undefined || end === undefined) return;
     out.push({ index: out.length, start: first.start, end: end.end, text: text.slice(first.start, end.end), words: words.length });
   };
-  let held: { start: number; end: number }[] = [];
+  let held: WordSpan[] = [];
   for (const paragraph of paragraphs) {
     if (paragraph.length > maxWords) {
       emit(held);
@@ -274,7 +304,8 @@ export function splitPassages(text: string, options: SplitOptions = {}): TextPas
         if (to === paragraph.length) break;
       }
     } else if (held.length + paragraph.length <= maxWords) {
-      held.push(...paragraph);
+      // A call with each word as an argument stops for a very long paragraph.
+      for (const word of paragraph) held.push(word);
     } else {
       emit(held);
       held = [...paragraph];

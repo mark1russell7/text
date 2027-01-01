@@ -10,7 +10,7 @@ export const TEXT_MEMO_MAX = 20_000;
 /** The options of `textMemo` and of `graphemeCut`. */
 export interface TextMemoOptions {
   /** The most texts that the memo keeps, a positive whole number. The default is `TEXT_MEMO_MAX`. */
-  readonly max?: number;
+  readonly max?: number | undefined;
 }
 
 /** A function of a text that keeps its values. */

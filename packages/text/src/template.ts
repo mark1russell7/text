@@ -33,7 +33,7 @@ function recordValue(values: Readonly<Record<string, string>>, variable: Templat
   const value = values[variable.name];
   if (typeof value !== "string") return undefined;
   if (variable.format === undefined || variable.format === "raw") return value;
-  return variable.format === "percentencode" ? encodeURIComponent(value) : undefined;
+  return variable.format === "percentencode" ? encodeURIComponent(value.toWellFormed()) : undefined;
 }
 
 /**
@@ -57,7 +57,7 @@ export function templateVariables(template: string): TemplateVariable[] {
  *
  * - A variable is `${name}` or `${name:format}`. The format is the text after the first `:`, for example `date:iso`.
  * - With a record, a variable gives the value of its name. The format `raw` gives the value as it is. The format
- *   `percentencode` gives the value with `encodeURIComponent`. The record keeps its own names only, not the names of
+ *   `percentencode` gives the value with `encodeURIComponent`, and a lone surrogate gives U+FFFD. The record keeps its own names only, not the names of
  *   `Object.prototype`.
  * - With a function, the function gives the text of each variable. The caller then sets the formats and the encoding.
  * - The function keeps the text of a variable with no value, with an unknown format or with an unknown name. Thus a
