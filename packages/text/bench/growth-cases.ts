@@ -121,20 +121,29 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
     },
   },
   "textMemo with a new text for each call of a full memo": {
-    // The largest size stays small, because a table that is larger than the cache of the processor adds its own growth.
     sizes: doubled(1000),
     load: async (folder) => {
       const { textMemo } = await load<Memo>(folder, "memo.ts");
       return (size) => {
-        // Three sets of texts, one after the other: the memo keeps one set, so no call finds its text. Each work reads the
-        // three sets, so each work has the same count of new entries.
-        const texts = ["a", "b", "c"].flatMap((set) => Array.from({ length: size }, (_, at) => `${set}${String(at)}`));
-        const memo = textMemo((text) => text.length, { max: size });
-        return () => {
+        // The memos of each size keep `held` texts together, and the calls take turns between them. Thus each size uses the same
+        // memory. With one memo for each size, the small memo is in the first cache of the processor and the large one is not,
+        // and the gate reads that step as a growth.
+        const held = 8000;
+        const memos = Array.from({ length: held / size }, () => textMemo((text) => text.length, { max: size }));
+        // Three sets of texts, one after the other: the memos keep one set, so no call finds its text. Each text has five characters.
+        const texts = ["a", "b", "c"].flatMap((set) => Array.from({ length: held }, (_, at) => `${set}${String(at).padStart(4, "0")}`));
+        let next = 0;
+        const read = (calls: number): number => {
           let sum = 0;
-          for (const text of texts) sum += memo(text);
+          for (let call = 0; call < calls; call++) {
+            sum += memos[next % memos.length]?.(texts[next] ?? "") ?? 0;
+            next = (next + 1) % texts.length;
+          }
           return sum;
         };
+        // The memos are full before the first time. Each work then has a count of new texts in proportion to the size.
+        read(held);
+        return () => read(3 * size);
       };
     },
   },
