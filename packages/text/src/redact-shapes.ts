@@ -63,33 +63,29 @@ function shapeOf(id: string, label: string, anchors: readonly string[], body: Re
  * The shapes of the tokens that `findSecretShapes` knows. Each pattern needs the full length of a token, so a prefix
  * alone in a sentence is not a match. A private key block goes to its end line, or to the end of the text.
  *
- * The comment at each shape names the source of the prefix and the date of the read. Most sources give no length, so the
- * least length is a rule of this package.
+ * The source of each prefix and the date of its last read are data: `test/secret-shape-sources.json`. A new shape needs its
+ * row there. Most sources give no length, so the least length is a rule of this package.
  */
 export const SECRET_SHAPES: readonly SecretShape[] = Object.freeze([
-  // The prefixes of GitHub: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github (read 2026-12-30)
   shapeOf("github-fine-grained", "a fine-grained personal access token of GitHub", ["github_pat_"], /github_pat_[A-Za-z0-9_]{82,}/),
   shapeOf("github-classic", "a classic personal access token of GitHub", ["ghp_"], /ghp_[A-Za-z0-9]{36,}/),
   shapeOf("github-oauth", "an OAuth access token of GitHub", ["gho_"], /gho_[A-Za-z0-9]{36,}/),
   shapeOf("github-app-user", "a user access token of a GitHub App", ["ghu_"], /ghu_[A-Za-z0-9]{36,}/),
-  // The form `ghs_APPID_JWT` of about 520 characters, and the old form of 40 characters. The last character is not a dot.
-  // Source: https://github.blog/changelog/2026-10-02-stateless-github-app-installation-tokens-rolled-out/ (read 2026-12-30)
   shapeOf("github-app-installation", "an installation access token of a GitHub App", ["ghs_"], /ghs_[A-Za-z0-9._-]{35,}[A-Za-z0-9_-]/),
   shapeOf("github-app-refresh", "a refresh token of a GitHub App", ["ghr_"], /ghr_[A-Za-z0-9]{36,}/),
-  // Source: https://github.blog/changelog/2021-09-23-npm-has-a-new-access-token-format/ (read 2026-12-30)
   shapeOf("npm", "an access token of npm", ["npm_"], /npm_[A-Za-z0-9]{36,}/),
-  // Anthropic publishes no format. Source: https://openrouter.ai/docs/guides/features/guardrails/secret-formats (read 2026-12-30)
   shapeOf("anthropic", "an API key of Anthropic", ["sk-ant-"], /sk-ant-[A-Za-z0-9_-]{32,}/),
-  // Source: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html (read 2026-12-30)
+  shapeOf("openai", "an API key of OpenAI or of a service with the same form", ["sk-"], /sk-(?:(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}|[A-Za-z0-9]{32,})/),
+  shapeOf("stripe", "a secret key of Stripe or the signing secret of a webhook", ["k_live_", "k_test_", "k_org_", "whsec_"], /(?:[sr]k_(?:org_)?(?:live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9+/]{24,}=*)/),
+  shapeOf("google", "an API key of Google", ["AIza"], /AIza[A-Za-z0-9_-]{35,}/),
+  shapeOf("gitlab", "a token of GitLab", ["glpat-", "gldt-", "glrt-", "glcbt-", "glptt-", "glft-", "glimt-", "glagent-", "gloas-"], /gl(?:pat|dt|rt|cbt|ptt|ft|imt|agent|oas)-[A-Za-z0-9_.-]{19,}[A-Za-z0-9_-]/),
+  shapeOf("tailscale", "a key of Tailscale", ["tskey-"], /tskey-(?:auth|api|client|scim|webhook)-[A-Za-z0-9-]{16,}/),
+  shapeOf("huggingface", "an access token of Hugging Face", ["hf_", "api_org_"], /(?:hf|api_org)_[A-Za-z0-9]{30,}/),
+  // The limit of the first part keeps the time of a long text small. An encrypted token has five parts, and its second part can be empty.
+  shapeOf("jwt", "a JSON Web Token", ["eyJ"], /eyJ[A-Za-z0-9_-]{10,1024}\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+){0,2}/),
   shapeOf("aws-access-key", "an access key ID of AWS", ["AKIA", "ASIA"], /(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])/),
-  // The prefixes `xoxb-`, `xoxp-`, `xapp-`, `xoxe.xapp-` and `xwfp-`: https://docs.slack.dev/authentication/tokens/ (read 2026-12-30)
-  // The prefixes `xoxe-`, `xoxe.xoxb-` and `xoxe.xoxp-`: https://docs.slack.dev/authentication/using-token-rotation/ (read 2026-12-30)
-  // Slack does not document the token `xoxc-` of a browser and its cookie `xoxd-`, which has percent escapes.
-  // Source: https://securityboulevard.com/2023/11/abusing-slack-for-offensive-operations-part-2/ (read 2026-12-30)
   shapeOf("slack", "a token of Slack", ["xox", "xapp-", "xwfp-"], /(?:xoxd-[A-Za-z0-9%+/=_-]{10,}|(?:xoxe\.)?(?:xox[a-z]|xapp|xwfp)-[A-Za-z0-9-]{10,})/),
-  // The syntax is `b64token` of RFC 6750: https://www.rfc-editor.org/info/rfc6750/ (read 2026-12-30). In a URL it has percent escapes.
   shapeOf("bearer", "the value of an HTTP Bearer credential", ["Bearer"], /Bearer(?:[ \t+]|%20)+(?:[A-Za-z0-9_.~+/-]|%2[BF]){20,}(?:=|%3D)*/i),
-  // Source: https://www.rfc-editor.org/info/rfc7468/ (read 2026-12-30). OpenPGP adds the word `BLOCK`.
   shapeOf(
     "private-key",
     "a private key block",
@@ -136,8 +132,11 @@ function nameOf({ names = [] }: SecretNameOptions = {}): string {
   return `(?:[\\w.-]*(?:(?:${words}|${START}(?:pass|pat|pin|session)|(?<=[\\w.-](?<!${ESCAPE_END}))pwd)(?:[_.-]?\\d+)?|${NAME_START}(?:key|tokens(?!(?:\\\\*["'])?${SEPARATOR}\\d+(?![\\w.-])))))`;
 }
 
-/** The space between a name, its separator and its value. It can hold color codes, as in the output of `jq -C`. */
-const SPACE = String.raw`(?:\s|(?:\x1b|\\u001b)\[[\d;:]*m)`;
+/**
+ * The space between a name, its separator and its value. It can hold color codes, as in the output of `jq -C`. It holds no
+ * line end, because the next line of a text is not the value of a name at the end of a line.
+ */
+const SPACE = String.raw`(?:[^\S\r\n]|(?:\x1b|\\u001b)\[[\d;:]*m)`;
 
 /** The separator between a name and its value: `:`, `=`, `:=`, `==` or `=>`, or the percent escape of `:` or `=` in a URL. No space stays after it. */
 const SEPARATOR = `${SPACE}*(?:[:=]{1,3}>?|%(?:25)*3[AD])${SPACE}*(?!${SPACE})`;
@@ -217,6 +216,15 @@ function headerShapeOf(id: string, label: string, header: string, scheme: string
   return contextShapeOf(id, label, `${around}${header}(?:\\\\*["'])?${SEPARATOR}${QUOTE}${scheme}(?![ \\t]|${SCHEMES}(?![\\w=:.~+/-]))${place}(?<secret>${inQuotes}|${inOuter}|${rest})`);
 }
 
+/** The text before the user part of a URL. The match starts at `://`, and the pattern reads the scheme before it. A match from the scheme takes quadratic time on `a+a+a+`. */
+const URL_HEAD = `://(?<=${NAME_START}[a-z][a-z0-9+.-]*://)`;
+
+/**
+ * The password of a URL. It goes to the last `@` before the host, so an `@` in the password is a part of it. A password
+ * with a `/`, `?` or `#` is an error in the URL, but a tool can print it. Then the host is after the next `@`. A port and a path are not a password.
+ */
+const URL_PASSWORD = `[^\\s/?#@]+(?:@[^\\s/?#@"'<>\\\\]*(?=@))*|(?!\\d+(?:[/?#]))(?:[^\\s"'<>@:\\\\]|:(?!//))+(?:@[^\\s/?#@"'<>\\\\]*(?=@))*`;
+
 /**
  * This function makes the shapes of a secret by its context. `place` is a pattern of no width directly before each
  * value: a value that it refuses is not a match. `CONTEXT_SHAPES` gives no pattern, and `REFUSE_SHAPES` gives `PLACE`.
@@ -235,8 +243,8 @@ function shapesAt(place: string, options?: SecretNameOptions): SecretShape[] {
       RUN_START,
     ),
     contextShapeOf("secret-flag", "the value after a flag with the name of a secret", `-{1,2}${name}${SPACE}+(?![-<>|])${QUOTE}${place}${VALUE}`, "i", OPTION_START),
-    // The match starts at "://", and the pattern reads the scheme before it. A match from the scheme takes quadratic time on "a+a+a+".
-    contextShapeOf("url-password", "the password in the user part of a URL", `://(?<=${NAME_START}[a-z][a-z0-9+.-]*://)[^\\s/?#@:]*:${place}(?<secret>[^\\s/?#@]+)@`, "i", ""),
+    contextShapeOf("url-password", "the password in the user part of a URL", `${URL_HEAD}(?!\\[)[^\\s/?#@:]*:${place}(?<secret>${URL_PASSWORD})@`, "i", ""),
+    contextShapeOf("url-user", "a token as the user of a URL", `${URL_HEAD}${place}(?<secret>(?=[^\\s/?#@:]*\\d)(?=[^\\s/?#@:]*[a-z])[\\w.~%+-]{16,})(?=(?::[^\\s/?#@]*)?@)`, "i", ""),
     headerShapeOf("authorization", "the credential of an HTTP Authorization header", "(?:Proxy-)?Authorization", `(?:${SCHEMES}[ \\t]+)?`, place, `${ONE_CREDENTIAL}|[^\\n]+`),
     headerShapeOf("cookie", "the cookies of an HTTP Cookie or Set-Cookie header", "(?:Set-)?Cookie", "", place, "[^\\s=;,]+=[^\\n]*"),
     contextShapeOf(
@@ -271,7 +279,8 @@ function shapesAt(place: string, options?: SecretNameOptions): SecretShape[] {
  *   of a URL, so it is not a match. The value can be in JSON inside JSON. A list, an object or a YAML block goes as one value.
  * - `secret-flag`: a flag with a name of a secret, a space and the value, for example `--token v`. A value can start
  *   with `-`, `<`, `>` or `|`. Then it is the next flag or a part of the shell, so it is not a match.
- * - `url-password`: the password of the user part of a URL, for example `https://user:v@host`.
+ * - `url-password`: the password of the user part of a URL, for example `https://user:v@host`. It goes to the last `@` before the host.
+ * - `url-user`: a user of a URL with the form of a token: 16 or more characters, with a letter and a digit.
  * - `authorization`: the value of an `Authorization` or `Proxy-Authorization` header, after its scheme. An example is
  *   `Authorization: Basic v`. An unknown scheme goes with the value, and a value with parameters goes to its end.
  * - `cookie`: the full value of a `Cookie` or `Set-Cookie` header.

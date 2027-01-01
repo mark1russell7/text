@@ -17,6 +17,8 @@ interface WalkNode {
   readonly value: unknown;
   readonly key: string | number | undefined;
   readonly parent: WalkNode | undefined;
+  /** The name of the field that holds the value, also through lists. It is undefined for an item with no name. */
+  readonly name: string | undefined;
 }
 
 function pathOf(node: WalkNode): (string | number)[] {
@@ -24,6 +26,30 @@ function pathOf(node: WalkNode): (string | number)[] {
   for (let at: WalkNode | undefined = node; at?.key !== undefined; at = at.parent) path.push(at.key);
   return path.reverse();
 }
+
+/** The fields of an `Error` that `Object.entries` does not give. */
+const ERROR_FIELDS = ["message", "stack", "cause", "errors"];
+
+/**
+ * This function gives the entries of an object that a scan reads. An entry of a Map has its key when that is a text, or else
+ * its position, with the key and the value as a list. An object with no field, for example a `URL`, gives its JSON value with no key.
+ */
+function entriesOf(value: object): (readonly [string | number | undefined, unknown])[] {
+  // `Array.from` also reads a hole of a list.
+  if (Array.isArray(value)) return Array.from(value as unknown[], (item, index) => [index, item] as const);
+  if (value instanceof Map) return [...value].map(([key, item], index) => (typeof key === "string" ? ([key, item] as const) : ([index, [key, item]] as const)));
+  if (value instanceof Set) return [...value].map((item, index) => [index, item] as const);
+  const entries = Object.entries(value);
+  if (value instanceof Error) {
+    const hidden = ERROR_FIELDS.filter((key) => Object.hasOwn(value, key) && !Object.prototype.propertyIsEnumerable.call(value, key));
+    return [...hidden.map((key) => [key, value[key as keyof Error]] as const), ...entries];
+  }
+  const { toJSON } = value as { readonly toJSON?: unknown };
+  return entries.length === 0 && typeof toJSON === "function" ? [[undefined, toJSON.call(value, "")]] : entries;
+}
+
+/** The first character of a value that names the place of a secret, for example of `$TOKEN`. */
+const PLACE_START = /^["']?([$<%{@/~.])/;
 
 /** The options of `findSecretShapesInValue`. */
 export interface ValueScanOptions {
@@ -40,6 +66,10 @@ export interface ValueScanOptions {
  * escape, for example a token at the start of a line. The function examines each object one time, in the order of
  * the document.
  *
+ * - It also reads a `Map`, a `Set`, and the message, the stack, the cause and the errors of an `Error`. A `URL` gives its `href`.
+ * - A shape of `CONTEXT_SHAPES` or `REFUSE_SHAPES` also reads the name of a field. With these shapes, `{ password: "v" }` has
+ *   a match for the full text of the field. A text in a list of that field is a match too.
+ *
  * @param value - The value, for example the body of a JSON document.
  * @param shapes - The shapes to find. The default is `SECRET_SHAPES`.
  * @param options - The keys that the scan skips.
@@ -49,7 +79,14 @@ export function findSecretShapesInValue(value: unknown, shapes: readonly SecretS
   const matches: ValueShapeMatch[] = [];
   const skipped = new Set<string | number>(options.skipKeys);
   const seen = new Set<object>();
-  const stack: WalkNode[] = [{ value, key: undefined, parent: undefined }];
+  const stack: WalkNode[] = [{ value, key: undefined, parent: undefined, name: undefined }];
+  /** The shape that finds a value after each name, for a text that starts as a place or not. */
+  const named = new Map<string, string | undefined>();
+  const shapeAfter = (name: string, text: string): string | undefined => {
+    const probe = `${name}=${PLACE_START.exec(text)?.[1] ?? ""}x`;
+    if (!named.has(probe)) named.set(probe, findSecretShapes(probe, shapes).find((match) => match.start === name.length + 1)?.shape);
+    return named.get(probe);
+  };
   while (stack.length > 0) {
     const node = stack.pop() as WalkNode;
     // A string key comes from an object. The index of an array is a number. The key comes before its value.
@@ -57,15 +94,19 @@ export function findSecretShapesInValue(value: unknown, shapes: readonly SecretS
       for (const match of findSecretShapes(node.key, shapes)) matches.push({ ...match, path: pathOf(node), inKey: true });
     }
     if (typeof node.value === "string") {
+      const shape = node.name === undefined || node.value === "" ? undefined : shapeAfter(node.name, node.value);
+      if (shape !== undefined) matches.push({ shape, start: 0, end: node.value.length, path: pathOf(node), inKey: false });
       for (const match of findSecretShapes(node.value, shapes)) matches.push({ ...match, path: pathOf(node), inKey: false });
       continue;
     }
     if (node.value === null || typeof node.value !== "object" || seen.has(node.value)) continue;
     seen.add(node.value);
-    const entries: [string | number, unknown][] = Array.isArray(node.value) ? node.value.map((item, index) => [index, item]) : Object.entries(node.value);
+    const entries = entriesOf(node.value);
     for (let index = entries.length - 1; index >= 0; index -= 1) {
-      const [key, item] = entries[index] as [string | number, unknown];
-      if (!skipped.has(key)) stack.push({ value: item, key, parent: node });
+      const [key, item] = entries[index]!;
+      // An item of a list keeps the name of the list. A value with no key takes the place of its object.
+      if (key === undefined) stack.push({ ...node, value: item });
+      else if (!skipped.has(key)) stack.push({ value: item, key, parent: node, name: typeof key === "string" ? key : node.name });
     }
   }
   return matches;

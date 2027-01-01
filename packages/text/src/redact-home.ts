@@ -3,8 +3,8 @@
  */
 
 /**
- * The names in a home folder that name no person: the users of CI and of containers, and placeholders. The rule
- * `no-local-paths` of `@mark1russell7/conventions` has the same list.
+ * The names in a home folder that name no person: the users of CI and of containers, and placeholders. This is
+ * the one list: a rule that refuses a home folder in a file imports it.
  */
 export const ANONYMOUS_HOME_NAMES: readonly string[] = Object.freeze([
   "runner",
@@ -53,9 +53,10 @@ export interface HomeFolderMatch {
 
 /**
  * A Windows home folder: a drive letter, `Users` and the name. The case of the letters is not significant. A separator
- * is `\`, `\\` or `/`. A name stops at a slash, a space, a quote or a character that a path does not have.
+ * is `\`, `\\` or `/`. A name stops at a slash, a quote or a character that a path does not have. It also stops at a space,
+ * unless the same separator comes after at most three more words. Then the words are one name, as in `Ada Example`.
  */
-const WINDOWS_HOME = /\b[A-Za-z]:(?:\\{1,2}|\/)[Uu][Ss][Ee][Rr][Ss](?:\\{1,2}|\/)(?<name>[^\\/\s"'`<>|:*?%$(){}[\],;]+)/dg;
+const WINDOWS_HOME = /\b[A-Za-z]:(?:\\{1,2}|\/)[Uu][Ss][Ee][Rr][Ss](?<separator>\\{1,2}|\/)(?<name>(?<word>[^\\/\s"'`<>|:*?%$(){}[\],;]+)(?: [^\\/\s"'`<>|:*?%$(){}[\],;]+){1,3}(?=\k<separator>)|[^\\/\s"'`<>|:*?%$(){}[\],;]+)/dg;
 
 /** A macOS home folder (`/Users/` and the name) or a Linux home folder (`/home/` and the name), at one position. */
 const UNIX_HOME = /\/(?:Users|home)\/(?<name>[^\\/\s"'`<>|:*?%$(){}[\],;]+)/dy;
@@ -74,11 +75,13 @@ const VAR_FOLDERS = [/\/var$/];
 /**
  * This function finds the home folders of the users of a text: Windows `C:\Users\<name>`, macOS `/Users/<name>` and
  * Linux `/home/<name>`. A Windows folder can have `\`, `\\` or `/` and a drive letter in either case. The function
- * skips a name that names no person. The forms are the forms of the rule `no-local-paths` of `@mark1russell7/conventions`,
- * and the forms of the next list.
+ * skips a name that names no person. It also finds the forms of the next list.
  *
  * - A Windows home folder in WSL (`/mnt/c/Users/<name>`), Git Bash (`/c/Users/<name>`) and Cygwin (`/cygdrive/c/Users/<name>`).
  * - A Linux home folder below `/var`, as on Fedora Silverblue (`/var/home/<name>`).
+ *
+ * After a drive letter and a colon, a name can have spaces when the path goes on after it. In each other form, the name stops
+ * at the first space. Periods at the end of a name do not count for the names of no person, because they can end a sentence.
  *
  * Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a
  * digit, `_`, `.`, `~` and `-`. A name that the function finds ends a path for this test. Thus in `/home/<a>/home/<b>`, the two names
@@ -90,12 +93,25 @@ const VAR_FOLDERS = [/\/var$/];
  */
 export function findHomeFolders(text: string, options: HomeFolderOptions = {}): HomeFolderMatch[] {
   const anonymous = new Set([...ANONYMOUS_HOME_NAMES, ...(options.anonymous ?? [])].map((name) => name.toLowerCase()));
+  /** This function tells if a name names no person. A name of periods only, as in `/home/...`, is no name. */
+  const isAnonymous = (name: string): boolean => {
+    let end = name.length;
+    while (name.charAt(end - 1) === ".") end -= 1;
+    return end === 0 || anonymous.has(name.slice(0, end).toLowerCase());
+  };
   const candidates: HomeFolderMatch[] = [];
   const add = (start: number, match: RegExpExecArray): void => {
     const [nameStart, end] = match.indices?.groups?.["name"] ?? [0, 0];
     candidates.push({ start, nameStart, end, name: match.groups?.["name"] ?? "" });
   };
-  for (const match of text.matchAll(WINDOWS_HOME)) add(match.index, match);
+  for (const match of text.matchAll(WINDOWS_HOME)) {
+    add(match.index, match);
+    const { name = "", word } = match.groups ?? {};
+    // A word that names no person is not the first name of a person, as in `C:\Users\runner and a\b`.
+    if (word === undefined || isAnonymous(name) || !isAnonymous(word)) continue;
+    const last = candidates.pop()!;
+    candidates.push({ ...last, name: word, end: last.nameStart + word.length });
+  }
   for (let at = text.indexOf("/"); at !== -1; at = text.indexOf("/", at + 1)) {
     UNIX_HOME.lastIndex = at;
     const match = UNIX_HOME.exec(text);
@@ -120,7 +136,7 @@ export function findHomeFolders(text: string, options: HomeFolderOptions = {}): 
     const start = text.charAt(candidate.start) === "/" ? startOf(candidate.start) : candidate.start;
     if (start === undefined) continue;
     nameStarts.add(candidate.nameStart);
-    if (anonymous.has(candidate.name.toLowerCase())) continue;
+    if (isAnonymous(candidate.name)) continue;
     nameEnds.add(candidate.end);
     found.push({ ...candidate, start });
   }

@@ -1,3 +1,4 @@
+import { seedOf } from "@mark1russell7/rigor-generators";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ANONYMOUS_HOME_NAMES, redactAddressUsers } from "./redact.ts";
@@ -12,9 +13,26 @@ describe("redactAddressUsers", () => {
     expect(redactAddressUsers("ssh jörg@host")).toBe("ssh <user>@host");
   });
 
+  it("finds a user with a special character or a combining mark, a host in brackets and the form %40", () => {
+    expect(redactAddressUsers("mail o'brien@example.com")).toBe("mail <user>@example.com");
+    for (const user of ["a!b", "a#b", "a*b", "a^b", "a~b", "jo\u0308rg"]) expect(redactAddressUsers(`to ${user}@host`), user).toBe("to <user>@host");
+    expect(redactAddressUsers("alex@[192.0.2.1] alex@[IPv6:2001:db8::1]")).toBe("<user>@[192.0.2.1] <user>@[IPv6:2001:db8::1]");
+    expect(redactAddressUsers("ssh alex@_gateway")).toBe("ssh <user>@_gateway");
+    expect(redactAddressUsers("https://h.example/u?mail=alex%40example.com&x=1")).toBe("https://h.example/u?mail=<user>%40example.com&x=1");
+  });
+
+  it("keeps a quote or a mark before a user, and each character that separates the words of a command", () => {
+    for (const before of ["'", "!", "#", "*", "~", "/", "=", "&", "?", "{", "|", "`", "$"]) {
+      expect(redactAddressUsers(`x ${before}alex@host`), before).toBe(`x ${before}<user>@host`);
+    }
+    expect(redactAddressUsers("ssh 'alex'@host")).toBe("ssh 'alex'@host");
+  });
+
   it("gives one mark for the name and the password of a URL", () => {
     expect(redactAddressUsers("https://alex:hunter2@example.com/r")).toBe("https://<user>@example.com/r");
     expect(redactAddressUsers("https://alex:@example.com")).toBe("https://<user>@example.com");
+    // The password goes to the last @ before the host.
+    expect(redactAddressUsers("https://alex:hun@ter2@example.com/r")).toBe("https://<user>@example.com/r");
     // The name git names no person, but its password is not a name
     expect(redactAddressUsers("https://git:hunter2@example.com")).not.toContain("hunter2");
   });
@@ -46,12 +64,14 @@ describe("redactAddressUsers", () => {
         expect(once).toBe(`run "<user>@${at}" now`);
         expect(redactAddressUsers(once)).toBe(once);
       }),
+      { seed: seedOf("text/redact-address/host") },
     );
     await fc.assert(
-      fc.property(fc.string({ unit: fc.constantFrom("a", "@", "/", ":", ".", " ", "<", ">", "é") }), (text) => {
+      fc.property(fc.string({ unit: fc.constantFrom("a", "@", "/", ":", ".", " ", "<", ">", "é", "'", "!", "%40", "[", "_") }), (text) => {
         const once = redactAddressUsers(text);
         expect(redactAddressUsers(once)).toBe(once);
       }),
+      { seed: seedOf("text/redact-address/twice"), numRuns: 1000 },
     );
   });
 
@@ -59,5 +79,6 @@ describe("redactAddressUsers", () => {
     const long = "a".repeat(200_000);
     expect(redactAddressUsers(long)).toBe(long);
     expect(redactAddressUsers(`//${long}:${long}`)).toHaveLength(400_003);
+    for (const part of ["a'", "a%40", "%40", "'", "//a:@", "@a", "a\u0308!"]) expect(redactAddressUsers(part.repeat(50_000)).length, part).toBeGreaterThan(0);
   });
 });
