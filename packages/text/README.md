@@ -718,6 +718,13 @@ At each position, the function removes the longest form that agrees. Forms that 
 | `github-app-installation` | `ghs_` and 36 or more letters, digits, `_`, `-` and dots. The new form is `ghs_APPID_JWT`, with approximately 520 characters |
 | `npm` | `npm_` and 36 or more letters and digits |
 | `anthropic` | `sk-ant-` and 32 or more characters |
+| `openai` | `sk-proj-`, `sk-svcacct-`, `sk-admin-` or `sk-`, and 32 or more characters. Other services have this form too |
+| `stripe` | `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, also with `org_`, and 16 or more letters and digits. Also `whsec_` and 24 or more characters |
+| `google` | `AIza` and 35 or more characters |
+| `gitlab` | `glpat-`, `gldt-`, `glrt-`, `glcbt-`, `glptt-`, `glft-`, `glimt-`, `glagent-` or `gloas-`, and 20 or more characters |
+| `tailscale` | `tskey-`, one of `auth`, `api`, `client`, `scim` and `webhook`, and 16 or more characters |
+| `huggingface` | `hf_` or `api_org_`, and 30 or more letters and digits |
+| `jwt` | A JSON Web Token: `eyJ`, and three to five parts with a dot between them |
 | `aws-access-key` | `AKIA` or `ASIA`, and 16 capital letters and digits |
 | `slack` | `xapp-`, `xwfp-`, `xoxb-`, `xoxp-` and the other `xox` prefixes, also after `xoxe.`, and 10 or more characters |
 | `bearer` | `Bearer` and a value of 20 or more characters, as in an `Authorization` header or in a URL (`Bearer%20`) |
@@ -755,6 +762,7 @@ To refuse a text, use `REFUSE_SHAPES` (the next section).
 | `secret-parameter` | The value after a name of a secret and `=` or `:`, for example `?access_token=v`, `GITHUB_TOKEN=v`, `"apiKey": "v"` and `X-Api-Key: v` |
 | `secret-flag` | The value after a flag with a name of a secret and a space, for example `--password v`. A value that starts with `-`, `<`, `>` or `\|` is not a match |
 | `url-password` | The password in `scheme://user:password@host` |
+| `url-user` | A token as the user in `scheme://token@host`: 16 or more characters with a letter and a digit |
 | `authorization` | The credential of an `Authorization` or `Proxy-Authorization` header, after its scheme. An unknown scheme goes with the credential |
 | `cookie` | The full value of a `Cookie` or `Set-Cookie` header |
 | `user-password` | The password of `user:password` after the curl flag `-u`, `--user` or `--proxy-user`. After the word `curl`, also `-uuser:v` and `-su user:v` |

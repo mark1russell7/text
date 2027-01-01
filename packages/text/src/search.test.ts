@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
 import { searchKey, wordSearch } from "./index.ts";
 import { passageKey } from "./passage.ts";
-import { cosineSimilarity, matchKey, inverseDocumentFrequency, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
+import { cosineSimilarity, matchKey, inverseDocumentFrequency, queryWords, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
 
 describe("searchKey", () => {
   it("folds the German sharp s, the capital sharp s and SS to ss", () => {
@@ -262,6 +262,13 @@ describe("rankerOf", () => {
     expect(rank(["graph"])).toEqual(before);
     expect(before.map((score) => score.index)).toEqual([0, 1]);
     expect(before[0]?.score).toBeGreaterThan(0);
+  });
+});
+
+describe("queryWords", () => {
+  it("gives the words of a search as search keys, and no word for white space", () => {
+    expect(queryWords("  Straße\u00a0 C++ \n")).toEqual(["strasse", "c++"]);
+    expect(queryWords(" \t")).toEqual([]);
   });
 });
 

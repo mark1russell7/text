@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { LOG_SHAPES } from "./redact.ts";
 
 /** The field `exports` is the one list of the entries. These tests hold each other list to it. */
 const read = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -31,6 +32,11 @@ describe("the lists of the entries", () => {
     const anchors = new Set([...readme.matchAll(/^#+ (.+)$/gm)].map(([, heading]) => anchorOf(heading!)));
     const rows = [...readme.matchAll(/^\| \[`(\.[^`]*)`\]\(#([^)]+)\) \| \S.* \|$/gm)].map(([, entry, anchor]) => [entry, anchors.has(anchor!)]);
     expect(rows).toEqual(entries.map(([entry]) => [entry, true]));
+  });
+
+  it("has a row in the README for each shape of a secret", () => {
+    const rows = [...readme.matchAll(/^\| (`[^|]*`) \| /gm)].flatMap(([, cell]) => [...cell!.matchAll(/`([^`]+)`/g)].map(([, id]) => id));
+    for (const { id } of LOG_SHAPES) expect(rows).toContain(id);
   });
 
   it("has one sentence as the description of the package", () => {

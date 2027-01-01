@@ -19,6 +19,8 @@ interface WalkNode {
   readonly parent: WalkNode | undefined;
   /** The name of the field that holds the value, also through lists. It is undefined for an item with no name. */
   readonly name: string | undefined;
+  /** The value takes the place of its object, so the walk read the key before. */
+  readonly isKeyRead?: boolean;
 }
 
 function pathOf(node: WalkNode): (string | number)[] {
@@ -90,7 +92,7 @@ export function findSecretShapesInValue(value: unknown, shapes: readonly SecretS
   while (stack.length > 0) {
     const node = stack.pop() as WalkNode;
     // A string key comes from an object. The index of an array is a number. The key comes before its value.
-    if (typeof node.key === "string") {
+    if (typeof node.key === "string" && node.isKeyRead !== true) {
       for (const match of findSecretShapes(node.key, shapes)) matches.push({ ...match, path: pathOf(node), inKey: true });
     }
     if (typeof node.value === "string") {
@@ -105,7 +107,7 @@ export function findSecretShapesInValue(value: unknown, shapes: readonly SecretS
     for (let index = entries.length - 1; index >= 0; index -= 1) {
       const [key, item] = entries[index]!;
       // An item of a list keeps the name of the list. A value with no key takes the place of its object.
-      if (key === undefined) stack.push({ ...node, value: item });
+      if (key === undefined) stack.push({ ...node, value: item, isKeyRead: true });
       else if (!skipped.has(key)) stack.push({ value: item, key, parent: node, name: typeof key === "string" ? key : node.name });
     }
   }
@@ -142,6 +144,8 @@ export interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions
 export function redactValue(value: unknown, options: RedactValueOptions = {}): unknown {
   const { mark = "[secret]", shapes = SECRET_SHAPES, secrets = [], skipKeys } = options;
   const skipped = new Set(skipKeys);
+  // This call examines the list also when the value has no text. It gives an error for a secret that is not a text.
+  redactSecrets("", secrets);
   // White space at the ends of a secret is not significant, as in `redactSecrets`. A number has none.
   const passwords = new Set(secrets.map((secret) => (typeof secret === "string" ? secret : secret.password).trim()));
   const clean = (text: string): string => redactSecretShapes(redactSecrets(text, secrets, { mark }), { mark, shapes });

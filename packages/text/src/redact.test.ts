@@ -143,6 +143,10 @@ describe("redactSecrets", () => {
       const basic = (password: string): string => Buffer.from(`user:${password}`, "utf8").toString("base64");
       for (const password of [secret, "hunter22"]) expect(redactSecrets(`Basic ${basic(password)}`, [{ user: "user", password: secret }]), secret).toBe(`Basic ${MARK}`);
     }
+    // A secret that is not a text gives the error that names its place, also for a value
+    for (const wrong of [undefined, { user: "u", password: undefined }]) {
+      for (const value of [{ a: "x" }, 1]) expect(() => redactValue(value, { secrets: ["hunter22", wrong as unknown as string] })).toThrow("the secret at position 1 is not a text");
+    }
     // The number of a secret with a line end goes too
     expect(redactValue({ id: 12345678, text: "12345678", other: 1234 }, { secrets: ["12345678\n"] })).toEqual({ id: MARK, text: MARK, other: 1234 });
     // White space only has no shorter form, and the full secret goes as one mark
@@ -595,6 +599,9 @@ describe("findSecretShapesInValue", () => {
     expect(refused).toContain("password secret-parameter 0-16");
     expect(refused.filter((line) => line.startsWith("api_key"))).toEqual([]);
     expect(at(SECRET_SHAPES)).toEqual([]);
+    // A value that takes the place of its object does not give the key a second time
+    const token = sample("github-classic");
+    for (const value of [new Date(0), new URL("https://h.example/a"), "a"]) expect(findSecretShapesInValue({ [token]: value })).toEqual([{ shape: "github-classic", start: 0, end: token.length, path: [token], inKey: true }]);
     expect(findSecretShapesInValue({ widget_key: ["v"] }, contextShapes({ names: ["widget_key"] }))).toEqual([{ shape: "secret-parameter", start: 0, end: 1, path: ["widget_key", 0], inKey: false }]);
     expect(findSecretShapesInValue({ password: "hunter2" }, CONTEXT_SHAPES, { skipKeys: ["password"] })).toEqual([]);
   });
