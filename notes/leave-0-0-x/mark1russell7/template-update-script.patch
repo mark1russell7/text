@@ -1,0 +1,12 @@
+diff --git a/package.json b/package.json
+index 65a2d3a0..17b35b88 100644
+--- a/package.json
++++ b/package.json
+@@ -19,6 +19,7 @@
+     "test:workflows": "node --test \"scripts/workflows/*.test.ts\"",
+     "test:actions": "node --test \".github/actions/*.test.ts\"",
+     "build:actions": "pnpm --filter @mark1russell7/conventions run build:actions",
++    "release-train:update": "pnpm build:actions",
+     "check:actions": "pnpm build:actions && node scripts/actions/check-bundles.ts",
+     "typecheck": "pnpm -r run typecheck && pnpm run typecheck:scripts",
+     "typecheck:scripts": "tsc -p tsconfig.scripts.json",

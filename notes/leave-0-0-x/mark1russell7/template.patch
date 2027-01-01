@@ -10,7 +10,7 @@ index 00000000..6257e8e1
 +
 +The new rule `first-version` refuses a published package whose version is `0.0.x`, and a new package whose first release is below `0.1.0`. A caret range of a version `0.0.x` accepts only that one version, so no dependent gets a fix. A changeset with a minor bump of the package corrects the break. Before 2027-01-22, a break is a warning.
 diff --git a/packages/conventions/README.md b/packages/conventions/README.md
-index dfa6d636..5c7b1eb8 100644
+index 5cbf79ea..8d6dc9e0 100644
 --- a/packages/conventions/README.md
 +++ b/packages/conventions/README.md
 @@ -99,6 +99,7 @@ The rules come from the invariants audit of 2026-10-26 (strategy item s38). The
@@ -239,7 +239,7 @@ index 00000000..db22e468
 +  },
 +};
 diff --git a/packages/conventions/src/rules/index.ts b/packages/conventions/src/rules/index.ts
-index 7340b4ca..25289c85 100644
+index 55355c3a..6c88e294 100644
 --- a/packages/conventions/src/rules/index.ts
 +++ b/packages/conventions/src/rules/index.ts
 @@ -4,6 +4,7 @@
@@ -250,7 +250,7 @@ index 7340b4ca..25289c85 100644
  import { cuePreset } from "./cue-preset.ts";
  import { gateAfterCancel } from "./gate-after-cancel.ts";
  import { gateRecordRule } from "./gate-record.ts";
-@@ -137,6 +138,7 @@ export const RULES: readonly Rule[] = [
+@@ -140,6 +141,7 @@ export const RULES: readonly Rule[] = [
    versionTitle,
    publishedMinor,
    changelogVersion,
@@ -259,14 +259,12 @@ index 7340b4ca..25289c85 100644
    typedScripts,
    typedFiles,
 diff --git a/packages/conventions/src/semver.d.ts b/packages/conventions/src/semver.d.ts
-index dce1ca36..46053db3 100644
+index 46a1da1b..a3f1446d 100644
 --- a/packages/conventions/src/semver.d.ts
 +++ b/packages/conventions/src/semver.d.ts
-@@ -1,4 +1,8 @@
--/** The one function of `semver` that the package uses. The package `semver` has no types of its own. */
-+/** The functions of `semver` that the package uses. The package `semver` has no types of its own. */
- declare module "semver/functions/satisfies.js" {
-   export default function satisfies(version: string, range: string): boolean;
+@@ -7,3 +7,7 @@ declare module "semver/functions/satisfies.js" {
+ declare module "semver/ranges/intersects.js" {
+   export default function intersects(a: string, b: string): boolean;
  }
 +
 +declare module "semver/functions/inc.js" {

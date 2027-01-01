@@ -1,0 +1,26 @@
+diff --git a/packages/release-train/src/release.test.ts b/packages/release-train/src/release.test.ts
+index 262185f..54507c5 100644
+--- a/packages/release-train/src/release.test.ts
++++ b/packages/release-train/src/release.test.ts
+@@ -457,6 +457,8 @@ describe("gitUpdater with a cascade release", () => {
+     expect(seen.manifest).toContain('"version": "0.3.0"');
+     expect(seen.changeset).toContain('"@ex/pub": minor');
+     expect(seen.changeset).toContain("This release has breaking changes.");
++    // The prose check of a repository refuses the name of a package with no code font, and the update is then red
++    expect(seen.changeset).toContain("the ranges of `@ex/core` change to");
+     expect(cmds.some((c) => /^git add -- \.changeset\/release-train-[0-9a-f]{8}\.md$/.test(c))).toBe(true);
+   });
+ });
+diff --git a/packages/release-train/src/workspace.ts b/packages/release-train/src/workspace.ts
+index c25c0b2..7ace922 100644
+--- a/packages/release-train/src/workspace.ts
++++ b/packages/release-train/src/workspace.ts
+@@ -835,7 +835,7 @@ export function gitUpdater(o: GitUpdaterOptions): Updater & SyncUpdater & Versio
+           }
+           if (viaChangeset) {
+             const deps = [...new Set(rels.flatMap((r) => r.changes.map((c) => c.dep)))];
+-            const summary = `The release train: the ranges of ${deps.join(", ")} change to a version outside the old range.`;
++            const summary = `The release train: the ranges of ${deps.map((dep) => `\`${dep}\``).join(", ")} change to a version outside the old range.`;
+             // A changeset gives its text to each of its packages. So a break and a patch go in two files, and only the break has the mark.
+             const groups = [releases.filter((r) => decisionBreaks(r)), releases.filter((r) => !decisionBreaks(r))];
+             for (const [at, group] of groups.entries()) {
