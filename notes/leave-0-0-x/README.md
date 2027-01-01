@@ -29,7 +29,7 @@ A query read each `package.json` and each catalog of the public repositories on 
 - No patch of this folder moves these ranges. The release train moves them, in the order of the dependencies.
 - In the train run 53138273129 of 2027-01-01, most waits named the release of `template` or of `ste-lint`.
 - The update of `template` (pull request 954) is red, because its bundles are not current. The update script corrects the cause for each later update.
-- The update of `ste-lint` (pull request 231) is red, because its changeset has a bare package name. The patch of the train corrects the cause. The branch itself needs the code font by hand, or a new build of the branch.
+- The update of `ste-lint` (pull request 231) is red, because its changeset has a bare package name. The patch of the train corrects the cause. The branch itself needs a new build.
 - The update of `client` stops with an error: the manifest of `packages/optional-schema` is not current after the generator. A person must examine that update.
 - After each changeset, the package needs its release from `release.yml`. The first npm publish of `@procedures/backup` needs the maintainer.
 
@@ -37,9 +37,11 @@ The command `ranges` of the release train gives the same count later: `node pack
 
 ## The order
 
-1. Apply the two patches that hold the train: `template-update-script.patch` and `release-train.patch`.
-2. Apply the four changesets.
-3. Apply `template.patch` before 2027-01-08. The rule warns until 2027-01-22, and a new rule warns for 14 days or more.
+1. Apply `template-update-script.patch` and `release-train.patch`, and merge them. They correct the causes. The two red branches need step 2.
+2. Add the label `release-train:retry` to the pull requests 954 of `template` and 231 of `ste-lint`. The train then builds the two branches again. Or correct them by hand. On the branch of 954, start `pnpm build:actions`. In the changeset of 231, put the package name in code font.
+3. Examine the update of `client`. Its ranges of `text` and `files` do not move before its error goes.
+4. Apply the four changesets.
+5. Apply `template.patch` before 2027-01-08. The rule warns until 2027-01-22, and a new rule warns for 14 days or more.
 
 ## The rule
 
