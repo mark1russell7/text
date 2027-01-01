@@ -3,7 +3,7 @@
  * one or two edits from it (`typoSearch`). The edits are those of the optimal string alignment distance (`editDistance`).
  * Each function has no I/O.
  */
-import { searchKey, searchWords } from "./search.ts";
+import { queryWords, searchKey, searchWords } from "./search.ts";
 
 /**
  * This function gives the edit distance of two texts: the least count of edits that change `a` into `b`.
@@ -74,9 +74,9 @@ export function editDistance(a: string, b: string, limit: number = Number.POSITI
 /** The options of `typoEdits` and `typoSearch`: the lengths of a word of a search that agree with one edit and with two edits. */
 export interface TypoOptions {
   /** The least count of code points of a word that agrees with one edit. It is an integer of 1 or more. The default is 4. */
-  readonly one?: number;
+  readonly one?: number | undefined;
   /** The least count of code points of a word that agrees with two edits. It is an integer of 1 or more. The default is 8. */
-  readonly two?: number;
+  readonly two?: number | undefined;
 }
 
 /** This function gives a length of `TypoOptions`, or the default. It refuses a length that is not an integer of 1 or more. */
@@ -116,9 +116,7 @@ export function typoEdits(word: string, options: TypoOptions = {}): number {
  * @throws RangeError when an option is not an integer of 1 or more.
  */
 export function typoSearch(query: string, options: TypoOptions = {}): (text: string, words?: readonly string[]) => boolean {
-  const words = searchKey(query)
-    .split(/\s+/u)
-    .filter((word) => word !== "");
+  const words = queryWords(query);
   const edits = words.map((word) => typoEdits(word, options));
   return (text, given) => {
     if (words.length === 0) return true;

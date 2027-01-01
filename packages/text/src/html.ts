@@ -32,13 +32,13 @@ export interface HtmlScan {
 /** The options of `scanHtml`. */
 export interface HtmlScanOptions {
   /** The names of the elements whose content gives no text and no element. The default is `HTML_SKIP`. */
-  readonly skip?: readonly string[];
+  readonly skip?: readonly string[] | undefined;
   /**
    * This function gives the value of an attribute from its text in the HTML. The default is the text with no change.
    * Give `decodeReferences(value, { in: "attribute" })` of the entry `./references` for the values that a browser gives.
    * The scan does not import that function, because its table of names is larger than the scan.
    */
-  readonly decodeAttribute?: (value: string) => string;
+  readonly decodeAttribute?: ((value: string) => string) | undefined;
 }
 
 /** The elements that the scan skips by default. A script and a style hold code, not text, and a template is not on the page. */
@@ -173,10 +173,11 @@ export function scanHtml(html: string, options: HtmlScanOptions = {}): HtmlScan 
     const next = lower.charAt(lt + 1);
     let end: number;
     if (lower.startsWith("<!--", lt)) {
-      // A comment can end at once: `<!-->` and `<!--->` are comments.
-      const dashes = search("-->", lt + 2);
-      if (dashes === -1) continue;
-      end = dashes + 3;
+      // A comment can end at once: `<!-->` and `<!--->` are comments. The wrong end `--!>` also ends a comment, as in HTML.
+      const right = search("-->", lt + 2);
+      const wrong = search("--!>", lt + 4);
+      if (right === -1 && wrong === -1) continue;
+      end = wrong === -1 || (right !== -1 && right < wrong) ? right + 3 : wrong + 4;
     } else if (next === "/" || next === "!" || next === "?") {
       const gt = search(">", lt + 2);
       if (gt === -1) break;

@@ -32,6 +32,11 @@ function endOfRule(css: string): number {
 }
 
 describe("cssPropertyName", () => {
+  it("gives float for cssFloat", () => {
+    expect(cssPropertyName("cssFloat")).toBe("float");
+    expect(cssPropertyName("float")).toBe("float");
+  });
+
   it.each([
     ["backgroundColor", "background-color"],
     ["borderTopLeftRadius", "border-top-left-radius"],

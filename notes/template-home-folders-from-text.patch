@@ -1,0 +1,202 @@
+This patch is for the repository mark1russell7/template, at the commit c3919055. It also applies at b816f2ab. The rule `no-local-paths`, `conventions pre-push`
+and `homeAsTilde` find the home folders with `findHomeFolders` of @mark1russell7/text/redact. The copies of the patterns and of the
+names go away. Apply it after the release of @mark1russell7/text with the changeset `rare-inputs`:
+
+1. Start `git apply <this file>`. If that version of text is not 0.3.0, correct the range in packages/conventions/package.json.
+2. Start `pnpm install`, so that the lockfile has the new version.
+3. Run the three test files of the rule: commit-gate.test.ts, pre-push.test.ts and rules.test.ts.
+
+With the source of this repository in place of the release, the three files pass.
+
+diff --git a/.changeset/home-folders-from-text.md b/.changeset/home-folders-from-text.md
+new file mode 100644
+index 00000000..0f8b8bc9
+--- /dev/null
++++ b/.changeset/home-folders-from-text.md
+@@ -0,0 +1,10 @@
++---
++"@mark1russell7/conventions": minor
++---
++
++The rule `no-local-paths`, the command `conventions pre-push` and `homeAsTilde` find the home folders with `findHomeFolders` of `@mark1russell7/text/redact`. The local copy of the patterns and of the names goes away.
++
++- The rule now also refuses `/mnt/c/Users/<name>`, `/c/Users/<name>`, `/cygdrive/c/Users/<name>` and `/var/home/<name>`. A Windows name with a space is one name.
++- The export `HOME_PATTERNS` goes away. Use the new export `personHomes(text, allow)`. `DEFAULT_ALLOWED` is now the list `ANONYMOUS_HOME_NAMES` of that package.
++
++This is a MINOR version before 1.0.0, because an export goes away and the rule refuses more texts.
+diff --git a/packages/conventions/package.json b/packages/conventions/package.json
+index 14209fe5..8c57c50e 100644
+--- a/packages/conventions/package.json
++++ b/packages/conventions/package.json
+@@ -157,7 +157,7 @@
+     "@mark1russell7/otel-ts": ">=0.16.9 <0.22.0",
+     "@mark1russell7/rigor-generators": "^0.2.0",
+     "@mark1russell7/service": "^0.13.9",
+-    "@mark1russell7/text": "^0.0.40",
++    "@mark1russell7/text": "^0.3.0",
+     "@opentelemetry/api": "^1.10.0",
+     "acorn": "^8.19.0",
+     "semver": "^7.8.6",
+diff --git a/packages/conventions/src/commit-gate.ts b/packages/conventions/src/commit-gate.ts
+index 38672510..884864e0 100644
+--- a/packages/conventions/src/commit-gate.ts
++++ b/packages/conventions/src/commit-gate.ts
+@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
+ import { dirname, join } from "node:path";
+ import { defaultOptions } from "./config.ts";
+ import { matchesAny, runGit, type Break, type Options, type Rule, type RuleContext } from "./rule.ts";
+-import { DEFAULT_ALLOWED, HOME_PATTERNS, MAX_BYTES, noLocalPaths, privateTextBreaks, type TextBreakOptions } from "./rules/no-local-paths.ts";
++import { MAX_BYTES, noLocalPaths, personHomes, privateTextBreaks, type TextBreakOptions } from "./rules/no-local-paths.ts";
+ import { RULES } from "./rules/index.ts";
+ import { typedScripts } from "./rules/typed-scripts.ts";
+ import { createContext, readConfig } from "./run.ts";
+@@ -101,12 +101,12 @@ export function homePathChangeGate(root: string): (path: string, before: string,
+  * identifies no person stays (`DEFAULT_ALLOWED` and the names of `allow`).
+  */
+ export function homeAsTilde(text: string, allow: readonly string[] = []): string {
+-  const allowed = new Set([...DEFAULT_ALLOWED, ...allow].map((name) => name.toLowerCase()));
+   let out = text;
+   // A `~` can complete the name of another home folder, so the function starts again until no text changes. Each change makes the text shorter.
+   for (let before = ""; before !== out; ) {
+     before = out;
+-    for (const pattern of HOME_PATTERNS) out = out.replace(pattern, (found: string, user: string) => (user.length < 2 || allowed.has(user.toLowerCase()) ? found : "~"));
++    // From the last folder to the first one, so that each index stays correct
++    for (const { start, end } of personHomes(out, allow).reverse()) out = `${out.slice(0, start)}~${out.slice(end)}`;
+   }
+   return out;
+ }
+diff --git a/packages/conventions/src/index.ts b/packages/conventions/src/index.ts
+index 5b375d2f..d9168c3b 100644
+--- a/packages/conventions/src/index.ts
++++ b/packages/conventions/src/index.ts
+@@ -130,8 +130,8 @@ export {
+ } from "./rules/index.ts";
+ export {
+   DEFAULT_ALLOWED,
+-  HOME_PATTERNS,
+   invalidPatternBreaks,
++  personHomes,
+   PRIVATE_NAMES_FILE_CONFIG,
+   PRIVATE_NAMES_FILE_VARIABLE,
+   PRIVATE_PATTERNS_VARIABLE,
+diff --git a/packages/conventions/src/rules.test.ts b/packages/conventions/src/rules.test.ts
+index 1f6eb8d8..7420f042 100644
+--- a/packages/conventions/src/rules.test.ts
++++ b/packages/conventions/src/rules.test.ts
+@@ -3,12 +3,13 @@ import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "no
+ import { basename, join } from "node:path";
+ import { pathToFileURL } from "node:url";
+ import { gitFixtures } from "@mark1russell7/rigor-testkit/git-fixture";
++import { ANONYMOUS_HOME_NAMES } from "@mark1russell7/text/redact";
+ import { afterAll, describe, expect, it } from "vitest";
+ import { RULES } from "./rules/index.ts";
+ import { blockHash, sharedDocsRule, type HomeFetch } from "./rules/shared-docs.ts";
+ import { lockedVersions, minorOf, publishedMinorRule, reachOf } from "./rules/published-minor.ts";
+ import type { RegistryLookup } from "./rules/unreleased-change.ts";
+-import { applyPageCalls, authorOf, consoleBreaks, consoleGate, consoleKind, convertGate, declaredName, isCliFile, hasTests, HOMES, messageOf, mitText, modulesOf, moduleUses, pagesCalls, signaturesOf, isGitSpecifier, isPinned, isSourcePath, parseJsonc, prPathFilters, reposOf, repositoryOfRemote, roadmapOfLine, runChecks, runFix, scheduleMinute, summaryName, unreleasedChangeRule, type Break, type CheckOptions, type Home, type RegistryAnswer, type RuleResult } from "./index.ts";
++import { applyPageCalls, authorOf, consoleBreaks, consoleGate, consoleKind, convertGate, declaredName, DEFAULT_ALLOWED, isCliFile, hasTests, HOMES, messageOf, mitText, modulesOf, moduleUses, pagesCalls, signaturesOf, isGitSpecifier, isPinned, isSourcePath, parseJsonc, prPathFilters, reposOf, repositoryOfRemote, roadmapOfLine, runChecks, runFix, scheduleMinute, summaryName, unreleasedChangeRule, type Break, type CheckOptions, type Home, type RegistryAnswer, type RuleResult } from "./index.ts";
+ import { API_REPORT_RANGE } from "./rules/api-report-script.ts";
+ import { OWNERS } from "./owners.ts";
+ import { matrixLimit, minuteField, planLimit, runnerBudget } from "./rules/runner-budget.ts";
+@@ -391,6 +392,20 @@ describe("no-local-paths", () => {
+     expect(result.breaks.map((item) => `${item.file}:${item.line ?? 0}`)).toEqual(["data.json:1", "notes.md:1", "notes.md:2"]);
+   });
+ 
++  it("has the forms and the names of @mark1russell7/text, also for WSL, /var/home and a name with a space", () => {
++    const root = fixture({
++      "package.json": { name: "one" },
++      "notes.md": [["", "mnt", "c", "Users", "alice", "x"].join("/"), ["", "var", "home", "alice", "x"].join("/"), ["C:", "Users", "Ada Example", "x"].join("\\"), ["", "home", "runner", "x"].join("/")].join("\n"),
++    });
++    stageAll(root);
++    expect(DEFAULT_ALLOWED).toBe(ANONYMOUS_HOME_NAMES);
++    expect(rule(root, "no-local-paths").breaks.map((item) => item.message)).toEqual([
++      `The text "${["", "mnt", "c", "Users", "alice"].join("/")}" is the home folder of a user.`,
++      `The text "${["", "var", "home", "alice"].join("/")}" is the home folder of a user.`,
++      `The text "${["C:", "Users", "Ada Example"].join("\\")}" is the home folder of a user.`,
++    ]);
++  });
++
+   it("knows a Windows path in lower case, and not a home folder in the reason of an exception", () => {
+     const root = fixture({
+       "package.json": { name: "one", conventions: { rules: { "no-local-paths": { ignore: ["fixtures/**"], reason: `fixtures such as ${linux}`, patterns: ["secret-project"] } } } },
+diff --git a/packages/conventions/src/rules/no-local-paths.ts b/packages/conventions/src/rules/no-local-paths.ts
+index bfceb099..08c2f0ba 100644
+--- a/packages/conventions/src/rules/no-local-paths.ts
++++ b/packages/conventions/src/rules/no-local-paths.ts
+@@ -9,6 +9,7 @@
+  */
+ import { readFileSync, statSync } from "node:fs";
+ import { delimiter, extname, join } from "node:path";
++import { ANONYMOUS_HOME_NAMES, findHomeFolders, type HomeFolderMatch } from "@mark1russell7/text/redact";
+ import { commitsOf, rangeOf } from "../change.ts";
+ import { lineNameHit, pathNameHit, PRIVATE_NAME_LIST, termHits, type PrivateNameList } from "../private-names.ts";
+ import { pullRequestOfRun } from "../pull-request.ts";
+@@ -24,16 +25,16 @@ const BINARY = new Set(
+ /** The largest file that the rule reads, in bytes. */
+ export const MAX_BYTES: number = 2 * 1024 * 1024;
+ 
+-/** The names in a home path that do not identify a person: CI users, container users and placeholders. */
+-export const DEFAULT_ALLOWED: readonly string[] = ["runner", "runneradmin", "user", "username", "you", "me", "name", "yourname", "your-name", "example", "node", "ubuntu", "vscode", "codespace", "public", "default", "shared", "all users"];
++/** The names in a home path that do not identify a person: CI users, container users and placeholders. The one list is in `@mark1russell7/text`. */
++export const DEFAULT_ALLOWED: readonly string[] = ANONYMOUS_HOME_NAMES;
+ 
+-/** The forms of a home folder: Windows, macOS and Linux. The group `user` is the name of the user. */
+-export const HOME_PATTERNS: readonly RegExp[] = [
+-  // A Windows path does not depend on case, so `c:/users/<name>` is the same folder
+-  /\b[A-Za-z]:(?:\\{1,2}|\/)[Uu][Ss][Ee][Rr][Ss](?:\\{1,2}|\/)(?<user>[^\\/\s"'`<>|:*?%$(){}[\],;]+)/g,
+-  /(?<![\w.~-])\/Users\/(?<user>[^/\s"'`<>|:*?%$(){}[\],;]+)/g,
+-  /(?<![\w.~-])\/home\/(?<user>[^/\s"'`<>|:*?%$(){}[\],;]+)/g,
+-];
++/**
++ * This function gives the home folders of persons in a text, with the forms of `findHomeFolders` of `@mark1russell7/text`.
++ * A name of one character is a placeholder of a test, not a person.
++ */
++export function personHomes(text: string, allow: readonly string[] = []): HomeFolderMatch[] {
++  return findHomeFolders(text, { anonymous: allow }).filter(({ name }) => name.length > 1);
++}
+ 
+ /** The name of the environment variable of the private patterns. */
+ export const PRIVATE_PATTERNS_VARIABLE = "CONVENTIONS_PRIVATE_PATTERNS";
+@@ -96,7 +97,7 @@ interface Matcher {
+ interface Matchers {
+   readonly names?: PrivateNameList;
+   readonly extra: readonly Matcher[];
+-  readonly allowed: ReadonlySet<string>;
++  readonly allowed: readonly string[];
+   readonly homes: boolean;
+ }
+ 
+@@ -119,7 +120,7 @@ function compile(privates: PrivateSources, options: TextBreakOptions): Matchers
+   return {
+     ...(privates.names === undefined ? {} : { names: privates.names }),
+     extra,
+-    allowed: new Set([...DEFAULT_ALLOWED, ...(options.allow ?? [])].map((name) => name.toLowerCase())),
++    allowed: options.allow ?? [],
+     homes: options.homes !== false,
+   };
+ }
+@@ -136,13 +137,8 @@ function textBreaks(name: string, text: string, matchers: Matchers, options: Tex
+     // The reason of an exception in the root package.json tells why a text is no home folder, so it can quote one
+     const isReason = options.rootPackage === true && /^\s*"(?:reason|off)"\s*:/.test(line);
+     if (matchers.homes && !isReason) {
+-      for (const pattern of HOME_PATTERNS) {
+-        for (const match of line.matchAll(pattern)) {
+-          const user = match.groups?.["user"] ?? "";
+-          // A name of one character is a placeholder of a test, not a person
+-          if (user.length < 2 || matchers.allowed.has(user.toLowerCase())) continue;
+-          breaks.push({ file: name, line: at, message: `The text "${match[0]}" is the home folder of a user.` });
+-        }
++      for (const { start, end } of personHomes(line, matchers.allowed)) {
++        breaks.push({ file: name, line: at, message: `The text "${line.slice(start, end)}" is the home folder of a user.` });
+       }
+     }
+     if (matchers.names !== undefined) {
+@@ -238,7 +234,7 @@ export function invalidPatternBreaks(patterns: readonly PrivatePattern[]): Break
+ /**
+  * This function gives the breaks of one text: a file, a commit message or the body of a pull request. Each break has the
+  * file `name`. A break of a private source does not show the text, the name or the pattern. A line has one break or no
+- * break of the private name list: its first name, else its first term. The breaks of home folders use `HOME_PATTERNS` and the permitted names. A private pattern
++ * break of the private name list: its first name, else its first term. The breaks of home folders use `personHomes` and the permitted names. A private pattern
+  * that is not valid gives no break here: refer to `invalidPatternBreaks`.
+  */
+ export function privateTextBreaks(name: string, text: string, privates: PrivateSources, options: TextBreakOptions = {}): Break[] {

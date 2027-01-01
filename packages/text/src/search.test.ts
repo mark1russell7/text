@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
 import { searchKey, wordSearch } from "./index.ts";
 import { passageKey } from "./passage.ts";
-import { cosineSimilarity, matchKey, inverseDocumentFrequency, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
+import { cosineSimilarity, matchKey, inverseDocumentFrequency, queryWords, rankDocuments, rankerOf, searchWords, termVector } from "./search.ts";
 
 describe("searchKey", () => {
   it("folds the German sharp s, the capital sharp s and SS to ss", () => {
@@ -265,7 +265,21 @@ describe("rankerOf", () => {
   });
 });
 
+describe("queryWords", () => {
+  it("gives the words of a search as search keys, and no word for white space", () => {
+    expect(queryWords("  Straße\u00a0 C++ \n")).toEqual(["strasse", "c++"]);
+    expect(queryWords(" \t")).toEqual([]);
+  });
+});
+
 describe("matchKey", () => {
+  it("does not read the sign of a trade mark or a service mark as letters", () => {
+    expect(matchKey("Acme\u2122 Inc")).toBe(matchKey("Acme Inc"));
+    expect(matchKey("Acme\u2120")).toBe("acme");
+    expect(matchKey("Acme\u2122Labs")).toBe("acme labs");
+    expect(matchKey("ATM")).toBe("atm");
+  });
+
   it("gives one key for the spellings of one name", () => {
     expect(matchKey("ACME, Inc.")).toBe("acme inc");
     expect(matchKey("  acme   INC ")).toBe("acme inc");

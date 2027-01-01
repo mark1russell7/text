@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { seedOf } from "@mark1russell7/rigor-generators";
-import { createPrinter, type TextSink } from "./print.ts";
+import { EventEmitter } from "node:events";
+import { createPrinter, endOnClosedPipe, type TextSink } from "./print.ts";
 import { LOG_SHAPES, SECRET_SHAPES } from "./redact.ts";
 
 /** A stream that keeps each write. */
@@ -12,6 +13,27 @@ function buffer(): TextSink & { readonly writes: string[]; readonly text: () => 
 
 // A token with the shape of a classic GitHub token: ghp_ and 36 letters and digits.
 const TOKEN = `ghp_${"A1b2C3d4E5f6".repeat(3)}`;
+
+describe("endOnClosedPipe", () => {
+  it("ends the process for EPIPE, and throws each other error", () => {
+    const out = new EventEmitter();
+    let ends = 0;
+    endOnClosedPipe(out, () => (ends += 1));
+    out.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
+    expect(ends).toBe(1);
+    const full = Object.assign(new Error("no space"), { code: "ENOSPC" });
+    expect(() => out.emit("error", full)).toThrow(full);
+    expect(ends).toBe(1);
+  });
+
+  it("has the type of the output stream of Node.js", () => {
+    const listeners = process.stdout.listenerCount("error");
+    endOnClosedPipe(process.stdout, () => process.exit(0));
+    const listener = process.stdout.listeners("error").at(-1) as (error: unknown) => void;
+    process.stdout.off("error", listener);
+    expect(process.stdout.listenerCount("error")).toBe(listeners);
+  });
+});
 
 describe("createPrinter", () => {
   it("writes each line with a new line, and an empty line with no text", () => {
@@ -43,6 +65,73 @@ describe("createPrinter", () => {
       [null, "c"],
     ]);
     expect(out.text()).toBe(["👍🏽   a", "ab", "    c", ""].join("\n"));
+  });
+
+  it("measures a cell after the redaction, so that the columns hold their place", () => {
+    const out = buffer();
+    createPrinter({ out, secrets: ["pass phrase\nwith two lines"] }).table([
+      ["key", TOKEN, "a"],
+      ["pair", "pass phrase\nwith two lines", "b"],
+    ]);
+    expect(out.text()).toBe("key   [secret]  a\npair  [secret]  b\n");
+  });
+
+  it("writes each cell on one line, and does not throw for a cell with no text", () => {
+    const out = buffer();
+    const throws = { toString: () => { throw new Error("no"); } };
+    createPrinter({ out }).table([["a\nb", "c\r\n\r\nd", "e\u2028f"], [Object.create(null), throws, new TypeError("x")]]);
+    expect(out.text().split("\n")).toEqual([`${"a b".padEnd(15)}  ${"c d".padEnd(15)}  e f`, "[object Object]  [object Object]  TypeError: x", ""]);
+  });
+
+  it("shows each control character as its escape, in each kind of write", () => {
+    const out = buffer();
+    const print = createPrinter({ out });
+    const text = "a\u001b[2J\u001b[31mb\u0007\u0000\u007f\u009b1mc\rd\te\r\nf";
+    const shown = "a\\x1b[2J\\x1b[31mb\\x07\\x00\\x7f\\x9b1mc\\x0dd\te";
+    print.line(text);
+    print.table([[text]]);
+    print.status("ok", text);
+    print.warn(text);
+    print.error(new Error(text));
+    expect(out.writes).toEqual([`${shown}\r\nf\n`, `${shown} f\n`, `OK   ${shown}\r\n  f\n`, `warning: ${shown}\r\n  f\n`, `${shown}\r\n  f\n`]);
+    const json = buffer();
+    createPrinter({ out: json }).json({ text });
+    // eslint-disable-next-line no-control-regex
+    expect(json.text()).not.toMatch(/(?!\n)\p{Cc}/u);
+    expect(JSON.parse(json.text())).toEqual({ text });
+  });
+
+  it("keeps the colors of the caller with the option, and no other sequence", () => {
+    const out = buffer();
+    createPrinter({ out, colors: true }).line("\u001b[1;31mred\u001b[0m \u001b[38:5:9mx\u001b[m \u001b[2J");
+    expect(out.text()).toBe("\u001b[1;31mred\u001b[0m \u001b[38:5:9mx\u001b[m \\x1b[2J\n");
+  });
+
+  it("indents each line after the first of a message, so that a text cannot make a status line", () => {
+    const out = buffer();
+    const print = createPrinter({ out });
+    print.status("info", "one\nOK   two\n\nthree\n");
+    print.warn("one\nwarning: two");
+    print.error("one\nFAIL two", "read");
+    print.line("one\ntwo");
+    expect(out.writes).toEqual(["INFO one\n  OK   two\n\n  three\n\n", "warning: one\n  warning: two\n", "read: one\n  FAIL two\n", "one\ntwo\n"]);
+  });
+
+  it("writes a long list as JSON in groups, with the bytes of JSON.stringify, and nothing for a fault", () => {
+    for (const length of [0, 1, 999, 1000, 1001, 2500]) {
+      const out = buffer();
+      const list = Array.from({ length }, (_, id) => (id % 7 === 0 ? undefined : { id, tags: ["a\nb"] }));
+      createPrinter({ out }).json(list);
+      expect(out.text()).toBe(`${JSON.stringify(list, null, 2)}\n`);
+      expect(out.writes.length, String(length)).toBe(length > 1000 ? Math.ceil(length / 1000) + 1 : 1);
+    }
+    const out = buffer();
+    expect(() => createPrinter({ out }).json([...Array.from({ length: 1500 }, () => 1), 1n])).toThrow(TypeError);
+    expect(out.writes).toEqual([]);
+    createPrinter({ out }).json(Symbol("s"));
+    createPrinter({ out }).json(() => 1);
+    expect(out.writes[0]).toBe("Symbol(s)\n");
+    expect(out.writes).toHaveLength(2);
   });
 
   it("writes a failed status, a warning and an error to err, and the other states to out", () => {

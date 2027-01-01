@@ -66,3 +66,41 @@ describe("pluralOf", () => {
     expect(listOf(counts.map(([count, noun]) => countOf(count, noun, pluralOf(noun))))).toBe("3 matches, 1 entry and 2 people");
   });
 });
+
+describe("pluralOf for the last part of a noun", () => {
+  it.each([
+    ["grandchild", "grandchildren"],
+    ["policeman", "policemen"],
+    ["policewoman", "policewomen"],
+    ["Chairperson", "Chairpeople"],
+    ["human", "humans"],
+    ["superhuman", "superhumans"],
+    ["German", "Germans"],
+    ["Roman", "Romans"],
+    ["Norman", "Normans"],
+    ["Ottoman", "Ottomans"],
+    ["talisman", "talismans"],
+    ["shaman", "shamans"],
+    ["caiman", "caimans"],
+    ["cayman", "caymans"],
+    ["doberman", "dobermans"],
+    ["brahman", "brahmans"],
+    ["tradesman", "tradesmen"],
+    ["tech", "techs"],
+    ["biotech", "biotechs"],
+    ["Czech", "Czechs"],
+    ["speech", "speeches"],
+    ["beech", "beeches"],
+  ])("%s gives %s", (one, many) => {
+    expect(pluralOf(one)).toBe(many);
+  });
+});
+
+describe("countOf for a count that rounds", () => {
+  it("takes the singular noun for a count that shows as 1", () => {
+    expect(countOf(0.9999, "site")).toBe("1 site");
+    expect(countOf(1.0001, "site")).toBe("1 site");
+    expect(countOf(0.999, "site")).toBe("0.999 sites");
+    expect(countOf(-1, "site")).toBe("-1 sites");
+  });
+});

@@ -203,3 +203,29 @@ describe("splitPassages", () => {
     }
   });
 });
+
+describe("splitPassages for rare texts", () => {
+  it("divides a text with no spaces at its words, for Chinese, Japanese and Thai", () => {
+    for (const sentence of ["東京都に住んでいます。", "我们明天去北京看朋友。", "ฉันรักภาษาไทยมาก"]) {
+      const text = sentence.repeat(40);
+      const passages = splitPassages(text, { maxWords: 20 });
+      expect(passages.length, sentence).toBeGreaterThan(5);
+      // The passages have each character of the text, and each passage but the last one is full.
+      expect(passages.map((passage) => passage.text).join("")).toBe(text);
+      for (const passage of passages.slice(0, -1)) expect(passage.words).toBe(20);
+    }
+  });
+
+  it("keeps the punctuation with a word, and a run of a script with spaces as one word", () => {
+    expect(splitPassages("「東京」へ。", { maxWords: 1 }).map((passage) => passage.text)).toEqual(["「東京」", "へ。"]);
+    expect(splitPassages("see 東京 now", { maxWords: 2 }).map((passage) => passage.text)).toEqual(["see 東京", "now"]);
+    expect(splitPassages("don't well-known https://example.com/a/b", { maxWords: 9 })[0]?.words).toBe(3);
+    expect(splitPassages("。。。", { maxWords: 9 })).toHaveLength(1);
+    expect(splitPassages("x".repeat(5000), { maxWords: 1 })).toHaveLength(1);
+  });
+
+  it("holds a paragraph of 200,000 words in one passage", () => {
+    const passages = splitPassages("ab ".repeat(200_000), { maxWords: 1_000_000 });
+    expect(passages.map((passage) => passage.words)).toEqual([200_000]);
+  });
+});

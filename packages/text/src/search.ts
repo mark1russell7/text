@@ -7,6 +7,9 @@
  * Each function has no I/O.
  */
 
+import type { RankScore } from "./rank.ts";
+import { segmenterOf } from "./segments.ts";
+
 /** The small final sigma. Unicode case folding changes it to the small sigma, so a word agrees in each position. */
 const FINAL_SIGMA = /ς/gu;
 /** The characters with no width: the soft hyphen, the zero-width space, the joiners and the byte order mark. */
@@ -44,6 +47,9 @@ export function searchKey(text: string): string {
   return plain.toLowerCase().toUpperCase().toLowerCase().replace(FINAL_SIGMA, "σ").normalize("NFKC");
 }
 
+/** The signs of a trade mark and of a service mark. NFKC changes them to the letters "TM" and "SM", and they are not a part of a name. */
+const MARK_SIGNS = /[\u2122\u2120]/gu;
+
 /** A run of characters that are not letters, marks or digits. */
 const NOT_A_WORD = /[^\p{L}\p{M}\p{N}]+/u;
 
@@ -51,7 +57,7 @@ const NOT_A_WORD = /[^\p{L}\p{M}\p{N}]+/u;
  * This function gives the match key of a name, for example the name of an organization. Two spellings of one name give
  * one key. The function does these steps:
  *
- * 1. It makes the search key of the name with `searchKey`.
+ * 1. It puts a space in place of each sign of a trade mark or a service mark. Then it makes the search key of the name with `searchKey`.
  * 2. It splits the key at each run of characters that are not letters, marks or digits. Thus punctuation and white space
  *    are not significant.
  * 3. It joins the words with the separator. The default separator is one space.
@@ -64,10 +70,23 @@ const NOT_A_WORD = /[^\p{L}\p{M}\p{N}]+/u;
  * @returns The match key of the name.
  */
 export function matchKey(text: string, separator = " "): string {
-  return searchKey(text)
+  return searchKey(text.replace(MARK_SIGNS, " "))
     .split(NOT_A_WORD)
     .filter((word) => word !== "")
     .join(separator);
+}
+
+/**
+ * This function gives the words of a search, as search keys. It makes the key of the search with `searchKey`. Then it splits the key at
+ * each run of white space. `wordSearch` and `typoSearch` of the entry `./typo` use it.
+ *
+ * @param query - The search, as a person types it.
+ * @returns The words, in their order. A search with no words gives an empty list.
+ */
+export function queryWords(query: string): string[] {
+  return searchKey(query)
+    .split(/\s+/u)
+    .filter((word) => word !== "");
 }
 
 /**
@@ -81,9 +100,7 @@ export function matchKey(text: string, separator = " "): string {
  * @returns The test of a text.
  */
 export function wordSearch(query: string): (text: string) => boolean {
-  const words = searchKey(query)
-    .split(/\s+/u)
-    .filter((word) => word !== "");
+  const words = queryWords(query);
   return (text) => {
     if (words.length === 0) return true;
     const key = searchKey(text);
@@ -94,15 +111,12 @@ export function wordSearch(query: string): (text: string) => boolean {
 /** The options of `searchWords`. Each option is a rule of the caller, for example a list of stop words of a language. */
 export interface WordOptions {
   /** The words that do not go in, as search keys. */
-  readonly stop?: ReadonlySet<string>;
+  readonly stop?: ReadonlySet<string> | undefined;
   /** The test of a word after the stop words. A word goes in only when the test gives true. */
-  readonly keep?: (word: string) => boolean;
+  readonly keep?: ((word: string) => boolean) | undefined;
   /** The change of a word that goes in, for example a cut of a plural ending. */
-  readonly stem?: (word: string) => string;
+  readonly stem?: ((word: string) => string) | undefined;
 }
-
-/** The word segmenter of `searchWords`. A segmenter is costly to make, so the module makes it one time, at the first use. */
-let wordSegmenter: Intl.Segmenter | undefined;
 
 /**
  * This function gives the words of a text, in their order, for a ranked search. The function does these steps:
@@ -119,8 +133,7 @@ let wordSegmenter: Intl.Segmenter | undefined;
  */
 export function searchWords(text: string, options: WordOptions = {}): string[] {
   const out: string[] = [];
-  wordSegmenter ??= new Intl.Segmenter("en", { granularity: "word" });
-  for (const segment of wordSegmenter.segment(searchKey(text))) {
+  for (const segment of segmenterOf("word", "en").segment(searchKey(text))) {
     if (!segment.isWordLike) continue;
     const word = segment.segment;
     if (options.stop?.has(word) || (options.keep && !options.keep(word))) continue;
@@ -186,7 +199,8 @@ export function termVector(words: readonly string[], idf: ReadonlyMap<string, nu
 /**
  * This function gives the cosine similarity of two vectors with a length of 1, from `termVector`. The similarity is the
  * sum of the products of the weights of each term in the two vectors. It is 0 when the vectors have no term in common.
- * The function clamps the sum to 0 to 1. Thus a vector with itself gives exactly 1, and not 1 plus a rounding error.
+ * The function clamps the sum to 0 to 1, so a rounding error gives no similarity above 1. A vector with itself can give a number
+ * that is less than 1 by a rounding error, so compare with a tolerance.
  *
  * @param a - The first vector.
  * @param b - The second vector.
@@ -199,13 +213,10 @@ export function cosineSimilarity(a: ReadonlyMap<string, number>, b: ReadonlyMap<
   return Math.min(1, Math.max(0, sum));
 }
 
-/** The score of one document of a corpus for a query. */
-export interface DocumentScore {
-  /** The position of the document in the corpus. */
-  readonly index: number;
-  /** The cosine similarity of the TF-IDF vectors of the document and of the query. */
-  readonly score: number;
-}
+export type { RankScore } from "./rank.ts";
+
+/** The score of one document of a corpus for a query: the cosine similarity of their TF-IDF vectors. */
+export type DocumentScore = RankScore;
 
 /**
  * This function ranks the documents of a corpus for a query with TF-IDF and the cosine similarity. It has no I/O.

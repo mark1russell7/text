@@ -5,6 +5,7 @@
 
 import { scanHtml } from "./html.ts";
 import { decodeReferences } from "./references.ts";
+import { foldSpace } from "./space.ts";
 
 /**
  * This function gives the plain text of a part of HTML, for a summary or a pattern. It is `scanHtml`, then `decodeReferences`.
@@ -22,6 +23,6 @@ import { decodeReferences } from "./references.ts";
  */
 export function plainText(html: string | undefined): string | undefined {
   if (html === undefined) return undefined;
-  const text = decodeReferences(scanHtml(html).text).replace(/\s+/g, " ").trim();
+  const text = foldSpace(decodeReferences(scanHtml(html).text));
   return text === "" ? undefined : text;
 }

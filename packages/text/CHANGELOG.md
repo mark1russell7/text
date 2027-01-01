@@ -210,6 +210,28 @@
   - A one-line text of a log or a notice can quote a damaged file (NUL bytes) or a terminal (escape codes). With the option, the result has no control character and no line end.
   - A repository of the owner has two local copies of this fold with a cut. They change to `foldSpace` with `controls` and `truncate` after this release.
 
+## 0.0.28
+
+PATCH: a new entry before 1.0. The new entry `@mark1russell7/text/chain` has `errorChain` and `ERROR_CHAIN_DEPTH`. The other entries do not change.
+
+- `errorChain(error)` gives the text of a thrown value and of each `cause` after it. The function `fetch` of Node.js throws "fetch failed", and only its cause tells the fault.
+- Each link gives its message, its code when the message does not hold it, and at most 3 errors of an `AggregateError`.
+- The function reads at most `ERROR_CHAIN_DEPTH` (5) causes, stops at a cycle and does not throw.
+
+## 0.0.27
+
+PATCH: a new entry before 1.0. The new entry `@mark1russell7/text/lines` has `textLines`. The other entries do not change.
+
+- `textLines(chunks, options)` gives the lines of a stream of UTF-8 bytes, one line at a time. A caller holds one line, not the whole text.
+- A line longer than `maxLineLength` stops the read.
+
+## 0.0.26
+
+PATCH: a new entry before 1.0. The new entry `@mark1russell7/text/english-search` has `ENGLISH_STOP_WORDS` and `sStem`. The other entries do not change.
+
+- `ENGLISH_STOP_WORDS` is a stop list for a search of English questions. Without it, a rank reads the words "what", "do" and "I" of a question.
+- `sStem` cuts the plural ending of a word with the S stemmer of Harman (1991), so a plural and its singular have one key.
+
 ## 0.0.25
 
 PATCH: a new entry before 1.0. The new entry `@mark1russell7/text/space` has `foldSpace`. The other entries do not change.
@@ -273,6 +295,13 @@ PATCH: a new export before 1.0. The new entry `@mark1russell7/text/print` has `c
 
 Runtime dependencies: no change against `0.0.18` (none).
 
+## 0.0.18
+
+PATCH: a new entry before 1.0. The new entry `@mark1russell7/text/passage` has `passageKey` and `findPassage`. The other entries do not change.
+
+- `findPassage(text, passage)` gives the span of a passage in a text, for example of a quote in its source.
+- `passageKey(text)` gives the key that the search compares.
+
 ## 0.0.17
 
 PATCH: a new export before 1.0. The new entry `@mark1russell7/text/shell` has `escapeShell`. The root entry does not change.
@@ -317,6 +346,13 @@ PATCH: new exports before 1.0. The new entry `@mark1russell7/text/search` has a 
 - `termVector(words, idf)` and `cosineSimilarity(a, b)` give the TF-IDF vector of a text and the similarity of two vectors.
 - `rankDocuments(corpus, query, form)` ranks the documents of a corpus for a query.
 - Property tests on seeded corpora: the order of the documents does not change a weight or a score. A term in each document has the plain weight 0.
+
+## 0.0.13
+
+PATCH: a new value of an option before 1.0. `truncate` and `pad` of the entry `./length` have the boundary `word`.
+
+- A cut with the boundary `word` keeps each word whole. The white space and the punctuation before the mark go out. When no word fits, the cut keeps the graphemes that fit.
+- `pad` with the boundary `word` adds only whole words of the fill.
 
 ## 0.0.12
 
@@ -419,6 +455,14 @@ PATCH: a new export before 1.0. The new entry `@mark1russell7/text/redact` has `
 - The function is in its own entry, so the root entry stays at 531 bytes. The entry `./redact` is 705 bytes after `esbuild` and `gzip` at level 9, and a test holds it at 800 bytes or fewer.
 
 Runtime dependencies: no change against `0.0.3` (none).
+
+## 0.0.3
+
+PATCH: new exports before 1.0. The root entry has `countOf`, `wordSearch` and `searchKey`.
+
+- `countOf` gives a count with a noun, for example "1 site" and "1,024 sites".
+- `wordSearch` gives the test of a search: a text agrees when it has each word, in any order and in any case.
+- `searchKey` gives the folded form that the test compares, with no rules of a locale.
 
 ## 0.0.2
 

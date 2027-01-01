@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { buildSync } from "esbuild";
@@ -98,45 +99,60 @@ import { describe, expect, it } from "vitest";
 // options of a command, and `redactValue` redacts the texts of a value. A secret that stays in a log costs more than these
 // bytes, so the code stays: `./redact` has 5606 bytes (3270 before). `./print` imports it and writes the causes of an error:
 // 5891 bytes (3800). Each new limit is the measure and a margin of 54 bytes.
-const ENTRIES = [
-  { entry: "root", file: "./index.ts", limit: 840 },
-  { entry: "redact", file: "./redact.ts", limit: 5660 },
-  { entry: "length", file: "./length.ts", limit: 850 },
-  { entry: "parts", file: "./parts.ts", limit: 450 },
-  { entry: "order", file: "./order.ts", limit: 400 },
-  { entry: "html", file: "./html.ts", limit: 1250 },
-  { entry: "references", file: "./references.ts", limit: 9000 },
-  { entry: "plain-text", file: "./plain-text.ts", limit: 9850 },
-  { entry: "english", file: "./english.ts", limit: 515 },
-  { entry: "search", file: "./search.ts", limit: 950 },
-  { entry: "typo", file: "./typo.ts", limit: 1180 },
-  { entry: "english-search", file: "./english-search.ts", limit: 450 },
-  { entry: "bm25", file: "./bm25.ts", limit: 950 },
-  { entry: "word-index", file: "./word-index.ts", limit: 3000 },
-  { entry: "word-pairs", file: "./word-pairs.ts", limit: 1300 },
-  { entry: "passage", file: "./passage.ts", limit: 1510 },
-  { entry: "shell", file: "./shell.ts", limit: 250 },
-  { entry: "space", file: "./space.ts", limit: 150 },
-  { entry: "class-names", file: "./class-names.ts", limit: 250 },
-  { entry: "join", file: "./join.ts", limit: 150 },
-  { entry: "links", file: "./links.ts", limit: 400 },
-  { entry: "base64", file: "./base64.ts", limit: 400 },
-  { entry: "template", file: "./template.ts", limit: 400 },
-  { entry: "print", file: "./print.ts", limit: 5945 },
-  { entry: "chain", file: "./chain.ts", limit: 650 },
-  { entry: "case", file: "./case.ts", limit: 450 },
-  { entry: "slug", file: "./slug.ts", limit: 300 },
-  { entry: "memo", file: "./memo.ts", limit: 980 },
-  { entry: "lines", file: "./lines.ts", limit: 850 },
-  { entry: "plural", file: "./plural.ts", limit: 750 },
-  { entry: "unicode", file: "./unicode.ts", limit: 450 },
-] as const;
+// The repairs of 72 findings change most entries. These predictions are from before the first measure: `.` 900, `./redact` 6900,
+// `./print` 7900, `./chain` 950, `./links` 500, `./html` 1350, `./length` 880, `./memo` 1000, `./english-search` 500, `./english` 540,
+// `./search` 1050, `./typo` 1280, `./bm25` 1200, `./word-index` 3700, `./word-pairs` 1550, `./passage` 1850, `./plural` 850, `./slug` 400,
+// `./template` 410 and `./plain-text` 9950 bytes. The entries `./vector` and `./css` had no limit before. Their predictions are 1900 and 500 bytes.
+/** The most bytes of each entry of `exports`. An entry with no limit fails the test. */
+const LIMITS: Readonly<Record<string, number>> = {
+  ".": 900,
+  "./redact": 6900,
+  "./length": 880,
+  "./parts": 450,
+  "./order": 400,
+  "./html": 1350,
+  "./references": 9000,
+  "./plain-text": 9950,
+  "./english": 540,
+  "./passage": 1850,
+  "./search": 1050,
+  "./typo": 1280,
+  "./english-search": 500,
+  "./bm25": 1200,
+  "./word-index": 3700,
+  "./word-pairs": 1550,
+  "./vector": 1900,
+  "./shell": 250,
+  "./space": 150,
+  "./class-names": 250,
+  "./join": 150,
+  "./css": 500,
+  "./links": 500,
+  "./base64": 400,
+  "./template": 410,
+  "./lines": 850,
+  "./chain": 950,
+  "./print": 7900,
+  "./case": 450,
+  "./slug": 400,
+  "./memo": 1000,
+  "./plural": 850,
+  "./unicode": 450,
+};
+
+const { exports } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { readonly exports: Readonly<Record<string, string>> };
+const ENTRIES = Object.entries(exports).filter(([, file]) => file.endsWith(".ts"));
 
 describe("the bytes of each entry", () => {
-  for (const { entry, file, limit } of ENTRIES) {
+  it("has a limit for each entry, and no limit of an entry that is gone", () => {
+    expect(Object.keys(LIMITS)).toEqual(ENTRIES.map(([entry]) => entry));
+  });
+
+  for (const [entry, file] of ENTRIES) {
+    const limit = LIMITS[entry] ?? 0;
     it(`${entry}: at most ${limit} bytes, bundled and minified by esbuild, at gzip level 9`, () => {
       const result = buildSync({
-        entryPoints: [fileURLToPath(new URL(file, import.meta.url))],
+        entryPoints: [fileURLToPath(new URL(`../${file}`, import.meta.url))],
         bundle: true,
         minify: true,
         treeShaking: true,
