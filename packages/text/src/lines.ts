@@ -48,9 +48,9 @@ export const DEFAULT_MAX_LINE_LENGTH = 1_048_576;
 /** The options of `textLines`. */
 export interface LineOptions {
   /** The longest line, in UTF-16 code units. A longer line stops the read with a `RangeError`. The default is `DEFAULT_MAX_LINE_LENGTH`. */
-  readonly maxLineLength?: number;
+  readonly maxLineLength?: number | undefined;
   /** True stops the read with a `TypeError` at bytes that are not UTF-8. The default `false` puts U+FFFD in place of them. */
-  readonly fatal?: boolean;
+  readonly fatal?: boolean | undefined;
 }
 
 /**

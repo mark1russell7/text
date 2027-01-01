@@ -1,10 +1,50 @@
 # @mark1russell7/text
 
-Plain text helpers in ten groups: the escapes of a text for five targets, the English word forms and a word search. The next three groups are the order of texts, the text of a thrown value and the removal of secrets. The last four are lengths with cuts and padding, marked parts, a scan of HTML and the case of a name.
+Plain text helpers with no dependency. Each entry is a small ES module of its own, so a bundle gets only the code that it uses.
+
+| Entry | Contents |
+| --- | --- |
+| [`.`](#mark1russell7text) | The escapes of five targets, a count with a noun, a word search and the text of a thrown value |
+| [`./redact`](#the-removal-of-secrets) | The removal of secrets, of the names in home folders and of the users of addresses |
+| [`./length`](#lengths-truncation-and-padding) | Lengths in three units, a cut with a mark, and padding |
+| [`./parts`](#marked-parts) | The marked parts of a text |
+| [`./order`](#the-order-of-texts) | The orders of texts by code units and by code points |
+| [`./html`](#a-scan-of-html) | A scan of HTML for its text and its start tags |
+| [`./references`](#the-decode-of-character-references) | The decode of the character references of HTML |
+| [`./plain-text`](#the-plain-text-of-html) | The plain text of HTML |
+| [`./english`](#english-word-forms) | A count, a list, an age and a duration in words |
+| [`./passage`](#a-passage-in-a-text) | A passage in a text, and the passages of a long text |
+| [`./search`](#a-ranked-search) | The search keys of a text, and a ranked search with TF-IDF |
+| [`./typo`](#a-search-that-forgives-a-typo) | A word search that forgives a typo |
+| [`./english-search`](#a-ranked-search) | A stop list and a stemmer for English |
+| [`./bm25`](#a-ranked-search-with-bm25) | A ranked search with BM25 |
+| [`./word-index`](#a-word-index-that-changes-one-document-at-a-time) | A word index that changes one document at a time, with marks and snippets |
+| [`./word-pairs`](#the-pairs-of-texts-with-the-same-words) | The pairs of texts with the same words |
+| [`./vector`](#a-ranked-search-by-meaning) | A rank of embedding vectors, and the fusion of ranks |
+| [`./shell`](#one-word-of-a-posix-shell) | One word of a POSIX shell |
+| [`./space`](#white-space) | The fold of white space |
+| [`./class-names`](#class-names) | The join of the class names of an element |
+| [`./join`](#the-parts-that-are-present) | The join of the parts that are present |
+| [`./css`](#a-color-in-a-rule-of-css) | A safe color and the property of a style key |
+| [`./links`](#the-web-links-of-a-plain-text) | The web links of a plain text |
+| [`./base64`](#bytes-as-base64) | A strict codec of base64 and base64url |
+| [`./template`](#the-variables-of-a-template) | The variables of a template |
+| [`./lines`](#lines-of-a-stream-of-bytes) | The lines of a stream of bytes, and the place of an index |
+| [`./chain`](#the-text-of-a-thrown-value) | The text of a thrown value and of its causes |
+| [`./print`](#the-output-of-a-command-line-tool) | The output of a command-line tool |
+| [`./case`](#the-case-of-a-name) | The case of a name |
+| [`./slug`](#the-slug-of-a-title) | The slug of a title |
+| [`./memo`](#a-memory-of-the-values-of-a-text) | A memory of the values of a text |
+| [`./plural`](#english-word-forms) | The plural form of a noun |
+| [`./unicode`](#the-bytes-and-the-characters-of-a-text) | The bytes of a text in UTF-8, and two patterns |
 
 ```sh
 pnpm add @mark1russell7/text
 ```
+
+A test runs each example of this page and compares each value with its comment.
+
+## The escapes
 
 | Function | Target | Changes |
 | --- | --- | --- |
@@ -21,14 +61,15 @@ import { escapeAttribute, escapeHtml, escapeMarkdown, escapeRegExp, escapeWorkfl
 escapeHtml("a < b & c"); // "a &lt; b &amp; c"
 escapeAttribute(`say "hi"`); // "say &quot;hi&quot;"
 new RegExp(`^${escapeRegExp("1+1=2?")}$`, "u").test("1+1=2?"); // true
-console.log(`::warning title=${escapeWorkflowProperty("a: b")}::${escapeWorkflowData("50%
-next")}`); // "::warning title=a%3A b::50%25%0Anext"
+console.log(`::warning title=${escapeWorkflowProperty("a: b")}::${escapeWorkflowData("50%\nnext")}`); // "::warning title=a%3A b::50%25%0Anext"
 escapeMarkdown("a | b *c*"); // "a \\| b \\*c\\*"
 ```
 
 ### One word of a POSIX shell
 
 `escapeShell(text)` gives one word that a POSIX shell reads as the text, with no expansion and no split into words. A text of safe characters only (letters, digits and `_ @ % + = : , . / -`) stays as it is. Each other text goes in single quotes, and each `'` becomes `'\''`. The empty text becomes `''`.
+
+A word that starts with `-`, for example `-rf`, is still an option of the command. Put `--` before a word from outside: `rm -- <word>`.
 
 The entry `@mark1russell7/text/shell` has `escapeShell`. The root entry does not have it, to keep its size.
 
@@ -50,7 +91,7 @@ escapeShell("$HOME"); // "'$HOME'"
 
 The function does not check that the text is a color. A browser ignores a declaration with a wrong color.
 
-The entry `@mark1russell7/text/css` has `cssColor` and `cssPropertyName`. The root entry does not have it, to keep its size.
+The entry `@mark1russell7/text/css` has `cssColor` and `cssPropertyName`. The root entry does not have them, to keep its size.
 
 ```ts
 import { cssColor } from "@mark1russell7/text/css";
@@ -99,7 +140,8 @@ The entry `@mark1russell7/text/class-names` has `classNames`. The root entry doe
 import { classNames } from "@mark1russell7/text/class-names";
 
 classNames("a", undefined, false, "", "b"); // "a b"
-classNames("menu", isOpen && "open"); // "menu open" when isOpen is true
+const isOpen: boolean = true;
+classNames("menu", isOpen && "open"); // "menu open"
 classNames(" card ", "\twide\n"); // "card wide"
 ```
 
@@ -113,7 +155,8 @@ The entry `@mark1russell7/text/join` has `joinPresent`.
 import { joinPresent } from "@mark1russell7/text/join";
 
 joinPresent(["3 files", undefined, "", "2 h ago"], " · "); // "3 files · 2 h ago"
-joinPresent([isOpen && "open", "new"], ", "); // "new" when isOpen is false
+const isOpen: boolean = false;
+joinPresent([isOpen && "open", "new"], ", "); // "new"
 ```
 
 ### The web links of a plain text
@@ -123,10 +166,11 @@ The entry `@mark1russell7/text/links` has `textLinks`. Since 0.0.35.
 `textLinks(text)` finds each URL that starts with `http://` or `https://`, with its place in the text. A page that shows a message makes a link of each one, and the text between them stays text.
 
 - A link ends at white space, `<`, `>`, `"` or a backtick.
-- The punctuation of a sentence after a link is not part of it: `.`, `,`, `:`, `;`, `!`, `?`, `'`, `*`, `_` and `~`.
+- It also ends at the punctuation of Chinese and Japanese, because these languages write no space after it.
+- The punctuation of a sentence after a link is not part of it. The characters are `.,:;!?'*_~…` and the typographic quotes.
 - A closing bracket at the end is part of the link only when the link has its opening bracket.
 
-The rules are those of the extended autolinks of GitHub Flavored Markdown.
+The rules start from the extended autolinks of GitHub Flavored Markdown. The doc comment of the function has the differences. One of them is that a link with no scheme, for example `www.example.com`, is not a link.
 
 ```ts
 import { textLinks } from "@mark1russell7/text/links";
@@ -154,7 +198,7 @@ import { decodeBase64, encodeBase64, encodeBase64Url } from "@mark1russell7/text
 
 encodeBase64(new Uint8Array([251, 255])); // "+/8="
 encodeBase64Url(new Uint8Array([251, 255])); // "-_8"
-decodeBase64("QQ=="); // the byte 65
+decodeBase64("QQ=="); // new Uint8Array([65])
 decodeBase64("QR=="); // undefined: `atob` reads it as the byte 65
 ```
 
@@ -217,6 +261,7 @@ upperFirst("the walls overlap."); // "The walls overlap."
 The entry `@mark1russell7/text/slug` has `slugOf(title, { max })`. It gives the text of a title for an address, a file name or an id. Since 0.0.50.
 
 - The slug has small ASCII letters and digits, with one hyphen between the words. A letter loses its accents.
+- A Latin letter with no accent to remove gives its ASCII letters: `Straße` gives `strasse`, and `Øl` gives `ol`.
 - A slug stops at `max` characters, 60 by default. It has no hyphen at its start or its end.
 - A title with no ASCII letter and no digit gives an empty text. Give it a different id.
 
@@ -243,11 +288,11 @@ import { graphemeCut, textMemo } from "@mark1russell7/text/memo";
 import { searchWords } from "@mark1russell7/text/search";
 
 const wordsOf = textMemo((text) => searchWords(text), { max: 1000 });
-wordsOf("The walls overlap"); // starts searchWords
-wordsOf("The walls overlap"); // gives the same list again
+wordsOf("The walls overlap"); // ["the", "walls", "overlap"]
+wordsOf("The walls overlap") === wordsOf("The walls overlap"); // true: the memo gives the same list
 
 const cut = graphemeCut(12);
-cut("a title with many words"); // at most 12 graphemes
+cut("a title with many words"); // "a title wit…"
 ```
 
 ## Lines of a stream of bytes
@@ -264,7 +309,10 @@ The entry `@mark1russell7/text/lines` has `textLines`. The root entry does not h
 ```ts
 import { textLines } from "@mark1russell7/text/lines";
 
-for await (const line of textLines(chunks)) console.log(line);
+const chunks = ["one\ntw", "o\n"].map((part) => new TextEncoder().encode(part));
+const lines: string[] = [];
+for await (const line of textLines(chunks)) lines.push(line);
+lines; // ["one", "two"]
 ```
 
 ### The line and the column of an index
@@ -286,9 +334,16 @@ placeAt("one\ntwo three", 8); // { line: 2, column: 5 }
 - `status(state, text)` writes `OK`, `INFO`, `WARN` or `FAIL` and the text. The state `fail` goes to `err`, and the other states go to `out`.
 - `warn(text)` writes `warning: ` and the text to `err`.
 - `error(thrown, context?)` writes the text of a thrown value, of its causes and of the errors of an `AggregateError` (`errorChain`) to `err`. A context comes before the text. It does not throw.
-- `json(value)` writes the value as JSON with two spaces, to `out`. It removes the secrets from each text and each key before it makes the JSON (`redactValue`). Thus the output is always JSON.
+- `json(value)` writes the value as JSON with two spaces, to `out`. A long list goes in groups of 1000 items. It removes the secrets from each text and each key before it makes the JSON (`redactValue`). Thus the output is always JSON.
 
 Before each write, the printer puts `[secret]` in place of each known secret of `secrets` (`redactSecrets`) and each shape of a token (`redactSecretShapes`). The option `shapes` gives other shapes. With `LOG_SHAPES` of `./redact`, a password in a URL and a value with the name of a secret go too.
+
+A text from outside cannot change the terminal or make a line of its own:
+
+- A control character goes as its escape, for example `\x1b`. A tab and a line end stay. With `colors: true`, the color and style sequences of a caller stay too.
+- Each line after the first of a message starts with two spaces. A cell of a table has one line.
+
+A reader can close the pipe before the tool ends, as `tool | head -1` does. The next write then gives the error `EPIPE`, and Node.js ends the tool with a stack trace. Call `endOnClosedPipe(process.stdout, () => process.exit(0))` one time at the start of the tool, and the tool ends with no trace.
 
 ```ts
 import { createPrinter } from "@mark1russell7/text/print";
@@ -302,7 +357,7 @@ The printer is for output that a person reads. A diagnostic of a library or a se
 
 ## English word forms
 
-`countOf(count, noun, plural?)` gives a count with a noun. Only the count 1 takes the singular noun. The default plural noun is the singular noun with "s" at the end.
+`countOf(count, noun, plural?)` gives a count with a noun. Only a count that shows as 1 takes the singular noun. The default plural noun is the singular noun with "s" at the end.
 
 ```ts
 import { countOf } from "@mark1russell7/text";
@@ -325,7 +380,7 @@ listOf(["a", "b", "c"]); // "a, b and c"
 listOf(["a", "b", "c"], { conjunction: "or", serialComma: true }); // "a, b, or c"
 ```
 
-`pluralOf(noun)` gives the plural form of a noun, for the third argument of `countOf`. The rule of the ending gives the form of most nouns, and a short list gives the common irregular nouns. Only the last word of the noun changes. The case of the letters stays, and an acronym gets a small "s".
+`pluralOf(noun)` gives the plural form of a noun, for the third argument of `countOf`. The rule of the ending gives the form of most nouns, and a short list gives the common irregular nouns. Only the last word of the noun changes, and a word as `policeman` gives `policemen`. The case of the letters stays, and an acronym gets a small "s".
 
 The entry `@mark1russell7/text/plural` has `pluralOf`. The other entries do not have it, to keep their size.
 
@@ -394,7 +449,7 @@ The entry `@mark1russell7/text/search` also ranks the documents of a corpus for 
 import { rankDocuments, searchWords } from "@mark1russell7/text/search";
 
 const corpus = ["The release gate", "The topic graph of the site", "A graph page"].map((text) => searchWords(text));
-rankDocuments(corpus, searchWords("topic graph")); // [{ index: 1, … }, { index: 2, … }, { index: 0, score: 0 }]
+rankDocuments(corpus, searchWords("topic graph")).map(({ index }) => index); // [1, 2, 0]
 ```
 
 ### A ranked search with BM25
@@ -403,6 +458,7 @@ The entry `@mark1russell7/text/bm25` ranks the documents of a corpus for a query
 
 - `bm25Index(corpus, { k1, b })` makes the index. The index is plain data, so a JSON copy of it gives the same ranks.
 - `bm25Rank(index, query)` gives the score of each document, best first. A tie keeps the order of the corpus.
+- With `{ hits: true }`, the result has only the documents with a score above 0. The option `limit` gives the most documents.
 - A document and a query are lists of words, for example from `searchWords` of the entry `./search`.
 
 ```ts
@@ -433,7 +489,8 @@ bm25RankTerms(tools, [[{ word: "boot" }]], { prefix: {} })[0]?.index; // 1
 The entry `@mark1russell7/text/word-pairs` tells how much two texts of a set have the same words. Use it to find two records that say the same thing. It uses BM25, so a rare word counts more than a common word. Since 0.0.50.
 
 - `wordPairs(texts)` takes a map from an id to the words of its text, and gives three functions.
-- `score(a, b)` gives `both` and `either`, from 0 to 1. `both` is 1 when each text has the words of the other. `either` is 1 when one text has the words of the other.
+- `score(a, b)` gives `both` and `either`, from 0 to 1. Two texts with the same words give 1 for the two numbers.
+- `either` is high when one text has the words of the other. It goes down with the length of the longer text, because BM25 divides by the length.
 - `score` also gives `words`, the count of the words of the shorter text, and `sameNumbers`. Two notes on different versions do not have the same numbers.
 - `near(id, count)` gives the ids of the texts with the most words of one text, best first.
 - `shared(a, b, count)` gives the words that two texts share, the rarest word first.
@@ -459,6 +516,7 @@ The entry `@mark1russell7/text/word-index` has a ranked search by words over man
 - `search(terms, { groups, ids, near })` gives each document that has each word of the search, the best BM25 score first.
 - A word of the search with two or more characters also agrees with each word that starts with it. With `near`, a word with a typo agrees too.
 - The counts for the rank come only from the documents that the search reads. Thus a hidden group does not change the rank.
+- Give `near` to `markRanges`, `termsIn` and `snippetOf` too, so that a word with a typo also has its mark.
 - `markRanges(text, terms)` gives the ranges of the agreeing words of a text. `snippetOf(field, terms, { max, lead })` cuts a field around its first mark.
 
 ```ts
@@ -493,9 +551,10 @@ typoSearch("bke")("A bike ride"); // false: a word of 3 code points gets no edit
 
 The entry `@mark1russell7/text/vector` ranks the documents of a corpus by the cosine of their embedding vectors. A model outside the package gives the vectors.
 
-- `vectorIndex(vectors)` makes the index. It keeps each unit vector as 8-bit codes with one scale. The cosine changes by approximately 0.01 or less.
+- `vectorIndex(vectors)` makes the index. It keeps each unit vector as 8-bit codes with one scale. For 384 numbers of a similar size, the cosine changes by less than 0.01. The doc comment has the bound.
 - `vectorRank(index, query)` gives the cosine of each document, best first. A tie keeps the order of the corpus.
 - `fuseRanks(ranks, { k, depth })` joins two or more ranks by reciprocal rank fusion, for example a BM25 rank and a vector rank.
+- Each document of a rank gets points. Thus give only the hits of a rank by words, with `{ hits: true }`.
 - `vectorIndexBytes(index)` and `vectorIndexOf(bytes)` write and read a binary form of the index, for a file of a build.
 
 ```ts
@@ -503,7 +562,7 @@ import { bm25Index, bm25Rank } from "@mark1russell7/text/bm25";
 import { fuseRanks, vectorIndex, vectorRank } from "@mark1russell7/text/vector";
 
 const meaning = vectorRank(vectorIndex([[1, 0.2], [0, 1]]), [1, 0]);
-const words = bm25Rank(bm25Index([["boil", "water"], ["store", "fuel"]]), ["boil"]);
+const words = bm25Rank(bm25Index([["boil", "water"], ["store", "fuel"]]), ["boil"], { hits: true });
 fuseRanks([words, meaning])[0]?.index; // 0
 ```
 
@@ -529,6 +588,7 @@ findPassage(text, "water boils at lower temperatures"); // { start: 0, end: 33 }
 `splitPassages(text, { maxWords, overlapWords })` divides a long text into passages for a search. Since 0.0.36.
 
 - A word is a run of characters that are not white space. A blank line separates two paragraphs.
+- Chinese, Japanese, Thai, Lao, Khmer and Burmese put no space between two words. There, `Intl.Segmenter` gives the words.
 - The function puts whole paragraphs into one passage up to `maxWords` words. The default is 120.
 - It cuts a longer paragraph into windows of `maxWords` words. Each window after the first repeats `overlapWords` words.
 - Each passage has its `index`, its span `start` and `end`, its `text` and its count of `words`.
@@ -538,9 +598,10 @@ import { splitPassages } from "@mark1russell7/text/passage";
 import { bm25Index, bm25Rank } from "@mark1russell7/text/bm25";
 import { searchWords } from "@mark1russell7/text/search";
 
-const passages = splitPassages(guide, { maxWords: 80 });
+const guide = "Boil the water for one minute.\n\nStore water in a cool place.";
+const passages = splitPassages(guide, { maxWords: 6 });
 const index = bm25Index(passages.map((p) => searchWords(p.text)));
-const best = passages[bm25Rank(index, searchWords("store water"))[0]?.index ?? 0];
+passages[bm25Rank(index, searchWords("store water"))[0]?.index ?? 0]?.text; // "Store water in a cool place."
 ```
 
 ## The order of texts
@@ -609,9 +670,10 @@ errorChain(new TypeError("fetch failed", { cause })); // "fetch failed: getaddri
 ```
 
 - Each link gives its message, its text `code` when the message does not hold it, and at most 3 errors of an `AggregateError`.
+- Each of these errors has its own code and causes. The text tells how many more there are, for example `and 2 more`.
 - A link with an empty message gives its code and its errors. A chain with no text at all gives the name of the error.
 - A colon and a space join the links. A link with the same text as the link before it does not repeat.
-- The function reads at most `ERROR_CHAIN_DEPTH` (5) causes, and it stops at a cause that it read before.
+- The function reads at most `ERROR_CHAIN_DEPTH` (5) causes, and it stops at a cause that it read before. The text then ends with `and more causes`.
 
 The entry `./chain` also has `errorCode(error, names?)`. It gives the first code in the same chain, or `undefined` for a chain with no code. It does not throw.
 
@@ -671,22 +733,29 @@ At each position, the function removes the longest form that agrees. Forms that 
 | `github-app-installation` | `ghs_` and 36 or more letters, digits, `_`, `-` and dots. The new form is `ghs_APPID_JWT`, with approximately 520 characters |
 | `npm` | `npm_` and 36 or more letters and digits |
 | `anthropic` | `sk-ant-` and 32 or more characters |
+| `openai` | `sk-proj-`, `sk-svcacct-`, `sk-admin-` or `sk-`, and 32 or more characters. Other services have this form too |
+| `stripe` | `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, also with `org_`, and 16 or more letters and digits. Also `whsec_` and 24 or more characters |
+| `google` | `AIza` and 35 or more characters |
+| `gitlab` | `glpat-`, `gldt-`, `glrt-`, `glcbt-`, `glptt-`, `glft-`, `glimt-`, `glagent-` or `gloas-`, and 20 or more characters |
+| `tailscale` | `tskey-`, one of `auth`, `api`, `client`, `scim` and `webhook`, and 16 or more characters |
+| `huggingface` | `hf_` or `api_org_`, and 30 or more letters and digits |
+| `jwt` | A JSON Web Token: `eyJ`, and three to five parts with a dot between them |
 | `aws-access-key` | `AKIA` or `ASIA`, and 16 capital letters and digits |
 | `slack` | `xapp-`, `xwfp-`, `xoxb-`, `xoxp-` and the other `xox` prefixes, also after `xoxe.`, and 10 or more characters |
 | `bearer` | `Bearer` and a value of 20 or more characters, as in an `Authorization` header or in a URL (`Bearer%20`) |
 | `private-key` | A `PRIVATE KEY` block, to its end line or to the end of the text |
 
-The source of each shape, with the date of the read, is a comment at the shape in `redact.ts`. Most sources give only the prefix, so the least length is a rule of this package.
+The file `test/secret-shape-sources.json` has the source of each shape, with the date of the read. Most sources give only the prefix, so the least length is a rule of this package.
 
 A token can start directly after an escape. Examples are `\n` or `\u001b` of a JSON string, `%3D` of a URL, and a color code of a terminal. A token directly after a different letter or digit is not a match.
 
 `SECRET_SHAPES` is the catalog. Each `SecretShape` has `id`, `label` and `pattern`, and it can have `anchors`. To find more shapes, give your own list. `redactSecretShapes(text, options?)` puts a mark in place of each match. Matches that overlap give one mark. `RedactShapeOptions` has `mark` and `shapes`.
 
-`findSecretShapesInValue(value, shapes?, options?)` examines each string of a value, for example the body of a JSON document. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text, because a match in that text can go over the end of a string. To redact a value, use `redactValue`.
+`findSecretShapesInValue(value, shapes?, options?)` examines each string of a value, for example the body of a JSON document. It also reads a `Map`, a `Set` and the message, the stack and the causes of an `Error`. With the shapes of a context, it reads the name of each field too. Each match also gives `path`, the keys and indexes to its string, and `inKey`. Do not examine the JSON text, because a match in that text can go over the end of a string. To redact a value, use `redactValue`.
 
 The option `skipKeys` names the keys that the scan skips at each level, with each value under them. Use it for a field with bytes in Base64, for example a signature. Such a text can have the shape of a token. Since 0.0.50.
 
-`anchors` are the fixed texts of a shape, for example `ghp_`, or `AKIA` and `ASIA`. Each match of the pattern holds one or more of them, so a text with none of them has no match. Use them in a filter, for example in a database query, before the patterns run. If the pattern has the flag `i`, as for `bearer`, compare with no case. Each shape of `SECRET_SHAPES` has anchors. The shapes of `CONTEXT_SHAPES` have none, so examine each text for them.
+`anchors` are the fixed texts of a shape, for example `ghp_`, or `AKIA` and `ASIA`. Each match of the pattern holds one or more of them, so a text with none of them has no match. Use them in a filter, for example in a database query, before the patterns run. If the pattern has the flag `i`, as for `bearer`, compare with no case. Each shape of `SECRET_SHAPES` has anchors, and `findSecretShapes` reads them in one pass over the text. Thus more shapes in the catalog do not cost one more pass each. The shapes of `CONTEXT_SHAPES` have none, so examine each text for them.
 
 ```ts
 import { findSecretShapes, redactSecretShapes } from "@mark1russell7/text/redact";
@@ -708,6 +777,7 @@ To refuse a text, use `REFUSE_SHAPES` (the next section).
 | `secret-parameter` | The value after a name of a secret and `=` or `:`, for example `?access_token=v`, `GITHUB_TOKEN=v`, `"apiKey": "v"` and `X-Api-Key: v` |
 | `secret-flag` | The value after a flag with a name of a secret and a space, for example `--password v`. A value that starts with `-`, `<`, `>` or `\|` is not a match |
 | `url-password` | The password in `scheme://user:password@host` |
+| `url-user` | A token as the user in `scheme://token@host`: 16 or more characters with a letter and a digit |
 | `authorization` | The credential of an `Authorization` or `Proxy-Authorization` header, after its scheme. An unknown scheme goes with the credential |
 | `cookie` | The full value of a `Cookie` or `Set-Cookie` header |
 | `user-password` | The password of `user:password` after the curl flag `-u`, `--user` or `--proxy-user`. After the word `curl`, also `-uuser:v` and `-su user:v` |
@@ -788,13 +858,13 @@ A path in a log line or a crawled document can hold the home folder of a person.
 | Linux | `/home/<name>`, `/var/home/<name>` | `/home/`, also directly after `/var` |
 | Windows in WSL, Git Bash and Cygwin | `/mnt/c/Users/<name>`, `/c/Users/<name>`, `/cygdrive/c/Users/<name>` | `/Users/` directly after a drive letter in either case, with `/mnt`, `/cygdrive` or no folder before it |
 
-A name stops at a slash, a space, a quote or a character that a path does not have. Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a digit, `_`, `.`, `~` and `-`. Thus the function does not change `~/home/x`.
+A name stops at a slash, a space, a quote or a character that a path does not have. After a drive letter and a colon, a name can have spaces when the path goes on after it: `C:\Users\<first> <last>\src`. Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a digit, `_`, `.`, `~` and `-`. Thus the function does not change `~/home/x`.
 
-`ANONYMOUS_HOME_NAMES` has the names that name no person, for example `runner`, `ubuntu` and `user`. The function keeps them, in each case.
+`ANONYMOUS_HOME_NAMES` has the names that name no person, for example `runner`, `ubuntu` and `user`. The function keeps them, in each case. Periods after such a name do not count, because they can end a sentence.
 
 `RedactHomeOptions` has `mark` and `anonymous`. The default mark is `<user>`. `anonymous` adds names to the list. With the default mark, a second redaction changes nothing.
 
-`findHomeFolders(text, options?)` gives each folder that the redaction changes, with its span and the span of its name. The list is the list of the rule `no-local-paths` of `@mark1russell7/conventions`. The forms are the forms of that rule, with `/var/home` and the drive folders of WSL, Git Bash and Cygwin. The function does not decode a URL-encoded path.
+`findHomeFolders(text, options?)` gives each folder that the redaction changes, with its span and the span of its name. This package has the one copy of the forms and of the names. A rule that refuses a home folder in a file imports them. The function does not decode a URL-encoded path.
 
 ```ts
 import { findHomeFolders, redactHomeFolders } from "@mark1russell7/text/redact";
@@ -811,7 +881,8 @@ findHomeFolders(log); // [{ start: 3, nameStart: 9, end: 13, name: "alex" }]
 A command or a log line can name a person in an address `user@host`. `redactAddressUsers(text, options?)` puts a mark in place of the user of each address. Examples are an email address, the target of `ssh` and the user part of a URL. The host stays. Since 0.0.50.
 
 - The function keeps `git` and the names of `ANONYMOUS_HOME_NAMES`. The options are the options of `redactHomeFolders`.
-- The name and the password of a URL give one mark.
+- The name and the password of a URL give one mark. The form `user%40host` of a URL and a host in brackets agree too.
+- A user has letters, digits and the characters `._%+-!#'*^~`. Each other character ends the user, because it separates the words of a command.
 - A package with its version has the same form, so `vitest@5` also changes. A scope, for example `@types/node`, stays.
 
 ```ts
@@ -840,7 +911,8 @@ import { pad, textLength, truncate } from "@mark1russell7/text/length";
 
 textLength("🇯🇵 ok", "grapheme"); // 4
 truncate("Water main break on Elm Road", 12); // "Water main …"
-truncate(title, 250, { unit: "code-point" }); // 250 code points or fewer, with "…" at the end
+truncate("Water main break on Elm Road", 12, { boundary: "word" }); // "Water main…": the last word is whole
+truncate("😀😀😀", 2, { unit: "code-point" }); // "😀…"
 truncate("ab🇯🇵cd", 5); // "ab…": the cut does not break the flag
 truncate("ab🇯🇵cd", 5, { boundary: "code-point" }); // "ab🇯…"
 truncate("hello", 2, { mark: "..." }); // "he": the mark is longer than max, so the result has no mark
@@ -853,6 +925,7 @@ pad("ab", 5, { fill: "😀" }); // "ab😀": the emoji has two code units, so on
 
 - A text with `max` units or fewer comes back as it is, with no mark.
 - The cut keeps each grapheme whole by default. With `boundary: "code-point"`, the cut keeps only each surrogate pair whole. The unit `grapheme` always keeps each grapheme whole.
+- With `boundary: "word"`, the cut keeps each word whole, and no space or punctuation comes before the mark. When no word fits, the cut keeps the graphemes that fit.
 - The result has `max` units or fewer, with the mark. A grapheme that does not fit goes out, so the result can be shorter than `max`.
 - When the mark has more units than `max`, the result has no mark. It is the start of the text, with `max` units or fewer. Thus `truncate("hello", 0)` gives "".
 - A `max` that is not an integer of 0 or more gives a `RangeError`. A unit or a boundary that is not in its type also gives a `RangeError`.
@@ -980,7 +1053,7 @@ The same search gave 20 copies of a count with a noun and 6 copies of a list wit
 - `countOf` knows no irregular plural. For each noun that does not add "s", give the plural noun, for example from `pluralOf`.
 - `pluralOf` knows only the irregular nouns of its list. It does not find that a noun is plural already: `sites` gives `siteses`.
 - `pluralOf` uses the most common form of software texts: `index` gives `indexes`, not `indices`.
-- `createPrinter` does not color the output and does not wrap a long line.
+- `createPrinter` adds no color to the output and does not wrap a long line.
 - `listOf` does not change the parts. A part with a comma makes a list that a reader cannot split again.
 - `errorMessage` gives only the message. It gives the name of an error only for an empty message. It does not give the `cause` or the stack. `errorChain` gives the causes.
 - `redactSecrets` removes only the forms in its table. A secret in a different encoding, for example hexadecimal, stays. So does a part of a secret, for example in a text that a limit cut.

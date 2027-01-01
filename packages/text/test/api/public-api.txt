@@ -21,21 +21,21 @@ wordSearch: .#wordSearch
 
 ANONYMOUS_HOME_NAMES: ./redact#ANONYMOUS_HOME_NAMES
 CONTEXT_SHAPES: ./redact#CONTEXT_SHAPES
-HomeFolderMatch: ./redact#HomeFolderMatch
-HomeFolderOptions: ./redact#HomeFolderOptions
+type HomeFolderMatch: ./redact#HomeFolderMatch
+type HomeFolderOptions: ./redact#HomeFolderOptions
 LOG_SHAPES: ./redact#LOG_SHAPES
 REFUSE_SHAPES: ./redact#REFUSE_SHAPES
-RedactHomeOptions: ./redact#RedactHomeOptions
-RedactOptions: ./redact#RedactOptions
-RedactShapeOptions: ./redact#RedactShapeOptions
-RedactValueOptions: ./redact#RedactValueOptions
+type RedactHomeOptions: ./redact#RedactHomeOptions
+type RedactOptions: ./redact#RedactOptions
+type RedactShapeOptions: ./redact#RedactShapeOptions
+type RedactValueOptions: ./redact#RedactValueOptions
 SECRET_SHAPES: ./redact#SECRET_SHAPES
-Secret: ./redact#Secret
-SecretNameOptions: ./redact#SecretNameOptions
-SecretShape: ./redact#SecretShape
-SecretShapeMatch: ./redact#SecretShapeMatch
-ValueScanOptions: ./redact#ValueScanOptions
-ValueShapeMatch: ./redact#ValueShapeMatch
+type Secret: ./redact#Secret
+type SecretNameOptions: ./redact#SecretNameOptions
+type SecretShape: ./redact#SecretShape
+type SecretShapeMatch: ./redact#SecretShapeMatch
+type ValueScanOptions: ./redact#ValueScanOptions
+type ValueShapeMatch: ./redact#ValueShapeMatch
 contextShapes: ./redact#contextShapes
 findHomeFolders: ./redact#findHomeFolders
 findSecretShapes: ./redact#findSecretShapes
@@ -107,10 +107,12 @@ splitPassages: ./passage#splitPassages
 
 DocumentScore: ./search#DocumentScore
 IdfForm: ./search#IdfForm
+type RankScore: ./search#RankScore
 WordOptions: ./search#WordOptions
 cosineSimilarity: ./search#cosineSimilarity
 inverseDocumentFrequency: ./search#inverseDocumentFrequency
 matchKey: ./search#matchKey
+queryWords: ./search#queryWords
 rankDocuments: ./search#rankDocuments
 rankerOf: ./search#rankerOf
 searchKey: .#searchKey
@@ -132,11 +134,14 @@ sStem: ./english-search#sStem
 
 ## ./bm25 (build/bm25.d.ts): names
 
+BM25_B: ./bm25#BM25_B
 BM25_FORMAT: ./bm25#BM25_FORMAT
+BM25_K1: ./bm25#BM25_K1
 Bm25Form: ./bm25#Bm25Form
 Bm25Index: ./bm25#Bm25Index
 Bm25Options: ./bm25#Bm25Options
 Bm25Prefix: ./bm25#Bm25Prefix
+Bm25RankOptions: ./bm25#Bm25RankOptions
 Bm25Score: ./bm25#Bm25Score
 Bm25Term: ./bm25#Bm25Term
 Bm25TermOptions: ./bm25#Bm25TermOptions
@@ -146,6 +151,7 @@ bm25RankTerms: ./bm25#bm25RankTerms
 
 ## ./word-index (build/word-index.d.ts): names
 
+AgreeOptions: ./word-index#AgreeOptions
 SNIPPET_LEAD: ./word-index#SNIPPET_LEAD
 SNIPPET_MAX: ./word-index#SNIPPET_MAX
 Snippet: ./word-index#Snippet
@@ -173,7 +179,7 @@ wordPairs: ./word-pairs#wordPairs
 ## ./vector (build/vector.d.ts): names
 
 FuseOptions: ./vector#FuseOptions
-RankScore: ./vector#RankScore
+type RankScore: ./search#RankScore
 VECTOR_FORMAT: ./vector#VECTOR_FORMAT
 VectorIndex: ./vector#VectorIndex
 fuseRanks: ./vector#fuseRanks
@@ -243,12 +249,14 @@ errorCode: ./chain#errorCode
 ## ./print (build/print.d.ts): names
 
 ColumnAlign: ./print#ColumnAlign
+ErrorSource: ./print#ErrorSource
 Printer: ./print#Printer
 PrinterOptions: ./print#PrinterOptions
 StatusState: ./print#StatusState
 TableOptions: ./print#TableOptions
 TextSink: ./print#TextSink
 createPrinter: ./print#createPrinter
+endOnClosedPipe: ./print#endOnClosedPipe
 
 ## ./case (build/case.d.ts): names
 
@@ -332,8 +340,14 @@ export declare function encodeBase64(bytes: Uint8Array): string;
 ### ./base64#encodeBase64Url
 export declare function encodeBase64Url(bytes: Uint8Array): string;
 
+### ./bm25#BM25_B
+export declare const BM25_B = .75;
+
 ### ./bm25#BM25_FORMAT
 export declare const BM25_FORMAT = "bm25/1";
+
+### ./bm25#BM25_K1
+export declare const BM25_K1 = 1.2;
 
 ### ./bm25#Bm25Form
 export interface Bm25Form {
@@ -353,8 +367,8 @@ export interface Bm25Index {
 
 ### ./bm25#Bm25Options
 export interface Bm25Options {
-  readonly k1?: number;
-  readonly b?: number;
+  readonly k1?: number | undefined;
+  readonly b?: number | undefined;
 }
 
 ### ./bm25#Bm25Prefix
@@ -363,17 +377,20 @@ export interface Bm25Prefix {
   readonly min?: number | undefined;
 }
 
-### ./bm25#Bm25Score
-export interface Bm25Score {
-  readonly index: number;
-  readonly score: number;
+### ./bm25#Bm25RankOptions
+export interface Bm25RankOptions {
+  readonly hits?: boolean | undefined;
+  readonly limit?: number | undefined;
 }
+
+### ./bm25#Bm25Score
+export type Bm25Score = RankScore;
 
 ### ./bm25#Bm25Term
 export type Bm25Term = readonly Bm25Form[];
 
 ### ./bm25#Bm25TermOptions
-export interface Bm25TermOptions {
+export interface Bm25TermOptions extends Bm25RankOptions {
   readonly prefix?: Bm25Prefix | undefined;
 }
 
@@ -381,7 +398,7 @@ export interface Bm25TermOptions {
 export declare function bm25Index(corpus: readonly (readonly string[])[], options?: Bm25Options): Bm25Index;
 
 ### ./bm25#bm25Rank
-export declare function bm25Rank(index: Bm25Index, query: readonly string[]): Bm25Score[];
+export declare function bm25Rank(index: Bm25Index, query: readonly string[], options?: Bm25RankOptions): Bm25Score[];
 
 ### ./bm25#bm25RankTerms
 export declare function bm25RankTerms(index: Bm25Index, terms: readonly Bm25Term[], options?: Bm25TermOptions): Bm25Score[];
@@ -433,8 +450,8 @@ export declare function cssPropertyName(key: string): string;
 
 ### ./english#ListOptions
 export interface ListOptions {
-  readonly conjunction?: string;
-  readonly serialComma?: boolean;
+  readonly conjunction?: string | undefined;
+  readonly serialComma?: boolean | undefined;
 }
 
 ### ./english#agoOf
@@ -450,7 +467,7 @@ export declare function listOf(parts: readonly string[], options?: ListOptions):
 export declare const ENGLISH_STOP_WORDS: ReadonlySet<string>;
 
 ### ./english-search#sStem
-export declare function sStem(word: string): string;
+export declare function sStem(key: string): string;
 
 ### ./html#HTML_SKIP
 export declare const HTML_SKIP: readonly string[];
@@ -470,8 +487,8 @@ export interface HtmlScan {
 
 ### ./html#HtmlScanOptions
 export interface HtmlScanOptions {
-  readonly skip?: readonly string[];
-  readonly decodeAttribute?: (value: string) => string;
+  readonly skip?: readonly string[] | undefined;
+  readonly decodeAttribute?: ((value: string) => string) | undefined;
 }
 
 ### ./html#scanHtml
@@ -485,10 +502,10 @@ export declare function joinPresent(parts: Iterable<JoinPart>, separator: string
 
 ### ./length#PadOptions
 export interface PadOptions {
-  readonly unit?: TextUnit;
-  readonly boundary?: TextBoundary;
-  readonly fill?: string;
-  readonly side?: "start" | "end" | "both";
+  readonly unit?: TextUnit | undefined;
+  readonly boundary?: TextBoundary | undefined;
+  readonly fill?: string | undefined;
+  readonly side?: "start" | "end" | "both" | undefined;
 }
 
 ### ./length#TextBoundary
@@ -499,9 +516,9 @@ export type TextUnit = "code-unit" | "code-point" | "grapheme";
 
 ### ./length#TruncateOptions
 export interface TruncateOptions {
-  readonly unit?: TextUnit;
-  readonly boundary?: TextBoundary;
-  readonly mark?: string;
+  readonly unit?: TextUnit | undefined;
+  readonly boundary?: TextBoundary | undefined;
+  readonly mark?: string | undefined;
 }
 
 ### ./length#pad
@@ -518,8 +535,8 @@ export declare const DEFAULT_MAX_LINE_LENGTH = 1048576;
 
 ### ./lines#LineOptions
 export interface LineOptions {
-  readonly maxLineLength?: number;
-  readonly fatal?: boolean;
+  readonly maxLineLength?: number | undefined;
+  readonly fatal?: boolean | undefined;
 }
 
 ### ./lines#TextPlace
@@ -555,7 +572,7 @@ export interface TextMemo<T> {
 
 ### ./memo#TextMemoOptions
 export interface TextMemoOptions {
-  readonly max?: number;
+  readonly max?: number | undefined;
 }
 
 ### ./memo#graphemeCut
@@ -590,8 +607,8 @@ export interface PassageSpan {
 
 ### ./passage#SplitOptions
 export interface SplitOptions {
-  readonly maxWords?: number;
-  readonly overlapWords?: number;
+  readonly maxWords?: number | undefined;
+  readonly overlapWords?: number | undefined;
 }
 
 ### ./passage#TextPassage
@@ -624,6 +641,11 @@ export declare function pluralOf(noun: string): string;
 ### ./print#ColumnAlign
 export type ColumnAlign = "start" | "end";
 
+### ./print#ErrorSource
+export interface ErrorSource {
+  on(event: "error", listener: (error: unknown) => void): unknown;
+}
+
 ### ./print#Printer
 export interface Printer {
   line(text?: string): void;
@@ -637,9 +659,10 @@ export interface Printer {
 ### ./print#PrinterOptions
 export interface PrinterOptions {
   readonly out: TextSink;
-  readonly err?: TextSink;
-  readonly secrets?: readonly Secret[];
-  readonly shapes?: readonly SecretShape[];
+  readonly err?: TextSink | undefined;
+  readonly secrets?: readonly Secret[] | undefined;
+  readonly shapes?: readonly SecretShape[] | undefined;
+  readonly colors?: boolean | undefined;
 }
 
 ### ./print#StatusState
@@ -647,9 +670,9 @@ export type StatusState = "ok" | "fail" | "warn" | "info";
 
 ### ./print#TableOptions
 export interface TableOptions {
-  readonly head?: readonly string[];
-  readonly align?: readonly ColumnAlign[];
-  readonly gap?: string;
+  readonly head?: readonly string[] | undefined;
+  readonly align?: readonly ColumnAlign[] | undefined;
+  readonly gap?: string | undefined;
 }
 
 ### ./print#TextSink
@@ -660,6 +683,9 @@ export interface TextSink {
 ### ./print#createPrinter
 export declare function createPrinter(options: PrinterOptions): Printer;
 
+### ./print#endOnClosedPipe
+export declare function endOnClosedPipe(out: ErrorSource, end: () => void): void;
+
 ### ./redact#ANONYMOUS_HOME_NAMES
 export declare const ANONYMOUS_HOME_NAMES: readonly string[];
 
@@ -667,7 +693,7 @@ export declare const ANONYMOUS_HOME_NAMES: readonly string[];
 export declare const CONTEXT_SHAPES: readonly SecretShape[];
 
 ### ./redact#HomeFolderMatch
-export interface HomeFolderMatch {
+interface HomeFolderMatch {
   readonly start: number;
   readonly nameStart: number;
   readonly end: number;
@@ -675,8 +701,8 @@ export interface HomeFolderMatch {
 }
 
 ### ./redact#HomeFolderOptions
-export interface HomeFolderOptions {
-  readonly anonymous?: readonly string[];
+interface HomeFolderOptions {
+  readonly anonymous?: readonly string[] | undefined;
 }
 
 ### ./redact#LOG_SHAPES
@@ -686,23 +712,23 @@ export declare const LOG_SHAPES: readonly SecretShape[];
 export declare const REFUSE_SHAPES: readonly SecretShape[];
 
 ### ./redact#RedactHomeOptions
-export interface RedactHomeOptions extends HomeFolderOptions {
-  readonly mark?: string;
+interface RedactHomeOptions extends HomeFolderOptions {
+  readonly mark?: string | undefined;
 }
 
 ### ./redact#RedactOptions
 export interface RedactOptions {
-  readonly mark?: string;
+  readonly mark?: string | undefined;
 }
 
 ### ./redact#RedactShapeOptions
 export interface RedactShapeOptions extends RedactOptions {
-  readonly shapes?: readonly SecretShape[];
+  readonly shapes?: readonly SecretShape[] | undefined;
 }
 
 ### ./redact#RedactValueOptions
-export interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions {
-  readonly secrets?: readonly Secret[];
+interface RedactValueOptions extends RedactShapeOptions, ValueScanOptions {
+  readonly secrets?: readonly Secret[] | undefined;
 }
 
 ### ./redact#SECRET_SHAPES
@@ -716,7 +742,7 @@ export type Secret = string | {
 
 ### ./redact#SecretNameOptions
 export interface SecretNameOptions {
-  readonly names?: readonly string[];
+  readonly names?: readonly string[] | undefined;
 }
 
 ### ./redact#SecretShape
@@ -735,12 +761,12 @@ export interface SecretShapeMatch {
 }
 
 ### ./redact#ValueScanOptions
-export interface ValueScanOptions {
-  readonly skipKeys?: readonly string[];
+interface ValueScanOptions {
+  readonly skipKeys?: readonly string[] | undefined;
 }
 
 ### ./redact#ValueShapeMatch
-export interface ValueShapeMatch extends SecretShapeMatch {
+interface ValueShapeMatch extends SecretShapeMatch {
   readonly path: readonly (string | number)[];
   readonly inKey: boolean;
 }
@@ -777,26 +803,29 @@ export declare function redactValue(value: unknown, options?: RedactValueOptions
 
 ### ./references#ReferenceOptions
 export interface ReferenceOptions {
-  readonly in?: "content" | "attribute";
+  readonly in?: "content" | "attribute" | undefined;
 }
 
 ### ./references#decodeReferences
 export declare function decodeReferences(text: string, options?: ReferenceOptions): string;
 
 ### ./search#DocumentScore
-export interface DocumentScore {
-  readonly index: number;
-  readonly score: number;
-}
+export type DocumentScore = RankScore;
 
 ### ./search#IdfForm
 export type IdfForm = "plain" | "smooth";
 
+### ./search#RankScore
+export interface RankScore {
+  readonly index: number;
+  readonly score: number;
+}
+
 ### ./search#WordOptions
 export interface WordOptions {
-  readonly stop?: ReadonlySet<string>;
-  readonly keep?: (word: string) => boolean;
-  readonly stem?: (word: string) => string;
+  readonly stop?: ReadonlySet<string> | undefined;
+  readonly keep?: ((word: string) => boolean) | undefined;
+  readonly stem?: ((word: string) => string) | undefined;
 }
 
 ### ./search#cosineSimilarity
@@ -807,6 +836,9 @@ export declare function inverseDocumentFrequency(documents: readonly (readonly s
 
 ### ./search#matchKey
 export declare function matchKey(text: string, separator?: string): string;
+
+### ./search#queryWords
+export declare function queryWords(query: string): string[];
 
 ### ./search#rankDocuments
 export declare function rankDocuments(corpus: readonly (readonly string[])[], query: readonly string[], form?: IdfForm): DocumentScore[];
@@ -825,7 +857,7 @@ export declare function escapeShell(text: string): string;
 
 ### ./slug#SlugOptions
 export interface SlugOptions {
-  readonly max?: number;
+  readonly max?: number | undefined;
 }
 
 ### ./slug#slugOf
@@ -833,7 +865,7 @@ export declare function slugOf(title: string, options?: SlugOptions): string;
 
 ### ./space#FoldSpaceOptions
 export interface FoldSpaceOptions {
-  readonly controls?: boolean;
+  readonly controls?: boolean | undefined;
 }
 
 ### ./space#foldSpace
@@ -859,8 +891,8 @@ export declare function templateVariables(template: string): TemplateVariable[];
 
 ### ./typo#TypoOptions
 export interface TypoOptions {
-  readonly one?: number;
-  readonly two?: number;
+  readonly one?: number | undefined;
+  readonly two?: number | undefined;
 }
 
 ### ./typo#editDistance
@@ -883,14 +915,8 @@ export declare function utf8Size(text: string): number;
 
 ### ./vector#FuseOptions
 export interface FuseOptions {
-  readonly k?: number;
-  readonly depth?: number;
-}
-
-### ./vector#RankScore
-export interface RankScore {
-  readonly index: number;
-  readonly score: number;
+  readonly k?: number | undefined;
+  readonly depth?: number | undefined;
 }
 
 ### ./vector#VECTOR_FORMAT
@@ -924,6 +950,11 @@ export declare function vectorIndexOf(bytes: Uint8Array): VectorIndex;
 ### ./vector#vectorRank
 export declare function vectorRank(index: VectorIndex, query: ArrayLike<number>): RankScore[];
 
+### ./word-index#AgreeOptions
+export interface AgreeOptions {
+  readonly near?: boolean | undefined;
+}
+
 ### ./word-index#SNIPPET_LEAD
 export declare const SNIPPET_LEAD = 50;
 
@@ -937,9 +968,9 @@ export interface Snippet {
 }
 
 ### ./word-index#SnippetOptions
-export interface SnippetOptions {
-  readonly max?: number;
-  readonly lead?: number;
+export interface SnippetOptions extends AgreeOptions {
+  readonly max?: number | undefined;
+  readonly lead?: number | undefined;
 }
 
 ### ./word-index#TextMark
@@ -982,7 +1013,7 @@ export interface WordSearchOptions {
 }
 
 ### ./word-index#markRanges
-export declare function markRanges(text: string, terms: readonly string[]): TextMark[];
+export declare function markRanges(text: string, terms: readonly string[], options?: AgreeOptions): TextMark[];
 
 ### ./word-index#searchTerms
 export declare function searchTerms(query: string, max: number): string[];
@@ -991,7 +1022,7 @@ export declare function searchTerms(query: string, max: number): string[];
 export declare function snippetOf(field: string, terms: readonly string[], options?: SnippetOptions): Snippet;
 
 ### ./word-index#termsIn
-export declare function termsIn(text: string, terms: readonly string[]): number;
+export declare function termsIn(text: string, terms: readonly string[], options?: AgreeOptions): number;
 
 ### ./word-index#textWords
 export declare function textWords(text: string): string[];

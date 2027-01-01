@@ -192,3 +192,10 @@ describe("fillTemplate laws", () => {
     );
   });
 });
+
+describe("the format percentencode", () => {
+  it("does not throw for a lone surrogate", () => {
+    expect(fillTemplate("?q=${q:percentencode}", { q: "a\ud800b" })).toBe("?q=a%EF%BF%BDb");
+    expect(fillTemplate("?q=${q:percentencode}", { q: "\u{1F600}" })).toBe("?q=%F0%9F%98%80");
+  });
+});

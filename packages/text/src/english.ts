@@ -4,9 +4,9 @@
  */
 
 /**
- * This function gives a count with a noun, for example "1 site" or "1,024 sites". Only the count 1 takes the singular
+ * This function gives a count with a noun, for example "1 site" or "1,024 sites". Only a count that shows as 1 takes the singular
  * noun. Each other count takes the plural noun, also 0 and -1. The count has the digit groups of English and at most
- * three decimal places.
+ * three decimal places, so 0.9999 shows as 1.
  *
  * @param count - The number of things.
  * @param noun - The singular noun.
@@ -14,15 +14,16 @@
  * @returns The count, a space and the noun.
  */
 export function countOf(count: number, noun: string, plural = `${noun}s`): string {
-  return `${count.toLocaleString("en")} ${count === 1 ? noun : plural}`;
+  const shown = count.toLocaleString("en");
+  return `${shown} ${shown === "1" ? noun : plural}`;
 }
 
 /** The options of `listOf`. */
 export interface ListOptions {
   /** The word before the last part. The default is "and". */
-  readonly conjunction?: string;
+  readonly conjunction?: string | undefined;
   /** With true, a comma also goes before the conjunction in a list of three parts or more. The default is false. */
-  readonly serialComma?: boolean;
+  readonly serialComma?: boolean | undefined;
 }
 
 /**

@@ -111,7 +111,7 @@ function readNamed(text: string, amp: number, inAttribute: boolean): Reference |
 /** The options of `decodeReferences`. */
 export interface ReferenceOptions {
   /** The place of the text in the HTML: the content of an element, or the value of an attribute. The default is `content`. */
-  readonly in?: "content" | "attribute";
+  readonly in?: "content" | "attribute" | undefined;
 }
 
 /**

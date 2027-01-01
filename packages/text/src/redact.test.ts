@@ -1,8 +1,9 @@
 import { Buffer } from "node:buffer";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { strings } from "../test/strings.ts";
 import * as fc from "fast-check";
 import { random, seedOf } from "@mark1russell7/rigor-generators";
+import sources from "../test/secret-shape-sources.json" with { type: "json" };
 import {
   CONTEXT_SHAPES,
   contextShapes,
@@ -136,9 +137,42 @@ describe("redactSecrets", () => {
     expect(redactSecrets("second-2 third-3", secrets)).toBe(`second-2 ${MARK}`);
   });
 
+  it("removes a secret that has white space at its ends, also from the Basic form of its pair", () => {
+    for (const secret of ["hunter22\n", "hunter22\r\n", " hunter22"]) {
+      expect(redactSecrets("<hunter22>", [secret]), secret).toBe(`<${MARK}>`);
+      const basic = (password: string): string => Buffer.from(`user:${password}`, "utf8").toString("base64");
+      for (const password of [secret, "hunter22"]) expect(redactSecrets(`Basic ${basic(password)}`, [{ user: "user", password: secret }]), secret).toBe(`Basic ${MARK}`);
+    }
+    // A secret that is not a text gives the error that names its place, also for a value
+    for (const wrong of [undefined, { user: "u", password: undefined }]) {
+      for (const value of [{ a: "x" }, 1]) expect(() => redactValue(value, { secrets: ["hunter22", wrong as unknown as string] })).toThrow("the secret at position 1 is not a text");
+    }
+    // The number of a secret with a line end goes too
+    expect(redactValue({ id: 12345678, text: "12345678", other: 1234 }, { secrets: ["12345678\n"] })).toEqual({ id: MARK, text: MARK, other: 1234 });
+    // White space only has no shorter form, and the full secret goes as one mark
+    expect(redactSecrets("a\n\nb", ["\n\n"])).toBe(`a${MARK}b`);
+    expect(redactSecrets("< hunter22>", [" hunter22"])).toBe(`<${MARK}>`);
+  });
+
+  it("removes the Basic form of a token as the user of a pair with an empty password", () => {
+    const pair = { user: "a-token-of-a-service", password: "" };
+    const basic = Buffer.from(`${pair.user}:`, "utf8").toString("base64");
+    expect(redactSecrets(`Basic ${basic} end`, [pair])).toBe(`Basic ${MARK} end`);
+    // The form of a short user is not a part of a word
+    expect(redactSecrets("YTo= and aYTob", [{ user: "a", password: "" }])).toBe(`${MARK} and aYTob`);
+  });
+
+  it("names the place of a secret that is not a text, and never a value", () => {
+    for (const secret of [undefined, null, 5, { user: "the-user" }, { user: "u", password: undefined }]) {
+      expect(() => redactSecrets("x", ["hunter22", secret as never])).toThrow(new TypeError("redactSecrets: the secret at position 1 is not a text. Leave it out, or give an empty text."));
+    }
+  });
+
   it("ignores an empty secret and an empty password, and keeps a text with no secrets", () => {
     expect(redactSecrets("a text", [])).toBe("a text");
-    expect(redactSecrets("a text", ["", { user: "a", password: "" }])).toBe("a text");
+    expect(redactSecrets("a text", ["", { user: "a", password: "" }, { user: "", password: "" }])).toBe("a text");
+    // A pair with no user still has the Basic form of its password
+    expect(redactSecrets(`Basic ${Buffer.from(":hunter2").toString("base64")}`, [{ user: "", password: "hunter2" }])).toBe(`Basic ${MARK}`);
   });
 
   it("removes a secret with a lone surrogate in its raw form", () => {
@@ -159,6 +193,12 @@ const MORE_SAMPLES: readonly (readonly [string, string])[] = [
   ["anthropic", `sk-ant-admin01-${"xY9_-".repeat(10)}`],
   ...["xoxp-", "xoxa-", "xoxr-", "xoxs-", "xoxc-", "xoxe-1-", "xoxe.xoxb-1-", "xoxe.xoxp-1-", "xapp-1-", "xoxe.xapp-1-", "xwfp-"].map((prefix) => ["slack", `${prefix}${"A01BCDEF23"}-${"4567890123"}`] as const),
   ["slack", `xoxd-${"abc%2Bdef%2F"}${"123456"}%3D%3D`],
+  ...["sk-", "sk-proj-", "sk-svcacct-", "sk-admin-"].map((prefix) => ["openai", `${prefix}${"aB3dE6gH".repeat(5)}`] as const),
+  ...["sk_live_", "sk_test_", "rk_live_", "rk_test_", "sk_org_live_", "whsec_"].map((prefix) => ["stripe", `${prefix}${"aB3dE6gH".repeat(3)}`] as const),
+  ...["glpat-", "gldt-", "glrt-", "glrt-t3_", "glcbt-64_", "glptt-", "glft-", "glimt-", "glagent-", "gloas-"].map((prefix) => ["gitlab", `${prefix}${"aB3dE6gH-_".repeat(2)}.01.x1`] as const),
+  ...["tskey-auth-", "tskey-api-", "tskey-client-", "tskey-scim-", "tskey-webhook-"].map((prefix) => ["tailscale", `${prefix}${"kD1CNTRL"}-${"aB3dE6gH".repeat(3)}`] as const),
+  ...["hf_", "api_org_"].map((prefix) => ["huggingface", `${prefix}${"aBcDeFgHiJ".repeat(3)}klmn`] as const),
+  ["jwt", `${"eyJhbGciOiJkaXIifQ"}..${"c2FsdA-_c2FsdA"}.${"Y2lwaGVy"}.${"dGFn"}`],
   ["bearer", `Bearer%20${"abcDEF123%2B%2F".repeat(3)}%3D`],
   ["bearer", `Bearer+${"abcDEF123%2B%2F".repeat(3)}%3D`],
 ];
@@ -173,6 +213,13 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "github-app-refresh": `ghr_${BODY}`,
   npm: `npm_${BODY}`,
   anthropic: `sk-ant-api03-${"xY9_-".repeat(10)}`,
+  openai: `sk-${"proj"}-${"xY9_-".repeat(10)}`,
+  stripe: `sk_${"live"}_${"aB3dE6gH".repeat(3)}`,
+  google: `AIza${"SyA1b2C".repeat(5)}`,
+  gitlab: `glpat-${"aB3dE6gH-_".repeat(2)}`,
+  tailscale: `tskey-${"auth"}-${"kD1CNTRL"}-${"aB3dE6gH".repeat(3)}`,
+  huggingface: `hf_${"aBcDeFgHiJ".repeat(3)}klmn`,
+  jwt: `${"eyJhbGciOiJIUzI1NiJ9"}.${"eyJzdWIiOiIxIn0"}.${"c2lnbmF0dXJl_-"}`,
   "aws-access-key": `AKIA${"Q7".repeat(8)}`,
   slack: `xoxb-${"1234567890"}-${"abcDEF1234"}`,
   bearer: `Bearer ${"eyJhbGciOi.J9-_~+/".repeat(2)}==`,
@@ -185,11 +232,27 @@ function sample(id: string): string {
   return token;
 }
 
+/** Each kind of escape that ends with a letter or a digit. A log or a URL puts it directly before a token. */
+const ESCAPES = ["\\n", "\\t", "\\r", "\\\\n", "\\u001b", "\\u000a", "\\x1b", "\\033", "%3D", "%3d", "%253D", "%0A", "%20", "\u001b[33m", "\u001b[1;31m", "\u001b[0K", "\u009b33m", "\\u001b[33m", "\\x1b[33m", "^[[33m", "\u001b(B"];
+
 describe("findSecretShapes", () => {
   it("has a sample for each shape, and the catalog and each shape are frozen", () => {
     expect(Object.keys(SAMPLES).sort()).toEqual(SECRET_SHAPES.map((shape) => shape.id).sort());
     expect(Object.isFrozen(SECRET_SHAPES)).toBe(true);
     for (const shape of SECRET_SHAPES) expect(Object.isFrozen(shape)).toBe(true);
+  });
+
+  // The format of a token changes outside this package. The script `packages/text/test/secret-shape-dates.ts` names each source with an old date.
+  it("has a source with an address, a fact and a date for each shape, and no source of a shape that is not there", () => {
+    expect(Object.keys(sources).sort()).toEqual(SECRET_SHAPES.map((shape) => shape.id).sort());
+    for (const [id, rows] of Object.entries(sources)) {
+      expect(rows.length, id).toBeGreaterThan(0);
+      for (const { url, tells, read } of rows) {
+        expect(new URL(url).protocol, id).toBe("https:");
+        expect(tells, id).not.toBe("");
+        expect(new Date(`${read}T00:00:00Z`).toISOString().slice(0, 10), id).toBe(read);
+      }
+    }
   });
 
   it("finds each shape, and gives its name and span, not the token", () => {
@@ -207,9 +270,6 @@ describe("findSecretShapes", () => {
       expect(redactSecretShapes(`a: ${token}. End`), token).toBe(`a: ${MARK}. End`);
     }
   });
-
-  /** Each kind of escape that ends with a letter or a digit. A log or a URL puts it directly before a token. */
-  const ESCAPES = ["\\n", "\\t", "\\r", "\\\\n", "\\u001b", "\\u000a", "\\x1b", "\\033", "%3D", "%3d", "%253D", "%0A", "%20", "\u001b[33m", "\u001b[1;31m", "\u001b[0K", "\u009b33m", "\\u001b[33m", "\\x1b[33m", "^[[33m", "\u001b(B"];
 
   it("finds each sample directly after each kind of escape, between seeded texts (property, seeded)", async () => {
     const samples = [...Object.entries(SAMPLES), ...MORE_SAMPLES];
@@ -244,6 +304,15 @@ describe("findSecretShapes", () => {
       `sk-ant-${"a".repeat(31)}`,
       `AKIA${"Q7".repeat(8)}X`,
       "xoxb-short",
+      `sk-${"a".repeat(31)}`,
+      `sk_live_${"a".repeat(15)}`,
+      `pk_live_${"a".repeat(24)}`,
+      `AIza${"a".repeat(34)}`,
+      `glpat-${"a".repeat(19)}`,
+      `tskey-auth-${"a".repeat(15)}`,
+      `hf_${"a".repeat(29)}`,
+      "eyJhbGciOiJIUzI1NiJ9 is the header {\"alg\":\"HS256\"}",
+      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0",
       "Authorization: Bearer <token>",
       "Authorization: Bearer $GITHUB_TOKEN",
       "the bearer of the news",
@@ -374,6 +443,13 @@ describe("the anchors of SECRET_SHAPES", () => {
       "github-app-refresh": ["ghr_"],
       npm: ["npm_"],
       anthropic: ["sk-ant-"],
+      openai: ["sk-"],
+      stripe: ["k_live_", "k_test_", "k_org_", "whsec_"],
+      google: ["AIza"],
+      gitlab: ["glpat-", "gldt-", "glrt-", "glcbt-", "glptt-", "glft-", "glimt-", "glagent-", "gloas-"],
+      tailscale: ["tskey-"],
+      huggingface: ["hf_", "api_org_"],
+      jwt: ["eyJ"],
       "aws-access-key": ["AKIA", "ASIA"],
       slack: ["xox", "xapp-", "xwfp-"],
       bearer: ["Bearer"],
@@ -401,6 +477,60 @@ describe("the anchors of SECRET_SHAPES", () => {
         { numRuns: 200, seed: seedOf(`text/secret-shapes/anchors/${shape.id}`) },
       );
     }
+  });
+});
+
+describe("the one pass for the anchors of the catalog", () => {
+  const namesOf = (matches: ReturnType<typeof findSecretShapes>): string[] => matches.map(({ start, end, shape }) => `${String(start)} ${String(end)} ${shape}`).sort();
+  /** A list of one shape does not use the pass for the anchors. */
+  const aloneOf = (text: string): ReturnType<typeof findSecretShapes> => SECRET_SHAPES.flatMap((shape) => findSecretShapes(text, [shape]));
+
+  it("finds in the full list what the patterns find alone", async () => {
+    const tokens = fc.oneof(...SECRET_SHAPES.map((shape) => fc.stringMatching(new RegExp(`^(?:${bodyOf(shape)})$`))));
+    const parts = fc.array(fc.oneof(tokens, fc.constantFrom(...SECRET_SHAPES.flatMap(({ anchors = [] }) => anchors), " ", "\n", "%3D", "a word")), { maxLength: 6 });
+    await fc.assert(
+      fc.property(parts, (list) => {
+        const text = list.join("");
+        expect(namesOf(findSecretShapes(text))).toEqual(namesOf(aloneOf(text)));
+      }),
+      { numRuns: 1000, seed: seedOf("text/secret-shapes/one-pass") },
+    );
+  });
+
+  it("starts one pattern for a text with no anchor, and not one for each shape", () => {
+    const test = vi.spyOn(RegExp.prototype, "test");
+    try {
+      const matches = findSecretShapes("a line of a log with no token");
+      const calls = test.mock.calls.length;
+      expect(matches).toEqual([]);
+      // Only the pattern with the flag `i` starts. Its anchor has more than one form.
+      expect(calls).toBe(1);
+    } finally {
+      test.mockRestore();
+    }
+  });
+
+  // The pass takes the characters of each anchor, so it does not see an anchor that starts in a different one.
+  it("loses no token that starts in an anchor", () => {
+    let count = 0;
+    for (const anchor of SECRET_SHAPES.flatMap(({ anchors = [] }) => anchors)) {
+      for (const [, token] of [...Object.entries(SAMPLES), ...MORE_SAMPLES]) {
+        for (let shared = 1; shared < anchor.length; shared++) {
+          if (!token.startsWith(anchor.slice(-shared))) continue;
+          for (const before of ["", " ", ...ESCAPES, "%", "%2", "\\", "\\x", "\\x4", "\u001b["]) {
+            const text = `${before}${anchor.slice(0, -shared)}${token}`;
+            expect(namesOf(findSecretShapes(text)), text).toEqual(namesOf(aloneOf(text)));
+            count++;
+          }
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it("does not trust the anchors of a shape that is not in the catalog", () => {
+    const own: SecretShape = { id: "own", label: "a token of a caller", pattern: /own-\d{4}/, anchors: ["other"] };
+    expect(findSecretShapes("x own-1234", [...SECRET_SHAPES, own])).toEqual([{ shape: "own", start: 2, end: 10 }]);
   });
 });
 
@@ -455,6 +585,15 @@ describe("redactSecretShapes", () => {
 });
 
 describe("findSecretShapesInValue", () => {
+  it("keeps the matches of a value with a toJSON that throws", () => {
+    class Closed {
+      toJSON(): never {
+        throw new Error("closed");
+      }
+    }
+    expect(findSecretShapesInValue({ a: sample("npm"), b: new Closed(), c: sample("npm") }).map((match) => match.path)).toEqual([["a"], ["c"]]);
+  });
+
   it("finds a token at the start of a line, with the path of its string", () => {
     const answer = { answer: `$ sh probe.sh\n${sample("github-fine-grained")}\nexit 1`, status: "answered" };
     expect(findSecretShapesInValue(answer)).toEqual([{ shape: "github-fine-grained", start: 14, end: 14 + sample("github-fine-grained").length, path: ["answer"], inKey: false }]);
@@ -489,6 +628,45 @@ describe("findSecretShapesInValue", () => {
     expect(findSecretShapesInValue(value, SECRET_SHAPES, { skipKeys: ["proof", token] }).map((match) => match.path)).toEqual([["list", 0, "note"]]);
     // The index of an array is a number, so a key with the same digits does not skip it
     expect(findSecretShapesInValue([token], SECRET_SHAPES, { skipKeys: ["0"] })).toHaveLength(1);
+  });
+
+  it("reads an array with a hole, a Map, a Set, an Error with its causes and a URL", () => {
+    const token = sample("github-classic");
+    const paths = (value: unknown): (readonly (string | number)[])[] => findSecretShapesInValue(value).map((match) => match.path);
+    const holed: string[] = [];
+    holed[1] = token;
+    expect(paths(holed)).toEqual([[1]]);
+    expect(paths(new Map<unknown, unknown>([["a", token], [{ b: token }, 1]]))).toEqual([["a"], [1, 0, "b"]]);
+    expect(paths(new Map([[token, 1]]))).toEqual([[token]]);
+    expect(paths(new Set(["a", token]))).toEqual([[1]]);
+    expect(paths(new URL(`https://h.example/${token}`))).toEqual([[]]);
+    expect(paths({ at: new Date(0), url: new URL(`https://h.example/?a=${token}`) })).toEqual([["url"]]);
+    const error = new AggregateError([new Error(token)], "all", { cause: { why: token } });
+    error.stack = "";
+    (error.errors[0] as Error).stack = "";
+    expect(paths(error)).toEqual([["cause", "why"], ["errors", 0, "message"]]);
+    expect(paths(Object.assign(new Error("x"), { detail: token }))).toEqual([["detail"]]);
+    const traced = new Error("x");
+    traced.stack = `at ${token}`;
+    expect(paths(traced)).toEqual([["stack"]]);
+  });
+
+  it("reads the name of a field with the shapes of a context, as in the text `name=value`", () => {
+    const value = { password: "hunter2 and more", user: "a", list: { tokens: ["t1", "t2"], auth: { type: "basic" } }, api_key: "$KEY", pin: "" };
+    const at = (shapes: readonly SecretShape[]): string[] => findSecretShapesInValue(value, shapes).map((match) => `${match.path.join(".")} ${match.shape} ${match.start}-${match.end}`);
+    const secret = at(CONTEXT_SHAPES);
+    expect(secret).toContain("password secret-parameter 0-16");
+    expect(secret).toContain("api_key secret-parameter 0-4");
+    // A value that names the place of a secret passes a refusal
+    const refused = at(REFUSE_SHAPES);
+    expect(refused).toContain("password secret-parameter 0-16");
+    expect(refused.filter((line) => line.startsWith("api_key"))).toEqual([]);
+    expect(at(SECRET_SHAPES)).toEqual([]);
+    // A value that takes the place of its object does not give the key a second time
+    const token = sample("github-classic");
+    for (const value of [new Date(0), new URL("https://h.example/a"), "a"]) expect(findSecretShapesInValue({ [token]: value })).toEqual([{ shape: "github-classic", start: 0, end: token.length, path: [token], inKey: true }]);
+    expect(findSecretShapesInValue({ widget_key: ["v"] }, contextShapes({ names: ["widget_key"] }))).toEqual([{ shape: "secret-parameter", start: 0, end: 1, path: ["widget_key", 0], inKey: false }]);
+    expect(findSecretShapesInValue({ password: "hunter2" }, CONTEXT_SHAPES, { skipKeys: ["password"] })).toEqual([]);
   });
 
   it("walks a deep value with no overflow of the stack, and gives nothing for a value with no strings", () => {
@@ -611,6 +789,25 @@ describe("CONTEXT_SHAPES", () => {
       ["git clone https://user:p%40ss@github.com/o/r.git", "git clone https://user:[secret]@github.com/o/r.git"],
       ["https://x-access-token:abc@github.com/o/r", "https://x-access-token:[secret]@github.com/o/r"],
       ['curl -H "Authorization: Basic dXNlcjpwYXNz" x', 'curl -H "Authorization: Basic [secret]" x'],
+      ["https://user:p@ss@host/a@b", "https://user:[secret]@host/a@b"],
+      ["https://user:p/s?s@host/a", "https://user:[secret]@host/a"],
+      ["https://user:p/s@s@host/a", "https://user:[secret]@host/a"],
+      ['{"a":"https://user:hunter2@host","b":"c@d"}', '{"a":"https://user:[secret]@host","b":"c@d"}'],
+      ["https://0123456789abcdef0123@host/o/r", "https://[secret]@host/o/r"],
+      ["https://0123456789abcdef0123:x-oauth-basic@host/o/r", "https://[secret]:[secret]@host/o/r"],
+      ["https://0123456789abcdef0123:@host/o/r", "https://[secret]:@host/o/r"],
+      ["token:\nthe next line", "token:\nthe next line"],
+      ["the password =\r\n  two words", "the password =\r\n  two words"],
+      ["password:\n  user: a", "password:\n  user: a"],
+      ["password:\n  user:\n    a", "password:\n  user:\n    a"],
+      ['{"password":\n  "user" : 1}', '{"password":\n  "user" : 1}'],
+      ["password:\nhunter2", "password:\nhunter2"],
+      // A value can stand alone on the next line, after its indentation
+      ["password:\n  hunter2", "password:\n  [secret]"],
+      ["password: \r\n\thunter2 \r\nuser: a", "password: \r\n\t[secret] \r\nuser: a"],
+      ['const password =\n  "hunter2 a";', 'const password =\n  "[secret]";'],
+      ["const password =\n  'hunter2';", "const password =\n  '[secret]';"],
+      ['{"password":\n  "hunter2"}', '{"password":\n  "[secret]"}'],
       ["gh api -H 'authorization: token abc123' /user", "gh api -H 'authorization: token [secret]' /user"],
       ["Proxy-Authorization: Negotiate abc123", "Proxy-Authorization: Negotiate [secret]"],
       ["Authorization: abc123", "Authorization: [secret]"],
@@ -692,7 +889,7 @@ describe("CONTEXT_SHAPES", () => {
   // This test catches only a pattern with exponential steps. Such a pattern does not come to its end here.
   it("comes to the end of each long text of repeated parts", () => {
     // With a pattern that goes back over each part, this test does not end.
-    const parts = ["a-", "key_", "pass", "[", '["a",', '\\"', "\\", " ", "mysql ", "curl -u ", "-u '", "%25", "1;", "password: |\n", '"Authorization: Basic ', "a://", "cookie:", "token1"];
+    const parts = ["a-", "key_", "pass", "[", '["a",', '\\"', "\\", " ", "mysql ", "curl -u ", "-u '", "%25", "1;", "password: |\n", '"Authorization: Basic ', "a://", "a://b:", "://a1:@", "eyJaaaaaaaaaa-", "cookie:", "token1"];
     let ended = 0;
     for (const start of ["", "password=", '"password":', "secret: {", "x%", "\u001b[", 'curl -u "']) {
       for (const part of parts) {
@@ -712,6 +909,7 @@ describe("CONTEXT_SHAPES", () => {
       "tool --password | tee",
       "Authorization: Basic",
       "https://github.com/o/r ssh://git@github.com/o/r http://localhost:8080/x",
+      "http://localhost:3000/@fs/x http://[::1]:80/@id/x https://x-access-token@host/o ssh://deploy-user-of-ci@host/o",
       "the tokens of the job",
       'password=""',
     ];
