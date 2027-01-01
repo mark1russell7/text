@@ -81,7 +81,8 @@ const VAR_FOLDERS = [/\/var$/];
  * - A Linux home folder below `/var`, as on Fedora Silverblue (`/var/home/<name>`).
  *
  * After a drive letter and a colon, a name can have spaces when the path goes on after it. In each other form, the name stops
- * at the first space. Periods at the end of a name do not count for the names of no person, because they can end a sentence.
+ * at the first space. When the first word of a name with spaces names no person, the name is only that word. Thus
+ * `C:\Users\User <last name>\src` is no match. Periods at the end of a name do not count for the names of no person, because they can end a sentence.
  *
  * Some characters directly before a macOS or Linux folder make it a part of a different path. They are a letter, a
  * digit, `_`, `.`, `~` and `-`. A name that the function finds ends a path for this test. Thus in `/home/<a>/home/<b>`, the two names

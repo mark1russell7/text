@@ -101,7 +101,7 @@ export interface Printer {
    * This function writes a value as JSON with two spaces, to `out`. It removes the secrets from each text and each key
    * before it makes the JSON (`redactValue`), so the output is always JSON. It throws as `JSON.stringify` does, for a
    * bigint or a cycle, and then it writes nothing. The items of a list go to `out` in groups, so a list can be longer than one
-   * text can be. A control character after U+007E goes as its escape.
+   * text can be. This is for a value that is a list. A list in a field goes as one text with its object. A control character after U+007E goes as its escape.
    */
   json(value: unknown): void;
 }
@@ -144,6 +144,8 @@ function jsonParts(value: unknown): string[] {
  *
  * A control character of a text goes as its escape, for example `\x1b`. Thus a text from outside cannot clear the screen or move the
  * cursor. A tab and a line end stay. The option `colors` keeps the colors of a caller.
+ *
+ * The printer does not listen to the errors of a stream. A tool calls `endOnClosedPipe` one time for a pipe that its reader closes.
  *
  * @param options - The streams, the known secrets and the shapes.
  * @returns The printer.

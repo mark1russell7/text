@@ -38,11 +38,11 @@ A review of the source gave these 72 findings. Each one has a state:
 | 27 | Passages | `splitPassages` throws for a very long paragraph | Repaired: `passage.test.ts` |
 | 28 | HTML | `plain-text.ts` folds the white space with its own pattern | Repaired: it uses `foldSpace`, `plain-text.test.ts` |
 | 29 | Word forms | `pluralOf` and `countOf` give wrong forms | Repaired: `plural.test.ts` |
-| 30 | Printer | A reader that closes the pipe ends the tool with a stack trace | Repaired: `endOnClosedPipe`, `print.test.ts` |
+| 30 | Printer | A reader that closes the pipe ends the tool with a stack trace | Repaired: `endOnClosedPipe`, `print.test.ts`. Each tool calls it, because only the tool can end its process |
 | 31 | Printer | A cell with a line end breaks its row | Repaired: `print.test.ts` |
 | 32 | Printer | The table measures its cells before the redaction | Repaired: `print.test.ts` |
 | 33 | Printer | A control character of a text goes to the screen | Repaired: `print.test.ts` |
-| 34 | Printer | A very long list throws in `printer.json` | Repaired: `print.test.ts` |
+| 34 | Printer | A very long list throws in `printer.json` | Repaired for a value that is a list: `print.test.ts`. The text gives the limit for a list in a field |
 | 35 | Tests | Two property tests have no seed | Repaired: `seeds.test.ts` |
 | 36 | Tests | 32 planted faults keep all tests green | Repaired: `tables.test.ts` and the tests of each module. A higher mutation limit is open, because it needs a CI run |
 | 37 | Redaction | One module has five subjects | Repaired: one module for each subject, `redact.test.ts` |
@@ -55,7 +55,7 @@ A review of the source gave these 72 findings. Each one has a state:
 | 44 | Redaction | The scan of a value does not read the name of a field | Repaired: `redact.test.ts` |
 | 45 | Redaction | The scan throws for an array with a hole | Repaired: `redact.test.ts` |
 | 46 | Redaction | The scan does not read a `Map`, a `Set`, an `Error` or a `URL` | Repaired: `redact.test.ts` |
-| 47 | Redaction | A Windows name with a space loses only its first word | Repaired: `redact-home.test.ts` |
+| 47 | Redaction | A Windows name with a space loses only its first word | Repaired: `redact-home.test.ts`. The text gives the limit for a first word that names no person |
 | 48 | Redaction | `redactAddressUsers` leaves the user of five forms | Repaired: `redact-address.test.ts` |
 | 49 | Search | `matchKey` turns the trade mark sign into letters | Repaired: `search.test.ts`, `word-index.test.ts` |
 | 50 | Speed | `wordSearch` makes one key many times | Repaired before: the growth gate |

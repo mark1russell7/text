@@ -46,8 +46,13 @@ function entriesOf(value: object): (readonly [string | number | undefined, unkno
     const hidden = ERROR_FIELDS.filter((key) => Object.hasOwn(value, key) && !Object.prototype.propertyIsEnumerable.call(value, key));
     return [...hidden.map((key) => [key, value[key as keyof Error]] as const), ...entries];
   }
-  const { toJSON } = value as { readonly toJSON?: unknown };
-  return entries.length === 0 && typeof toJSON === "function" ? [[undefined, toJSON.call(value, "")]] : entries;
+  if (entries.length > 0) return entries;
+  try {
+    return [[undefined, (value as { toJSON?(key: string): unknown }).toJSON?.("")]];
+  } catch {
+    // The scan goes on with the other values. An object that gives no JSON has no text to read.
+    return [];
+  }
 }
 
 /** The first character of a value that names the place of a secret, for example of `$TOKEN`. */

@@ -585,6 +585,15 @@ describe("redactSecretShapes", () => {
 });
 
 describe("findSecretShapesInValue", () => {
+  it("keeps the matches of a value with a toJSON that throws", () => {
+    class Closed {
+      toJSON(): never {
+        throw new Error("closed");
+      }
+    }
+    expect(findSecretShapesInValue({ a: sample("npm"), b: new Closed(), c: sample("npm") }).map((match) => match.path)).toEqual([["a"], ["c"]]);
+  });
+
   it("finds a token at the start of a line, with the path of its string", () => {
     const answer = { answer: `$ sh probe.sh\n${sample("github-fine-grained")}\nexit 1`, status: "answered" };
     expect(findSecretShapesInValue(answer)).toEqual([{ shape: "github-fine-grained", start: 14, end: 14 + sample("github-fine-grained").length, path: ["answer"], inKey: false }]);

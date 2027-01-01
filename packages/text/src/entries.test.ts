@@ -43,7 +43,11 @@ describe("the lists of the entries", () => {
     expect(manifest.description).toMatch(/^[^.]{20,200}\.$/);
   });
 
-  it("has a section in the changelog for the version of the package", () => {
-    expect(read("CHANGELOG.md").split("\n")).toContain(`## ${manifest.version}`);
+  it("has a section in the changelog for the version of the package and for each version before 0.1.0", () => {
+    const sections = [...read("CHANGELOG.md").matchAll(/^## (\S+)$/gm)].map(([, version]) => version!);
+    expect(sections).toContain(manifest.version);
+    // The registry has no version 0.0.22
+    const early = Array.from({ length: 52 }, (_, at) => `0.0.${52 - at}`).filter((version) => version !== "0.0.22");
+    expect(sections.filter((version) => version.startsWith("0.0."))).toEqual(early);
   });
 });
