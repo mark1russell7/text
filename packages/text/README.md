@@ -613,6 +613,21 @@ errorChain(new TypeError("fetch failed", { cause })); // "fetch failed: getaddri
 - A colon and a space join the links. A link with the same text as the link before it does not repeat.
 - The function reads at most `ERROR_CHAIN_DEPTH` (5) causes, and it stops at a cause that it read before.
 
+The entry `./chain` also has `errorCode(error, names?)`. It gives the first code in the same chain, or `undefined` for a chain with no code. It does not throw.
+
+```ts
+import { errorCode } from "@mark1russell7/text/chain";
+
+const refused = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:80"), { code: "ECONNREFUSED" });
+errorCode(new TypeError("fetch failed", { cause: refused })); // "ECONNREFUSED"
+errorCode(new DOMException("too late", "TimeoutError"), { TimeoutError: "TIMEOUT" }); // "TIMEOUT"
+errorCode(new Error("boom")); // undefined
+```
+
+- A code is a `code` field with a text that is not empty. The function goes past each other `code`, for example the number of a `DOMException`.
+- The table `names` gives a code to an error that has only a name. In one link, it goes before the field `code`.
+- The function does not read the errors of an `AggregateError`, because they are not causes.
+
 ## The removal of secrets
 
 `redactSecrets(text, secrets, options?)` puts a mark in place of each secret in a text. Use it on an error message or a log line before it goes out. The function is in the entry `@mark1russell7/text/redact`, so the root entry stays small.
