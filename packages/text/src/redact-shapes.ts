@@ -140,9 +140,10 @@ const SPACE = String.raw`(?:[^\S\r\n]|(?:\x1b|\\u001b)\[[\d;:]*m)`;
 
 /**
  * The line end and the indentation before a value that stands alone on the next line, as in YAML and in code with long lines. The
- * value is one text in quotes that is not a name, or one word with no `:` or open bracket at its end.
+ * value is one text in quotes that is not a name, or one word with no `:` or open bracket at its end. The last look is for speed: a
+ * lookbehind reads this pattern from its end, and then it refuses most places before it reads the word.
  */
-const NEXT_LINE = String.raw`[^\S\r\n]*\r?\n[ \t]+(?=(?:"[^"\r\n]*"|'[^'\r\n]*')(?!\s*:)|[^\s"']+(?<![:{([])[ \t]*(?:[\r\n]|$))`;
+const NEXT_LINE = String.raw`[^\S\r\n]*\r?\n[ \t]+(?=(?:"[^"\r\n]*"|'[^'\r\n]*')(?!\s*:)|[^\s"']+(?<![:{([])[ \t]*(?:[\r\n]|$))(?<=[ \t])`;
 
 /** The separator between a name and its value: `:`, `=`, `:=`, `==` or `=>`, or the percent escape of `:` or `=` in a URL. No space stays after it. */
 const SEPARATOR = `${SPACE}*(?:[:=]{1,3}>?|%(?:25)*3[AD])(?:${SPACE}*(?!${SPACE})|${NEXT_LINE})`;
@@ -252,7 +253,8 @@ function shapesAt(place: string, options?: SecretNameOptions): SecretShape[] {
     contextShapeOf("url-password", "the password in the user part of a URL", `${URL_HEAD}(?!\\[)[^\\s/?#@:]*:${place}(?<secret>${URL_PASSWORD})@`, "i", ""),
     contextShapeOf("url-user", "a token as the user of a URL", `${URL_HEAD}${place}(?<secret>(?=[^\\s/?#@:]*\\d)(?=[^\\s/?#@:]*[a-z])[\\w.~%+-]{16,})(?=(?::[^\\s/?#@]*)?@)`, "i", ""),
     headerShapeOf("authorization", "the credential of an HTTP Authorization header", "(?:Proxy-)?Authorization", `(?:${SCHEMES}[ \\t]+)?`, place, `${ONE_CREDENTIAL}|[^\\n]+`),
-    headerShapeOf("cookie", "the cookies of an HTTP Cookie or Set-Cookie header", "(?:Set-)?Cookie", "", place, "[^\\s=;,]+=[^\\n]*"),
+    // The limit of the name of a cookie keeps the time of a long run of header names small
+    headerShapeOf("cookie", "the cookies of an HTTP Cookie or Set-Cookie header", "(?:Set-)?Cookie", "", place, "[^\\s=;,]{1,1000}=[^\\n]*"),
     contextShapeOf(
       "user-password",
       "the password of the user option of curl",

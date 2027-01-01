@@ -235,7 +235,7 @@ describe("findSecretShapes", () => {
     for (const shape of SECRET_SHAPES) expect(Object.isFrozen(shape)).toBe(true);
   });
 
-  // The format of a token changes outside this package. The script `scripts/secret-shape-dates.ts` names each source with an old date.
+  // The format of a token changes outside this package. The script `packages/text/test/secret-shape-dates.ts` names each source with an old date.
   it("has a source with an address, a fact and a date for each shape, and no source of a shape that is not there", () => {
     expect(Object.keys(sources).sort()).toEqual(SECRET_SHAPES.map((shape) => shape.id).sort());
     for (const [id, rows] of Object.entries(sources)) {

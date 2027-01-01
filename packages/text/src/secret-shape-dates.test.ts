@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import sources from "../test/secret-shape-sources.json" with { type: "json" };
 
-const SCRIPT = fileURLToPath(new URL("../../../scripts/secret-shape-dates.ts", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../test/secret-shape-dates.ts", import.meta.url));
 
 /** This function starts the script, and gives its exit code and its output. Older versions of Node.js need the option for types. */
 function start(...args: string[]): { readonly code: number | null; readonly out: string; readonly err: string } {

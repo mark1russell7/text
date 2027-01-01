@@ -75,6 +75,16 @@ export const GROWTH_CASES: Readonly<Record<string, GrowthCase>> = {
       };
     },
   },
+  "redactSecretShapes of a run of header names": {
+    sizes: doubled(20_000),
+    load: async (folder) => {
+      const { CONTEXT_SHAPES, redactSecretShapes } = await load<Redact>(folder, "redact.ts");
+      return (size) => {
+        const text = "cookie:".repeat(Math.ceil(size / 7));
+        return () => redactSecretShapes(text, { shapes: CONTEXT_SHAPES }).length;
+      };
+    },
+  },
   "redactSecretShapes of a run of letters and plus signs": {
     sizes: doubled(2500),
     load: async (folder) => {
