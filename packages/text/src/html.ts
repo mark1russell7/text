@@ -173,10 +173,11 @@ export function scanHtml(html: string, options: HtmlScanOptions = {}): HtmlScan 
     const next = lower.charAt(lt + 1);
     let end: number;
     if (lower.startsWith("<!--", lt)) {
-      // A comment can end at once: `<!-->` and `<!--->` are comments.
-      const dashes = search("-->", lt + 2);
-      if (dashes === -1) continue;
-      end = dashes + 3;
+      // A comment can end at once: `<!-->` and `<!--->` are comments. The wrong end `--!>` also ends a comment, as in HTML.
+      const right = search("-->", lt + 2);
+      const wrong = search("--!>", lt + 4);
+      if (right === -1 && wrong === -1) continue;
+      end = wrong === -1 || (right !== -1 && right < wrong) ? right + 3 : wrong + 4;
     } else if (next === "/" || next === "!" || next === "?") {
       const gt = search(">", lt + 2);
       if (gt === -1) break;

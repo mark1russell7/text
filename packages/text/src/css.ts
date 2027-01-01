@@ -45,6 +45,8 @@ export function cssColor(value: string): string {
  * the name of a field in a style object. A key with a vendor name gets its first hyphen: `WebkitLineClamp`,
  * `webkitLineClamp` and `msTransform` give `-webkit-line-clamp`, `-webkit-line-clamp` and `-ms-transform`.
  *
+ * The key `cssFloat` gives `float`, because `float` is a reserved word of old JavaScript.
+ *
  * A custom property, for example `--pressColor`, does not change, because its name is case-sensitive. A name that is a
  * property already does not change. The function does not check that the property exists, or that a key from outside is
  * safe in a rule. For the words of any name in kebab case, use `kebabCase` of the entry `./case`.
@@ -54,5 +56,6 @@ export function cssColor(value: string): string {
  */
 export function cssPropertyName(key: string): string {
   if (key.startsWith("--")) return key;
+  if (key === "cssFloat") return "float";
   return key.replace(/^(?:ms|webkit)(?=[A-Z])/u, "-$&").replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 }
