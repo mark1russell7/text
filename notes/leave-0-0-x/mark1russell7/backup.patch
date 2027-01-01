@@ -1,0 +1,11 @@
+diff --git a/.changeset/leave-0-0-x.md b/.changeset/leave-0-0-x.md
+new file mode 100644
+index 0000000..8309775
+--- /dev/null
++++ b/.changeset/leave-0-0-x.md
+@@ -0,0 +1,5 @@
++---
++"@procedures/backup": minor
++---
++
++The first release of the package on npm is `0.1.0`. A caret range of a version `0.0.x` accepts only that one version, so a dependent would get no fix. The code does not change. This release has breaking changes only for the range: `^0.0.x` does not accept it.
