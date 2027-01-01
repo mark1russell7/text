@@ -238,6 +238,7 @@ textLines: ./lines#textLines
 
 ERROR_CHAIN_DEPTH: ./chain#ERROR_CHAIN_DEPTH
 errorChain: ./chain#errorChain
+errorCode: ./chain#errorCode
 
 ## ./print (build/print.d.ts): names
 
@@ -417,6 +418,9 @@ export declare const ERROR_CHAIN_DEPTH = 5;
 
 ### ./chain#errorChain
 export declare function errorChain(error: unknown): string;
+
+### ./chain#errorCode
+export declare function errorCode(error: unknown, names?: Readonly<Record<string, string>>): string | undefined;
 
 ### ./class-names#classNames
 export declare function classNames(...parts: readonly (string | false | null | undefined)[]): string;

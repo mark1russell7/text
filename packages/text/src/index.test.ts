@@ -68,7 +68,7 @@ describe("the entries", () => {
     expect(Object.keys(englishSearch).sort()).toEqual(["ENGLISH_STOP_WORDS", "sStem"]);
     expect(Object.keys(shell).sort()).toEqual(["escapeShell"]);
     expect(Object.keys(print).sort()).toEqual(["createPrinter"]);
-    expect(Object.keys(chain).sort()).toEqual(["ERROR_CHAIN_DEPTH", "errorChain"]);
+    expect(Object.keys(chain).sort()).toEqual(["ERROR_CHAIN_DEPTH", "errorChain", "errorCode"]);
     expect(Object.keys(nameCase).sort()).toEqual(["camelCase", "caseWords", "kebabCase", "lowerFirst", "pascalCase", "sentenceCase", "snakeCase", "titleCase", "upperFirst"]);
     expect(Object.keys(plural)).toEqual(["pluralOf"]);
     expect(Object.keys(classNames)).toEqual(["classNames"]);

@@ -1,7 +1,8 @@
 import { runInNewContext } from "node:vm";
+import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { strings } from "../test/strings.ts";
-import { ERROR_CHAIN_DEPTH, errorChain } from "./chain.ts";
+import { ERROR_CHAIN_DEPTH, errorChain, errorCode } from "./chain.ts";
 import { errorMessage } from "./index.ts";
 
 describe("errorMessage", () => {
@@ -145,5 +146,108 @@ describe("errorChain", () => {
     const { proxy, revoke } = Proxy.revocable({}, {});
     revoke();
     expect(errorChain(proxy)).toBe("[object]");
+  });
+});
+
+describe("errorCode", () => {
+  const coded = (code: unknown, cause?: unknown): Error => Object.assign(new Error("x", { cause }), { code });
+  /** This function puts `count` errors with no code before a value. */
+  const under = (value: unknown, count: number): unknown => {
+    let error = value;
+    for (let index = 0; index < count; index += 1) error = new Error(String(index), { cause: error });
+    return error;
+  };
+
+  it("gives the code of the value, of its cause and of the cause of its cause", () => {
+    const refused = coded("ECONNREFUSED");
+    expect(errorCode(refused)).toBe("ECONNREFUSED");
+    expect(errorCode(new TypeError("fetch failed", { cause: refused }))).toBe("ECONNREFUSED");
+    expect(errorCode(new Error("no answer", { cause: new TypeError("fetch failed", { cause: refused }) }))).toBe("ECONNREFUSED");
+    expect(errorCode({ cause: { code: "PLAIN" } })).toBe("PLAIN");
+    expect(errorCode(runInNewContext("new Error('x', { cause: { code: 'REALM' } })"))).toBe("REALM");
+  });
+
+  it("gives the first code of a chain with more than one", () => {
+    expect(errorCode(coded("OUTER", coded("INNER")))).toBe("OUTER");
+    expect(errorCode(under(coded("OUTER", coded("INNER")), 1))).toBe("OUTER");
+  });
+
+  it("goes past a code that is empty or is not a text", () => {
+    for (const code of ["", 23, null, undefined, {}, ["E"]]) {
+      expect(errorCode(coded(code))).toBeUndefined();
+      expect(errorCode(coded(code, coded("INNER")))).toBe("INNER");
+    }
+  });
+
+  it("gives no code for a chain with no code and for a value that is not an object", () => {
+    for (const value of [new Error("boom"), under(new Error("end"), 2), new Error("x", { cause: "ECONNREFUSED" }), "ECONNREFUSED", 42, null, undefined, {}]) {
+      expect(errorCode(value)).toBeUndefined();
+    }
+  });
+
+  it("does not read the errors of an AggregateError", () => {
+    expect(errorCode(new AggregateError([coded("INNER")], "all failed"))).toBeUndefined();
+    expect(errorCode(Object.assign(new AggregateError([coded("INNER")]), { code: "OWN" }))).toBe("OWN");
+  });
+
+  it("stops at a loop of causes, and reads the code of each link of the loop", () => {
+    const a = new Error("a");
+    const b = new Error("b", { cause: a });
+    Object.assign(a, { cause: b });
+    expect(errorCode(a)).toBeUndefined();
+    Object.assign(b, { code: "IN_LOOP" });
+    expect(errorCode(a)).toBe("IN_LOOP");
+    const self = new Error("self");
+    let reads = 0;
+    Object.defineProperty(self, "cause", { get: () => ((reads += 1), self) });
+    expect(errorCode(self)).toBeUndefined();
+    expect(reads).toBe(1);
+  });
+
+  it("gives the code of the last cause in the depth limit, and no code of a chain that is too deep", () => {
+    expect(errorCode(under(coded("DEEP"), ERROR_CHAIN_DEPTH))).toBe("DEEP");
+    expect(errorCode(under(coded("DEEP"), ERROR_CHAIN_DEPTH + 1))).toBeUndefined();
+  });
+
+  it("gives the code of a name in `names`, before the code of the same link", () => {
+    const names = { TimeoutError: "TIMEOUT", Empty: "" };
+    const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    expect(errorCode(timeout)).toBeUndefined();
+    expect(errorCode(timeout, names)).toBe("TIMEOUT");
+    expect(errorCode(new Error("no answer", { cause: timeout }), names)).toBe("TIMEOUT");
+    expect(errorCode({ name: "TimeoutError", code: "OWN" }, names)).toBe("TIMEOUT");
+    expect(errorCode({ code: "OUTER", cause: timeout }, names)).toBe("OUTER");
+    expect(errorCode({ name: "Empty", code: "OWN" }, names)).toBe("OWN");
+    expect(errorCode(new Error("x"), names)).toBeUndefined();
+  });
+
+  it("does not read a name from the prototype of `names`", () => {
+    for (const name of ["constructor", "toString", "__proto__", 0, undefined]) expect(errorCode({ name, code: "OWN" }, {})).toBe("OWN");
+    expect(errorCode({ name: "toCode" }, Object.create({ toCode: "INHERITED" }) as Record<string, string>)).toBeUndefined();
+  });
+
+  it("does not throw for a getter that throws or for a revoked Proxy", () => {
+    const bad = (name: string, value: object): object =>
+      Object.defineProperty(value, name, {
+        get() {
+          throw new Error("no");
+        },
+      });
+    expect(errorCode(bad("code", new Error("x", { cause: coded("INNER") })))).toBe("INNER");
+    expect(errorCode(bad("name", coded("OWN")), { Error: "NAMED" })).toBe("OWN");
+    expect(errorCode(bad("cause", new Error("x")))).toBeUndefined();
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    expect(errorCode(proxy, { Error: "NAMED" })).toBeUndefined();
+  });
+
+  it("gives the first text code of each seeded chain, as a search in the list of its links", () => {
+    const r = random("errorCode");
+    for (let run = 0; run < 500; run += 1) {
+      const codes = Array.from({ length: r.int(1, ERROR_CHAIN_DEPTH + 4) }, () => r.pick<unknown>(["", 7, undefined, undefined, undefined, "E_A", "E_B"]));
+      const error = codes.reduceRight((cause: unknown, code) => coded(code, cause), undefined);
+      const want = codes.slice(0, ERROR_CHAIN_DEPTH + 1).find((code) => typeof code === "string" && code !== "");
+      expect(errorCode(error), JSON.stringify(codes)).toBe(want);
+    }
   });
 });
