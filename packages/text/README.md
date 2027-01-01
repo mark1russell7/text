@@ -740,7 +740,7 @@ A token can start directly after an escape. Examples are `\n` or `\u001b` of a J
 
 The option `skipKeys` names the keys that the scan skips at each level, with each value under them. Use it for a field with bytes in Base64, for example a signature. Such a text can have the shape of a token. Since 0.0.50.
 
-`anchors` are the fixed texts of a shape, for example `ghp_`, or `AKIA` and `ASIA`. Each match of the pattern holds one or more of them, so a text with none of them has no match. Use them in a filter, for example in a database query, before the patterns run. If the pattern has the flag `i`, as for `bearer`, compare with no case. Each shape of `SECRET_SHAPES` has anchors. The shapes of `CONTEXT_SHAPES` have none, so examine each text for them.
+`anchors` are the fixed texts of a shape, for example `ghp_`, or `AKIA` and `ASIA`. Each match of the pattern holds one or more of them, so a text with none of them has no match. Use them in a filter, for example in a database query, before the patterns run. If the pattern has the flag `i`, as for `bearer`, compare with no case. Each shape of `SECRET_SHAPES` has anchors, and `findSecretShapes` reads them in one pass over the text. Thus more shapes in the catalog do not cost one more pass each. The shapes of `CONTEXT_SHAPES` have none, so examine each text for them.
 
 ```ts
 import { findSecretShapes, redactSecretShapes } from "@mark1russell7/text/redact";

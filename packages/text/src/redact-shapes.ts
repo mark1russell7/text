@@ -390,6 +390,15 @@ function copiesOf(pattern: RegExp): PatternCopies {
   return copies;
 }
 
+/** The shapes of the catalog with no flag `i`. The anchors in a text tell if the text can have them. */
+const SCANNED = new Set(SECRET_SHAPES.filter(({ pattern }) => !pattern.ignoreCase));
+
+/**
+ * Each anchor of the catalog in a text. One pass finds them, and without it each shape costs one more pass over each text. At one
+ * place, `sk-ant-` comes before `sk-`, and it holds `sk-` too. An anchor that starts in a different anchor starts no token.
+ */
+const ANCHORS = new RegExp(SECRET_SHAPES.flatMap(({ anchors = [] }) => anchors).join("|"), "g");
+
 /** The span of a match: the span of the group `secret` if the pattern has that group, or else the span of the match. */
 function spanOf(match: RegExpExecArray): readonly [number, number] | undefined {
   const groups = match.indices?.groups;
@@ -407,7 +416,10 @@ function spanOf(match: RegExpExecArray): readonly [number, number] | undefined {
  */
 export function findSecretShapes(text: string, shapes: readonly SecretShape[] = SECRET_SHAPES): SecretShapeMatch[] {
   const matches: SecretShapeMatch[] = [];
+  // For a short list, the passes of its patterns cost less than the pass for the anchors.
+  const found = shapes.length < SECRET_SHAPES.length ? undefined : (text.match(ANCHORS)?.join() ?? "");
   for (const shape of shapes) {
+    if (found !== undefined && SCANNED.has(shape) && !(found && shape.anchors?.some((anchor) => found.includes(anchor)))) continue;
     const copies = copiesOf(shape.pattern);
     // Most texts have no token. One test of the probe finds that, with no list of matches.
     if (!copies.probe.test(text)) continue;

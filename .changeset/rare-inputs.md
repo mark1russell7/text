@@ -6,7 +6,7 @@ The package repairs the small findings of a review. This is a MINOR version befo
 
 The redaction (`./redact`):
 
-- `SECRET_SHAPES` finds the tokens of more services and each JWT. `test/secret-shape-sources.json` has the source of each shape.
+- `SECRET_SHAPES` finds the tokens of more services and each JWT. `test/secret-shape-sources.json` has the source of each shape. One pass over the text finds the shapes that it can have, so the new shapes do not make the redaction slower.
 - `redactSecrets` removes a secret with a percent escape in small letters, with white space at its ends, and as the user of a Basic pair. A secret that is not a text gives an error that names its place.
 - The context shapes read a password with `@`, `/` or a space, and a token in the user part of a URL. A value on the next line is a match only when it stands alone there, after an indentation.
 - `findSecretShapesInValue` reads the names of the fields, a `Map`, a `Set`, an `Error` with its causes and a `URL`.

@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { strings } from "../test/strings.ts";
 import * as fc from "fast-check";
 import { random, seedOf } from "@mark1russell7/rigor-generators";
@@ -232,6 +232,9 @@ function sample(id: string): string {
   return token;
 }
 
+/** Each kind of escape that ends with a letter or a digit. A log or a URL puts it directly before a token. */
+const ESCAPES = ["\\n", "\\t", "\\r", "\\\\n", "\\u001b", "\\u000a", "\\x1b", "\\033", "%3D", "%3d", "%253D", "%0A", "%20", "\u001b[33m", "\u001b[1;31m", "\u001b[0K", "\u009b33m", "\\u001b[33m", "\\x1b[33m", "^[[33m", "\u001b(B"];
+
 describe("findSecretShapes", () => {
   it("has a sample for each shape, and the catalog and each shape are frozen", () => {
     expect(Object.keys(SAMPLES).sort()).toEqual(SECRET_SHAPES.map((shape) => shape.id).sort());
@@ -267,9 +270,6 @@ describe("findSecretShapes", () => {
       expect(redactSecretShapes(`a: ${token}. End`), token).toBe(`a: ${MARK}. End`);
     }
   });
-
-  /** Each kind of escape that ends with a letter or a digit. A log or a URL puts it directly before a token. */
-  const ESCAPES = ["\\n", "\\t", "\\r", "\\\\n", "\\u001b", "\\u000a", "\\x1b", "\\033", "%3D", "%3d", "%253D", "%0A", "%20", "\u001b[33m", "\u001b[1;31m", "\u001b[0K", "\u009b33m", "\\u001b[33m", "\\x1b[33m", "^[[33m", "\u001b(B"];
 
   it("finds each sample directly after each kind of escape, between seeded texts (property, seeded)", async () => {
     const samples = [...Object.entries(SAMPLES), ...MORE_SAMPLES];
@@ -477,6 +477,60 @@ describe("the anchors of SECRET_SHAPES", () => {
         { numRuns: 200, seed: seedOf(`text/secret-shapes/anchors/${shape.id}`) },
       );
     }
+  });
+});
+
+describe("the one pass for the anchors of the catalog", () => {
+  const namesOf = (matches: ReturnType<typeof findSecretShapes>): string[] => matches.map(({ start, end, shape }) => `${String(start)} ${String(end)} ${shape}`).sort();
+  /** A list of one shape does not use the pass for the anchors. */
+  const aloneOf = (text: string): ReturnType<typeof findSecretShapes> => SECRET_SHAPES.flatMap((shape) => findSecretShapes(text, [shape]));
+
+  it("finds in the full list what the patterns find alone", async () => {
+    const tokens = fc.oneof(...SECRET_SHAPES.map((shape) => fc.stringMatching(new RegExp(`^(?:${bodyOf(shape)})$`))));
+    const parts = fc.array(fc.oneof(tokens, fc.constantFrom(...SECRET_SHAPES.flatMap(({ anchors = [] }) => anchors), " ", "\n", "%3D", "a word")), { maxLength: 6 });
+    await fc.assert(
+      fc.property(parts, (list) => {
+        const text = list.join("");
+        expect(namesOf(findSecretShapes(text))).toEqual(namesOf(aloneOf(text)));
+      }),
+      { numRuns: 1000, seed: seedOf("text/secret-shapes/one-pass") },
+    );
+  });
+
+  it("starts one pattern for a text with no anchor, and not one for each shape", () => {
+    const test = vi.spyOn(RegExp.prototype, "test");
+    try {
+      const matches = findSecretShapes("a line of a log with no token");
+      const calls = test.mock.calls.length;
+      expect(matches).toEqual([]);
+      // Only the pattern with the flag `i` starts. Its anchor has more than one form.
+      expect(calls).toBe(1);
+    } finally {
+      test.mockRestore();
+    }
+  });
+
+  // The pass takes the characters of each anchor, so it does not see an anchor that starts in a different one.
+  it("loses no token that starts in an anchor", () => {
+    let count = 0;
+    for (const anchor of SECRET_SHAPES.flatMap(({ anchors = [] }) => anchors)) {
+      for (const [, token] of [...Object.entries(SAMPLES), ...MORE_SAMPLES]) {
+        for (let shared = 1; shared < anchor.length; shared++) {
+          if (!token.startsWith(anchor.slice(-shared))) continue;
+          for (const before of ["", " ", ...ESCAPES, "%", "%2", "\\", "\\x", "\\x4", "\u001b["]) {
+            const text = `${before}${anchor.slice(0, -shared)}${token}`;
+            expect(namesOf(findSecretShapes(text)), text).toEqual(namesOf(aloneOf(text)));
+            count++;
+          }
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it("does not trust the anchors of a shape that is not in the catalog", () => {
+    const own: SecretShape = { id: "own", label: "a token of a caller", pattern: /own-\d{4}/, anchors: ["other"] };
+    expect(findSecretShapes("x own-1234", [...SECRET_SHAPES, own])).toEqual([{ shape: "own", start: 2, end: 10 }]);
   });
 });
 
